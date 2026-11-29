@@ -56,13 +56,25 @@ Questions? [Open an issue](https://github.com/jtalk22/slack-mcp-server/issues).
 
 ## Contributors
 
+People whose work is in this server. Until 29 November 2026 outside work was landed under the
+maintainer's name and credited here. Since then a pull request from a fork merges under its
+author, and this list keeps growing beside the contributors graph.
+
 - **[@anupamme](https://github.com/anupamme)** — identifying unbounded JSON request
   bodies in the standalone Worker and proposing a request-size limit
   ([#244](https://github.com/jtalk22/slack-mcp-server/pull/244)).
 
+- **[@bryanmwood](https://github.com/bryanmwood)** — form-encoded parameters for the Slack
+  endpoints that require them, the first outside fix this server merged
+  ([#8](https://github.com/jtalk22/slack-mcp-server/pull/8)).
+
 - **[@ChocoTonic](https://github.com/ChocoTonic)** — resolving user IDs to direct-message
   conversations before sending with browser-session credentials
   ([#233](https://github.com/jtalk22/slack-mcp-server/pull/233)).
+
+- **[@fredng-missionplus](https://github.com/fredng-missionplus)** — the design of the file and
+  canvas reads, from a July 2026 commit in their fork
+  ([#316](https://github.com/jtalk22/slack-mcp-server/pull/316)).
 
 - **[@rvandam](https://github.com/rvandam)** — rich Slack message fields: surfacing the
   `attachments`, `blocks`, `metadata`, `files`, and `reactions` that Slack stores outside the
