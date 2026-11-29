@@ -210,11 +210,11 @@ https://github.com/jtalk22/slack-mcp-server
 
 Use this only in a founder-progress post, not as evergreen hero copy:
 
-> As of August 5, 2026: 17,908 npm downloads since January 3. GitHub’s private traffic view shows 1,011 clones from 224 unique cloners in the last 14 days.
+> As of November 29, 2026: 33,950 npm downloads since January 3, across 50 published versions. A typical day now brings 84 downloads, against 22 in January. GitHub’s private traffic view shows 987 clones from 176 unique cloners in the last 14 days, and the repository has 24 forks.
 
 Why: npm downloads are publicly queryable and belong in the dynamic README/site proof. GitHub clone traffic is strong founder evidence but private, volatile, and not independently reproducible by a reader.
 
-Do not publish “20k+ downloads” until the public npm API crosses 20,000.
+The public npm API passed 30,000 in November 2026, so “30,000+ downloads” is accurate from November 29, 2026. Do not round up to the next ten thousand until the API shows it. The typical-day figures are the median of npm’s daily counts for the month, which a single busy day does not move.
 
 ---
 
@@ -233,7 +233,7 @@ Do not publish “20k+ downloads” until the public npm API crosses 20,000.
 
 **Do not say:**
 
-- “20k+ downloads” before the public count reaches it.
+- A download figure above what the public npm API shows. “30,000+” is true as of November 29, 2026.
 - Any claim that the local path is unseen by a workspace or leaves no record. It calls Slack as the
   signed-in user with that user’s own session, so a workspace sees the same API activity it would see
   from any client signed in as that person. `check-public-language.sh` blocks the three usual phrasings
