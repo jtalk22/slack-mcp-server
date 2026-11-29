@@ -130,6 +130,16 @@ credentials carry the same effective access as the signed-in browser user.
   jtalk22/slack-mcp-server`. The plugin declares the same `npx` server and
   nothing else. `check-version-parity.js` fails when its version differs from
   `package.json`.
+- **A channel by name, a person by handle, a message by link.** Every tool
+  that takes `channel_id` also takes `#channel`, `@handle` (the DM with that
+  person) and a Slack message link (`lib/conversation-ref.js`). A link carries
+  its timestamp, so `slack_get_thread`, the reaction tools and
+  `slack_conversations_mark` no longer require theirs when given one, and
+  `slack_send_message` replies in the linked message's thread. A name is
+  looked up in the conversation list and kept for ten minutes; the lookup
+  never opens a DM, so only the send tool acts on a person with no DM yet. A
+  name that cannot be found says how much of the list was read. The schema
+  costs about 105 more estimated tokens per turn on the full profile.
 
 ### Fixed
 

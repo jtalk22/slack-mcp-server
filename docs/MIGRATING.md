@@ -52,9 +52,10 @@ prompt or an allowlist that names a tool does.
 
 ### What behaves differently
 
-- **Channels are addressed by ID.** Pass `C…` or `D…`, not `#general` or
-  `@name`. `slack_list_conversations` and `slack_users_search` return the IDs.
-  `slack_send_message` also takes a user ID and opens the DM for you.
+- **Channels are addressed the same way.** `#general` and `@name` work here
+  too, as does an ID or a Slack message link. A link carries its timestamp, so
+  a reply, a reaction or a thread read needs nothing else. A name is looked up
+  in Slack's conversation list and kept for ten minutes.
 - **Write tools are on by default.** There, posting, reactions and marking read
   stay off until an environment variable turns each on. Here the four write
   tools are advertised with MCP's destructive annotation, so a client asks
