@@ -194,6 +194,15 @@ credentials carry the same effective access as the signed-in browser user.
   Slack describes Free and Pro access to Slackbot as "a limited trial
   experience".
 - Setup ends by asking for a star, on the one screen every install sees.
+- **A contributor's commits stay theirs.** A fork pull request used to show a
+  red `attribution` check, and the work landed under the maintainer's name
+  with the pull request closed. The check now passes for a person's commits,
+  on their fork, squash-merged by GitHub or rebased by the maintainer, and a
+  person may be named in a co-author or sign-off line. It still refuses a
+  commit authored by, co-authored by or signed off by an assistant, an agent
+  or a bot, and a commit message that names one. Dependabot keeps its
+  exception. `test/attribution-policy.test.js` runs the real script on real
+  commits.
 
 ## [5.2.1] - 2026-11-03
 
