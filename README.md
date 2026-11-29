@@ -128,6 +128,8 @@ Then:
 4. Ask the agent to run `slack_health_check`.
 5. A workspace name in the response means the connection is live.
 
+The first time it succeeds, that answer also says where your credentials are stored, how to move them to the Keychain only, and the command that checks your setup. It says so once per install. A one-click or plugin install never runs the setup wizard, so this is where it learns what the wizard would have asked.
+
 Per-client configuration keys are in the [setup guide](docs/SETUP.md).
 
 Use the same server command everywhere:
