@@ -71,6 +71,8 @@ slack_list_conversations limit=50
 
 ## Token Expiration
 
+This section is about a browser session. An app token from [your own Slack app](SETUP.md#your-own-slack-app) does not expire; see [App token errors](#app-token-errors).
+
 **Symptom:** `invalid_auth` or `token_expired` errors.
 
 **Cause:** Slack rotated or revoked the browser session. How long one lasts varies; on one real workspace a credential stayed valid for over 90 days, and yours may rotate sooner.
@@ -300,19 +302,48 @@ The Safe Storage key is looked up once per run and cached, so a failing Keychain
 
 ---
 
-## Why Browser Tokens Instead of Slack App?
+## App token errors
 
-**Question:** Why not just create a Slack app with proper OAuth?
+These come from a user token (`xoxp-`) made by [your own Slack app](SETUP.md#your-own-slack-app). A browser session never produces them.
 
-**Answer:** Slack apps cannot access DMs without explicit OAuth authorization for each conversation. This is by design for privacy.
+### `missing_scope`
 
-Browser tokens (xoxc/xoxd) provide the same access you have in Slack's web interface - everything you can see, Claude can see.
+**Symptom:** a tool returns `code: "missing_scope"` with `needed` (the scope Slack named) and `provided` (the scopes the token has).
+
+**Cause:** the app was created without a scope this call needs. The read-only app has no write scope on purpose, so a send, a reaction or a mark-as-read fails this way, and that is Slack holding the line.
+
+**Fix:** in your app, open **OAuth & Permissions**, add the scope named in `needed` under **User Token Scopes**, and reinstall the app to your workspace. If Slack shows a new User OAuth Token afterwards, run `npx -y @jtalk22/slack-mcp --setup app` to store it. To start with the write scopes, run it with `--write`. `slack_health_check` lists every tool the token's scopes leave out before you hit one.
+
+### `app_token_rejected`
+
+**Symptom:** a tool returns `code: "app_token_rejected"`, with `slack_error` set to `invalid_auth`, `token_revoked`, `account_inactive`, `not_authed` or `token_expired`.
+
+**Cause:** Slack no longer accepts the token. It does not expire, so the usual causes are that the app was uninstalled or deleted, its token was revoked, or the account was deactivated.
+
+**Fix:** reinstall the app (**Install App**, then **Reinstall**), copy the User OAuth Token again, and run `npx -y @jtalk22/slack-mcp --setup app`. Nothing is refreshed from Chrome for an app token, by design: a browser session saved over it would change who this server acts as.
+
+### Unread counts look short
+
+With an app token `slack_conversations_unreads` counts from message history, for at most 40 conversations unless `max_conversations` is raised (up to 100). Read `unreads_read` in the answer: it says how many conversations were checked and how many were not, and `all_clear` is true only when everything was checked and nothing is waiting. Unread thread replies and the mention badges in Slack's sidebar are not available to an app token.
+
+---
+
+## Why a browser session, or your own Slack app?
+
+**Question:** Why not only a Slack app with OAuth?
+
+**Answer:** Both are offered. A user token from your own Slack app reads your DMs, private channels and public channels as you, within the scopes you gave it, and it does not expire. The cost is setup, and in some workspaces an admin has to approve the app. The browser session needs no app and no approval and sees what you see in Slack's web interface, but Slack rotates it and macOS is the only platform that reads it automatically.
 
 **Trade-offs:**
-- ✅ Full access to all your conversations
-- ✅ No per-conversation authorization needed
-- ❌ Session credentials rotate on Slack's schedule, not yours
-- ❌ Requires Chrome for token extraction
+
+| | Browser session | Your own Slack app |
+|---|---|---|
+| Setup | None on macOS | About two minutes of clicks |
+| Admin approval | None | Some workspaces require it |
+| Lifetime | Rotates on Slack's schedule | Does not expire |
+| Limits | Your own access | Your access and the app's scopes, enforced by Slack |
+| Platforms | Automatic on macOS only | Any |
+| Unread counts | Slack's own | Counted from history, capped |
 
 ---
 

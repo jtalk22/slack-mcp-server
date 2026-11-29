@@ -30,6 +30,16 @@ On macOS with Slack signed in to Chrome you can drop the `env` block. Run
 `npx -y @jtalk22/slack-mcp --setup` once and the server reads the session from
 Chrome, stores it, and refreshes it when Slack rotates it.
 
+If you run it with a user token from a Slack app (`xoxp-`), keep the same name:
+
+```json
+"env": { "SLACK_MCP_XOXP_TOKEN": "xoxp-..." }
+```
+
+The token is used alone, with no cookie and no Chrome, and it does not expire.
+To make the app and its token in the first place, see
+[Your own Slack app](SETUP.md#your-own-slack-app).
+
 ### Tool names
 
 Agents read tool names from the server, so most prompts need no change. A saved
@@ -68,9 +78,22 @@ prompt or an allowlist that names a tool does.
   are spaced 350 ms apart with at most three in flight
   (`SLACK_MCP_MIN_REQUEST_INTERVAL_MS`, `SLACK_MCP_MAX_CONCURRENCY`).
 - **Results are JSON**, not CSV.
-- **Only browser-session credentials are read.** `SLACK_MCP_XOXP_TOKEN` and
-  `SLACK_MCP_XOXB_TOKEN` are ignored. With neither pair of session names set,
-  the server looks for stored credentials and, on macOS, for a Chrome session.
+- **A user token is read; a bot token is not.** `SLACK_MCP_XOXP_TOKEN` is read
+  as it is there, and the token is used on its own. The order is: this server's
+  own `SLACK_TOKEN` with `SLACK_COOKIE` (or `SLACK_TOKEN` alone when it holds an
+  `xoxp-` token), then `SLACK_MCP_XOXP_TOKEN`, then the
+  `SLACK_MCP_XOXC_TOKEN` and `SLACK_MCP_XOXD_TOKEN` pair. An app token comes
+  before the other server's session pair because it is the one that does not
+  expire. Nothing is mixed: a token under one name is never paired with a
+  cookie under another, and a user token never takes a cookie.
+  `SLACK_MCP_XOXB_TOKEN` is ignored, so a config that sets only that has no
+  credential here. With none of these set, the server looks for stored
+  credentials and, on macOS, for a Chrome session.
+- **Unreads work differently with a user token.** Slack gives an app token no
+  unread numbers, so `slack_conversations_unreads` counts them from message
+  history for at most 40 conversations (`max_conversations`, up to 100) and
+  says how many it did not check. Unread thread replies and the mention badges
+  in Slack's sidebar are not available.
 - **Transports are stdio and Streamable HTTP.** There is no SSE. HTTP answers
   only a request that carries the bearer token set in
   `SLACK_MCP_HTTP_AUTH_TOKEN`; see [DEPLOYMENT-MODES.md](DEPLOYMENT-MODES.md).
@@ -100,7 +123,8 @@ prompt or an allowlist that names a tool does.
 `@modelcontextprotocol/server-slack` and `@zencoderai/slack-mcp-server` run as a
 Slack app's bot, configured with `SLACK_BOT_TOKEN` (`xoxb-`) and
 `SLACK_TEAM_ID`. This server does not read a bot token. It acts as you, through
-your own browser session, so nothing in the `env` block carries over.
+your own browser session or a user token from your own Slack app, so nothing in
+the `env` block carries over.
 
 ```json
 {
@@ -114,7 +138,9 @@ your own browser session, so nothing in the `env` block carries over.
 ```
 
 Run `npx -y @jtalk22/slack-mcp --setup` first. On Windows and Linux it asks for
-your `xoxc-` token and `xoxd-` cookie; on macOS it reads them from Chrome.
+your `xoxc-` token and `xoxd-` cookie; on macOS it reads them from Chrome. If
+you would rather have a token that does not expire and needs no cookie, run
+`npx -y @jtalk22/slack-mcp --setup app` and it walks you through making the app.
 
 What changes:
 
@@ -122,8 +148,10 @@ What changes:
   only the channels a bot was invited to.
 - Search works. Slack does not let a bot token call `search.messages`.
 - Messages and reactions are yours, under your name, not a bot's.
-- There is no Slack app to install and no admin approval to wait for. The
-  session rotates, so the server checks its health and refreshes it on macOS.
+- With the browser session there is no Slack app to install and no admin
+  approval to wait for. The session rotates, so the server checks its health and
+  refreshes it on macOS. With your own Slack app there is one to create, an
+  admin may have to approve it, and the token does not rotate.
 
 Keep a bot-token server, or use Slack's official one, when the messages should
 come from a bot or when your workspace requires an approved app.

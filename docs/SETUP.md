@@ -29,6 +29,54 @@ npm install -g @jtalk22/slack-mcp
 slack-mcp --setup
 ```
 
+## Your own Slack app
+
+The other way to connect, beside the browser session. You create a private Slack app in your own workspace, install it, and give this server the user token Slack shows (`xoxp-`). That token does not expire, needs no Chrome and no cookie, works on any operating system, and can do only what its scopes allow. Slack enforces the scopes, not this server.
+
+```bash
+npx -y @jtalk22/slack-mcp --setup app           # read-only
+npx -y @jtalk22/slack-mcp --setup app --write   # also the four write tools
+```
+
+The command prints one link that opens Slack's "create an app" page with the app already described, then these clicks:
+
+1. Open the link, pick your workspace, click **Next**, then **Create**.
+2. Click **Install to Workspace**, then **Allow**.
+3. Open **OAuth & Permissions** and copy the **User OAuth Token**. It starts with `xoxp-`.
+
+If the link does not fill in the form, it also prints the same app as a manifest to paste under **Create New App**, then **From a manifest**.
+
+Paste the token when asked. Nothing is shown as you type. The wizard checks it with Slack, prints the scopes Slack granted and which tools lack one, and stores it the way `--setup` stores a session (`auto`, `keychain-only` or `file`, see [Storage modes](#storage-modes)). Then it prints the stdio command to register, as it does for a session.
+
+To keep the token out of storage, set it in your client's environment instead:
+
+```json
+{
+  "command": "npx",
+  "args": ["-y", "@jtalk22/slack-mcp"],
+  "env": { "SLACK_MCP_XOXP_TOKEN": "xoxp-..." }
+}
+```
+
+`SLACK_TOKEN` set to an `xoxp-` token with no cookie works the same way. An app token is read before the `SLACK_MCP_XOXC_TOKEN` and `SLACK_MCP_XOXD_TOKEN` pair, because it is the one that does not expire. A bot token (`xoxb-`) is not read.
+
+What to know before you choose it:
+
+- **Some workspaces need an admin to approve a new app.** If **Allow** is not offered, ask one. On a free workspace the app takes one of the 10 app slots.
+- **The read-only app cannot write.** It has no write scope, so `slack_send_message`, the two reaction tools and `slack_conversations_mark` fail at Slack with `missing_scope`. `--write` adds `chat:write`, `reactions:write` and the four `:write` conversation scopes.
+- **Unread counts cost more.** Slack gives an app token no unread numbers, so `slack_conversations_unreads` and a catch-up with no named channels count them from `conversations.info` and `conversations.history`: one call for a DM, two for a channel, for at most 40 conversations by default. Pass `max_conversations` (up to 100) to check more. The answer says how many it checked and how many it did not.
+- **Unread thread replies and the mention badges in Slack's sidebar are not available.** Mentions are counted from message text.
+- **Nothing is refreshed from Chrome.** `slack_refresh_tokens` and `--refresh-tokens` answer "not applicable" for an app token and change nothing. To go back to a browser session, run `--setup` and answer yes when it offers to replace the stored token.
+
+Check it:
+
+```bash
+npx -y @jtalk22/slack-mcp --status
+npx -y @jtalk22/slack-mcp --doctor --security
+```
+
+Both name the credential kind. In your client, `slack_health_check` and `slack_token_status` report the kind, that it does not expire, the scopes it holds and the tools those scopes leave out. To end access, remove the app in Slack.
+
 ## Verify the CLI
 
 ```bash
@@ -324,7 +372,7 @@ The refresh process follows the storage mode selected during setup. Users of Hom
 
 ## Manual credentials
 
-Manual extraction remains available when automatic macOS extraction is not applicable:
+Where automatic macOS extraction is not available, the simplest route is [your own Slack app](#your-own-slack-app): one token, no cookie. The browser-session route stays available:
 
 1. retrieve your own `xoxc-` session token and `xoxd-` `d` cookie from the signed-in Slack browser session;
 2. pass them as `SLACK_TOKEN` and `SLACK_COOKIE` through the MCP client's environment configuration;
@@ -366,6 +414,8 @@ npx -y @jtalk22/slack-mcp --setup
 ### `invalid_auth`
 
 The Slack session rotated or was revoked. Re-run setup or call `slack_refresh_tokens` on macOS.
+
+With an app token the same Slack answer arrives as `app_token_rejected`, and `missing_scope` means the app lacks a scope the call needs. Both are explained in [TROUBLESHOOTING.md](TROUBLESHOOTING.md#app-token-errors).
 
 ### Client does not show the tools
 

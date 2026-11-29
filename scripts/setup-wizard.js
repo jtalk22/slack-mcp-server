@@ -8,6 +8,10 @@
  * - Guides manual entry on Linux/Windows
  * - Validates tokens against Slack API
  * - Saves to ~/.slack-mcp-tokens.json
+ *
+ * `--setup app` is the other way to connect: a user token (xoxp-) from a Slack
+ * app the person creates in their own workspace (lib/slack-app.js,
+ * lib/app-setup.js). It needs no Chrome and no cookie.
  */
 
 import { platform } from "os";
@@ -25,10 +29,14 @@ import {
   getStorageMode,
   getStorageModeDetail,
   setPersistedStorageMode,
+  credentialFrom,
+  hasUsableCredential,
   ACTIVE_PROFILE,
 } from "../lib/token-store.js";
 import { PUBLIC_METADATA, RELEASE_VERSION } from "../lib/public-metadata.js";
-import { isReadOnlyRun, WRITE_PATH_TOOLS } from "../lib/tools.js";
+import { isReadOnlyRun, WRITE_PATH_TOOLS, getActiveToolProfile } from "../lib/tools.js";
+import { isAppToken, describeCredentialKind, SETUP_APP_COMMAND, WRITE_SCOPES } from "../lib/slack-app.js";
+import { authTest, readSecret, runAppSetup, scopeSummaryLines } from "../lib/app-setup.js";
 import { readWriteAllowlist, WRITE_CHANNELS_ENV } from "../lib/write-allowlist.js";
 import { hostedPitch } from "../lib/hosted-pitch.js";
 import { resolveGateMode } from "../lib/message-provenance.js";
@@ -161,27 +169,10 @@ async function pressEnterToContinue(rl) {
   await question(rl, `\n${colors.dim}[Press Enter to continue, Ctrl+C to cancel]${colors.reset}`);
 }
 
+// auth.test for either kind of credential: a cookie goes along only when there
+// is one, and an app token's granted scopes come back with the answer.
 async function validateTokens(token, cookie) {
-  try {
-    const response = await fetch(AUTH_TEST_URL, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Cookie": `d=${cookie}`,
-        "Content-Type": "application/json; charset=utf-8",
-      },
-      body: JSON.stringify({}),
-    });
-
-    const result = await response.json();
-    if (!result.ok) {
-      return { valid: false, error: result.error || "auth.test_failed" };
-    }
-
-    return { valid: true, user: result.user, team: result.team, userId: result.user_id };
-  } catch (e) {
-    return { valid: false, error: e.message };
-  }
+  return authTest({ token, cookie, url: AUTH_TEST_URL });
 }
 
 /**
@@ -223,6 +214,48 @@ async function chooseStorageMode(rl) {
     success('Keychain-only storage selected — credentials never touch a plaintext file.');
   }
   print();
+}
+
+// ============ Your own Slack app ============
+
+/**
+ * The app path: print the steps, read the token without echo, check it with
+ * Slack, store it. `--write` asks for the manifest that also has the write
+ * scopes. No readline interface is open while it runs, because the hidden
+ * prompt reads the keys itself and an open interface would echo them.
+ */
+async function runAppFlow() {
+  const write = process.argv.includes("--write");
+  return runAppSetup({
+    write,
+    ask: (prompt) => readSecret({ prompt }),
+    validate: (token) => validateTokens(token, null),
+    save: (token) => persistTokens(token, null),
+    print,
+    toolNames: getActiveToolProfile().tools.map((tool) => tool.name),
+  });
+}
+
+async function askYesNo(rl, prompt) {
+  return (await question(rl, prompt)).trim().toLowerCase() === "y";
+}
+
+/**
+ * Offer the app path where the browser path cannot work or just did not. The
+ * interface is closed before it runs (see runAppFlow). Returns the result of
+ * the app flow, or null when the offer was declined.
+ */
+async function offerAppPath(rl, why) {
+  print();
+  info(why);
+  const yes = await askYesNo(
+    rl,
+    `Use your own Slack app instead? It needs no Chrome and no cookie, and does not expire. (y/n): `
+  );
+  if (!yes) return null;
+  rl.close();
+  print();
+  return await runAppFlow();
 }
 
 async function runMacOSSetup(rl) {
@@ -280,6 +313,9 @@ async function runMacOSSetup(rl) {
     }
     print();
 
+    const viaApp = await offerAppPath(rl, "Your own Slack app is the other way to connect.");
+    if (viaApp !== null) return viaApp;
+
     const retry = await question(rl, "Try manual entry instead? (y/n): ");
     if (retry.toLowerCase() === 'y') {
       return await runManualSetup(rl);
@@ -306,6 +342,25 @@ async function runMacOSSetup(rl) {
   success(`User: ${validation.user}`);
 
   return persistTokens(tokens.token, tokens.cookie);
+}
+
+/** An app token pasted into the ordinary prompt: check it, say what it can do, store it. */
+async function finishPastedAppToken(token) {
+  print();
+  print("That is an app token (xoxp-). No cookie is needed.");
+  print("Validating against Slack API...");
+  const validation = await validateTokens(token, null);
+  if (!validation.valid) {
+    error(`Token validation failed: ${validation.error}`);
+    return false;
+  }
+  success(`Workspace: ${validation.team}`);
+  success(`User: ${validation.user}`);
+  for (const line of scopeSummaryLines({
+    scopes: validation.scopes ?? null,
+    toolNames: getActiveToolProfile().tools.map((tool) => tool.name),
+  })) print(line);
+  return persistTokens(token, null);
 }
 
 async function runManualSetup(rl) {
@@ -337,10 +392,15 @@ async function runManualSetup(rl) {
   }
   print();
   print(`${colors.dim}(Or paste a JSON object with token+cookie, or a raw xoxc- token)${colors.reset}`);
+  print(`${colors.dim}(A User OAuth Token, xoxp-, from your own Slack app also works here and needs no cookie. To hide it as you paste, run \`${SETUP_APP_COMMAND}\`.)${colors.reset}`);
   print();
 
   const input = await question(rl, `${colors.bold}Paste token:${colors.reset} `);
   const trimmed = input.trim();
+
+  // An app token is a whole credential. No cookie is asked for, and none is
+  // looked for in Chrome.
+  if (isAppToken(trimmed)) return await finishPastedAppToken(trimmed);
 
   let token, cookie;
 
@@ -355,11 +415,14 @@ async function runManualSetup(rl) {
     }
   }
 
+  // A JSON object whose token is an app token carries no cookie that matters.
+  if (isAppToken(token)) return await finishPastedAppToken(token);
+
   // Treat as raw token
   if (!token) {
     token = trimmed;
     if (!token.startsWith('xoxc-')) {
-      error("Invalid input. Expected a token starting with 'xoxc-'");
+      error("Invalid input. Expected a token starting with 'xoxc-' (or 'xoxp-' from your own Slack app)");
       return false;
     }
   }
@@ -461,6 +524,7 @@ async function showStatus() {
   }
 
   print(`Token source: ${creds.source}`);
+  print(`Credential: ${describeCredentialKind(creds.kind)}`);
   if (creds.path) {
     print(`Token file: ${creds.path}`);
   }
@@ -475,7 +539,9 @@ async function showStatus() {
     print("Code: auth_failed");
     print(`Error: ${result.error}`);
     print();
-    print("Run setup wizard to refresh: npx -y @jtalk22/slack-mcp --setup");
+    print(creds.kind === "app"
+      ? `Reinstall the app and enter the token again: ${SETUP_APP_COMMAND}`
+      : "Run setup wizard to refresh: npx -y @jtalk22/slack-mcp --setup");
     process.exit(1);
   }
 
@@ -485,6 +551,21 @@ async function showStatus() {
   print(`User: ${result.user}`);
   print(`Team: ${result.team}`);
   print(`User ID: ${result.userId}`);
+  if (creds.kind === "app") {
+    print();
+    for (const line of scopeSummaryLines({
+      scopes: result.scopes ?? null,
+      toolNames: getActiveToolProfile().tools.map((tool) => tool.name),
+    })) print(line);
+  }
+}
+
+// The Keychain's credential for the doctor. The cookie entry is read only for a
+// session token; an app token has none.
+function doctorKeychainCredential() {
+  const token = getFromKeychain("token");
+  if (!token) return null;
+  return credentialFrom(token, isAppToken(token) ? null : getFromKeychain("cookie"), { source: "keychain" });
 }
 
 function getDoctorCredentials() {
@@ -495,44 +576,30 @@ function getDoctorCredentials() {
   // first and flags a lingering plaintext file instead of migrating it here —
   // migration runs on the next server start or token save.
   if (isKeychainOnly()) {
-    const keychainToken = getFromKeychain("token");
-    const keychainCookie = getFromKeychain("cookie");
     const legacy = getFromFile();
-    const pendingMigration = Boolean(legacy?.token && legacy?.cookie);
-    if (keychainToken && keychainCookie) {
-      return { token: keychainToken, cookie: keychainCookie, source: "keychain", pendingMigration };
-    }
+    const pendingMigration = hasUsableCredential(legacy?.token, legacy?.cookie);
+    const fromKeychain = doctorKeychainCredential();
+    if (fromKeychain) return { ...fromKeychain, pendingMigration };
     if (pendingMigration) {
-      return {
-        token: legacy.token,
-        cookie: legacy.cookie,
+      return credentialFrom(legacy.token, legacy.cookie, {
         source: "file",
         path: TOKEN_FILE,
         updatedAt: legacy.updatedAt,
         pendingMigration: true,
-      };
+      });
     }
     return null;
   }
 
   const fileTokens = getFromFile();
-  if (fileTokens?.token && fileTokens?.cookie) {
-    return {
-      token: fileTokens.token,
-      cookie: fileTokens.cookie,
-      source: "file",
-      path: TOKEN_FILE,
-      updatedAt: fileTokens.updatedAt,
-    };
-  }
+  const fromFile = credentialFrom(fileTokens?.token, fileTokens?.cookie, {
+    source: "file",
+    path: TOKEN_FILE,
+    updatedAt: fileTokens?.updatedAt,
+  });
+  if (fromFile) return fromFile;
 
-  if (IS_MACOS) {
-    const keychainToken = getFromKeychain("token");
-    const keychainCookie = getFromKeychain("cookie");
-    if (keychainToken && keychainCookie) {
-      return { token: keychainToken, cookie: keychainCookie, source: "keychain" };
-    }
-  }
+  if (IS_MACOS) return doctorKeychainCredential();
 
   return null;
 }
@@ -542,6 +609,7 @@ function classifyAuthError(rawError) {
   if (
     msg.includes("invalid_auth") ||
     msg.includes("token_expired") ||
+    msg.includes("token_revoked") ||
     msg.includes("not_authed") ||
     msg.includes("account_inactive")
   ) {
@@ -572,7 +640,7 @@ function checkLine(state, label, detail, fix) {
   if (fix) print(`  ${colors.bold}${state === "pass" ? "Tighten" : "Fix"}:${colors.reset} ${fix}`);
 }
 
-async function runSecurityReport(creds) {
+async function runSecurityReport(creds, scopes = null) {
   print();
   print(`${colors.bold}Security posture${colors.reset}`);
   print();
@@ -651,7 +719,24 @@ async function runSecurityReport(creds) {
       "npx -y @jtalk22/slack-mcp --profile work  # keep workspaces apart");
   }
 
-  if (creds?.updatedAt) {
+  if (creds?.kind === "app") {
+    checkLine("pass", "Credential lifetime: does not expire",
+      "An app token stays valid until the app is uninstalled or its token is revoked. Removing the app in Slack ends this server's access at once.");
+    if (scopes === null) {
+      checkLine("warn", "Write access: unknown",
+        "Slack did not report this token's scopes, so what it may write cannot be said.");
+    } else {
+      const writable = WRITE_SCOPES.filter((scope) => scopes.includes(scope));
+      if (writable.length === 0) {
+        checkLine("pass", "Write access: none",
+          "The app has no write scope. Slack refuses every send, reaction and mark-as-read, whatever a model asks for.");
+      } else {
+        checkLine("warn", `Write access: ${writable.join(", ")}`,
+          "The app can post, react and mark conversations read as you.",
+          `${SETUP_APP_COMMAND}  # from the read-only manifest, to remove them`);
+      }
+    }
+  } else if (creds?.updatedAt) {
     const days = Math.round((Date.now() - new Date(creds.updatedAt).getTime()) / 86400000);
     checkLine("pass", `Credential age: ${days} day${days === 1 ? "" : "s"}`,
       "Age is reported, not judged. A session's real lifetime varies and this project no longer claims a number for it; what matters is whether Slack still accepts it, which the auth check above answers.");
@@ -692,6 +777,7 @@ async function runDoctor() {
   }
 
   success(`Credentials loaded from: ${creds.source}`);
+  print(`Credential: ${describeCredentialKind(creds.kind)}`);
   if (creds.path) {
     print(`Path: ${creds.path}`);
   }
@@ -727,8 +813,10 @@ async function runDoctor() {
     print();
     print("Next action:");
     if (exitCode === 2) {
-      print("  npx -y @jtalk22/slack-mcp --setup");
-      printHostedPitch("doctor_token_age");
+      print(creds.kind === "app"
+        ? `  ${SETUP_APP_COMMAND}  # after reinstalling the app, to enter its token`
+        : "  npx -y @jtalk22/slack-mcp --setup");
+      if (creds.kind !== "app") printHostedPitch("doctor_token_age");
     } else {
       print("  Check network connectivity and retry:");
       print("  npx -y @jtalk22/slack-mcp --doctor");
@@ -738,9 +826,16 @@ async function runDoctor() {
 
   success(`Slack auth valid for ${validation.user} @ ${validation.team}`);
   print("Code: ok");
+  if (creds.kind === "app") {
+    print();
+    for (const line of scopeSummaryLines({
+      scopes: validation.scopes ?? null,
+      toolNames: getActiveToolProfile().tools.map((tool) => tool.name),
+    })) print(line);
+  }
 
   if (process.argv.includes("--security")) {
-    await runSecurityReport(creds);
+    await runSecurityReport(creds, creds.kind === "app" ? (validation.scopes ?? null) : null);
   }
   print();
   print("Ready. Next command:");
@@ -756,12 +851,21 @@ async function showHelp() {
   print(`${colors.bold}Usage:${colors.reset}`);
   print("  npx -y @jtalk22/slack-mcp             Start MCP server (stdio)");
   print("  npx -y @jtalk22/slack-mcp --setup     Interactive token setup wizard");
+  print("  npx -y @jtalk22/slack-mcp --setup app Connect with a Slack app you create in your own workspace");
+  print("                                        (add --write to include the write scopes)");
   print("  npx -y @jtalk22/slack-mcp --status    Check token health");
   print("  npx -y @jtalk22/slack-mcp --doctor    Run runtime and auth diagnostics");
   print("  npx -y @jtalk22/slack-mcp --doctor --security   ...and report the security posture");
   print("  npx -y @jtalk22/slack-mcp --refresh-tokens   Re-extract from Chrome only");
   print("  npx -y @jtalk22/slack-mcp --version   Print version");
   print("  npx -y @jtalk22/slack-mcp --help      Show this help");
+  print();
+  print(`${colors.bold}Two ways to connect:${colors.reset}`);
+  print("  Browser session  No app, no admin approval. Slack rotates it; macOS reads it from Chrome.");
+  print("  Your own app     A user token (xoxp-) from an app you create in two minutes. It does");
+  print("                   not expire, needs no Chrome or cookie, and works on any OS. Slack");
+  print("                   enforces its scopes. Some workspaces need an admin to approve the app.");
+  print("                   Set SLACK_MCP_XOXP_TOKEN (or SLACK_TOKEN) to use it without storing it.");
   print();
   print(`${colors.bold}Multiple workspaces:${colors.reset}`);
   print("  Add --profile <name> to any command (or set SLACK_MCP_PROFILE) to");
@@ -805,6 +909,10 @@ async function main() {
   switch (command) {
     case '--setup':
     case 'setup':
+      if (args.includes("app")) {
+        await runAppCommand();
+        return;
+      }
       break; // Continue to wizard
     case '--status':
     case 'status':
@@ -845,9 +953,18 @@ async function main() {
     'This wizard will extract your Slack session tokens',
     'from Chrome and configure slack-mcp-server.',
   ], 58);
+  print(`${colors.dim}Prefer your own Slack app? ${SETUP_APP_COMMAND}${colors.reset}`);
 
   try {
     let success;
+
+    // An app token is replaced by a browser session only by saying so here:
+    // nothing else in this package does it (slack_refresh_tokens and
+    // `tokens:auto` stop at "not applicable").
+    if (!(await confirmReplacingAppToken(rl))) {
+      print("Nothing changed.");
+      return;
+    }
 
     await chooseStorageMode(rl);
     info(`Tokens will be stored in: ${storageDestination()}`);
@@ -855,27 +972,14 @@ async function main() {
     if (IS_MACOS && isAutoRefreshAvailable()) {
       success = await runMacOSSetup(rl);
     } else {
-      success = await runManualSetup(rl);
+      // No Chrome extraction here, so the app path is offered first.
+      success = await offerAppPath(rl, `Chrome auto-extraction is only available on macOS (this is ${platform()}).`);
+      if (success === null) success = await runManualSetup(rl);
     }
 
     print();
     if (success) {
-      print(`${colors.green}${colors.bold}Setup complete!${colors.reset}`);
-      print();
-      printClientConfig();
-      print();
-      print("Then:");
-      print("  • Fully restart the client (quit it, do not just close the window)");
-      print("  • Ask the agent to run slack_health_check — a workspace name means it is live");
-      print();
-      print(`${colors.dim}Verify credentials any time: npx -y @jtalk22/slack-mcp --status${colors.reset}`);
-      print(`${colors.dim}Per-client config keys (Cursor, VS Code, Windsurf, Docker, HTTP):${colors.reset}`);
-      print(`${colors.dim}  https://github.com/jtalk22/slack-mcp-server/blob/main/docs/SETUP.md${colors.reset}`);
-      print();
-      print("Slack keeps AI search behind Business+. This one costs a star:");
-      print(`  ${colors.cyan}https://github.com/jtalk22/slack-mcp-server${colors.reset}`);
-      print();
-      for (const line of hostedPitch("setup_complete")) print(`${colors.dim}${line}${colors.reset}`);
+      printSetupDone();
     } else {
       print(`${colors.red}Setup failed.${colors.reset} See errors above.`);
       process.exit(1);
@@ -883,6 +987,88 @@ async function main() {
   } finally {
     rl.close();
   }
+}
+
+/**
+ * Ask before a browser session is saved over a stored app token. The ordinary
+ * wizard is where a person chooses to go back to a session, and this is that
+ * choice. A token set in the environment is not replaced by anything stored, so
+ * it is only mentioned.
+ */
+async function confirmReplacingAppToken(rl) {
+  const existing = getDoctorCredentials();
+  if (existing?.kind !== "app") return true;
+  if (existing.source === "environment") {
+    warn("An app token is set in the environment. It takes priority over anything saved here.");
+    return true;
+  }
+  warn("An app token from your own Slack app is stored. Continuing replaces it with a browser session.");
+  return await askYesNo(rl, "Replace it? (y/n): ");
+}
+
+/**
+ * `--setup app`: no readline interface is open while the token is typed. One is
+ * opened for the storage question only when that question will be asked (macOS,
+ * no SLACK_MCP_TOKEN_STORAGE), because an interface reads ahead on a pipe.
+ */
+async function runAppCommand() {
+  print();
+  printBox([`slack-mcp-server Setup: your own Slack app v${VERSION}`], 58);
+
+  const existing = getDoctorCredentials();
+  if (existing?.source === "environment") {
+    warn("Credentials are set in the environment. They take priority over the token saved here, so remove them from your client's config for this setup to take effect.");
+  } else if (existing?.kind === "session") {
+    info("A browser session is stored. A successful setup replaces it with the app token.");
+  }
+
+  if (IS_MACOS && getStorageModeDetail().source !== 'env') {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      await chooseStorageMode(rl);
+    } finally {
+      rl.close();
+    }
+  } else {
+    await chooseStorageMode(null);
+  }
+  info(`The token will be stored in: ${storageDestination()}`);
+  print();
+
+  let ok;
+  try {
+    ok = await runAppFlow();
+  } catch (e) {
+    error(`Error: ${e.message}`);
+    ok = false;
+  }
+
+  print();
+  if (!ok) {
+    print(`${colors.red}Setup failed.${colors.reset} See errors above.`);
+    process.exit(1);
+  }
+  printSetupDone();
+}
+
+/** The last screen of a setup that worked: the client config, what to do next. */
+function printSetupDone() {
+  print(`${colors.green}${colors.bold}Setup complete!${colors.reset}`);
+  print();
+  printClientConfig();
+  print();
+  print("Then:");
+  print("  • Fully restart the client (quit it, do not just close the window)");
+  print("  • Ask the agent to run slack_health_check — a workspace name means it is live");
+  print();
+  print(`${colors.dim}Verify credentials any time: npx -y @jtalk22/slack-mcp --status${colors.reset}`);
+  print(`${colors.dim}Per-client config keys (Cursor, VS Code, Windsurf, Docker, HTTP):${colors.reset}`);
+  print(`${colors.dim}  https://github.com/jtalk22/slack-mcp-server/blob/main/docs/SETUP.md${colors.reset}`);
+  print();
+  print("Slack keeps AI search behind Business+. This one costs a star:");
+  print(`  ${colors.cyan}https://github.com/jtalk22/slack-mcp-server${colors.reset}`);
+  print();
+  for (const line of hostedPitch("setup_complete")) print(`${colors.dim}${line}${colors.reset}`);
 }
 
 main().catch(e => {

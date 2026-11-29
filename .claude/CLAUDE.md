@@ -4,8 +4,10 @@ This file provides maintainer-oriented context for automated edits in this repos
 
 ## Project Scope
 
-Session-based Slack MCP server. Works with any MCP client via stdio transport,
-or via hosted HTTP for browser-based clients.
+Slack MCP server with two ways to connect: a browser session (`xoxc-` + `xoxd-`,
+the default) or a user token (`xoxp-`) from a Slack app the person creates in
+their own workspace. Works with any MCP client via stdio transport, or via
+hosted HTTP for browser-based clients.
 
 ## Build and Run
 
@@ -15,6 +17,7 @@ npm start                      # MCP server on stdio
 npm run web                    # REST API + Web UI (localhost:3000)
 npm run tokens:auto            # Auto-extract from Chrome (macOS)
 npm run tokens:status          # Check token health
+npx -y @jtalk22/slack-mcp --setup app [--write]   # own-Slack-app setup
 ```
 
 ## Installation Paths
@@ -64,10 +67,19 @@ operator's folder of skills, and bundled names win a collision.
 
 ## Token Persistence Layers
 
-1. Environment variables
+1. Environment variables: `SLACK_TOKEN` + `SLACK_COOKIE` (a session), or
+   `SLACK_TOKEN` alone holding an `xoxp-` token; then `SLACK_MCP_XOXP_TOKEN`;
+   then `SLACK_MCP_XOXC_TOKEN` + `SLACK_MCP_XOXD_TOKEN`. An app token wins over
+   the other server's session pair. Nothing is mixed across names.
 2. Token file (`~/.slack-mcp-tokens.json`)
 3. macOS Keychain
-4. Chrome auto-extraction (macOS only)
+4. Chrome auto-extraction (macOS only; never for an app token)
+
+Every credential object carries `kind: "session" | "app"`, read off the token
+prefix (`isAppToken`, `lib/slack-app.js`). An app credential has `cookie: null`
+in every storage mode; a session token with no cookie is invalid everywhere
+(`hasUsableCredential`, `credentialFrom`, `normalizeForSave` in
+`lib/token-store.js`).
 
 Storage backend: `auto` (file + Keychain, default), `keychain-only` (Keychain
 exclusively, no plaintext file, verified writes, legacy file migrated in and
@@ -84,6 +96,11 @@ auth-retry path never reuses stale credentials.
 
 - Session-based access uses browser tokens (`xoxc-` + `xoxd-`).
 - Token lifecycle is time-bounded and may require refresh.
+- Own-Slack-app access uses a user token (`xoxp-`), sent with no `Cookie`
+  header. It does not expire, is never refreshed from Chrome and is never
+  replaced by a session unless the person chooses that in `--setup`. Auth
+  failures throw `app_token_rejected`, scope failures `missing_scope` (with
+  `needed`), both with a `next_action`.
 - Reliability controls include atomic file writes, mutex locking, and cached lookups.
 
 ## Structure
@@ -100,6 +117,9 @@ lib/
   slack-client.js  Slack API client and retry logic
   tools.js         MCP tool definitions
   handlers.js      MCP tool handlers
+  slack-app.js     manifest, scopes, TOOL_SCOPES, error builders for an own-Slack-app token
+  app-unreads.js   unread counts from documented methods (an app token has no client.counts)
+  app-setup.js     steps, hidden prompt and checks behind `--setup app`
   slack-file-url.js  host check for file URLs, file ID and link parsing
   file-reads.js    file kinds, size limits and author labels for file reads
   canvas-format.js canvas HTML to Markdown/text conversion
@@ -133,6 +153,17 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   narrowed their surface to save schema cost. `check-public-surface-integrity.js`
   gates counts, name rot, and the absence of any paid-tier tool;
   `npm run measure:tools` prints the schema cost per profile.
+- **An app token is a different path, and tests hold it there.**
+  `TOOL_SCOPES` (`lib/slack-app.js`) must name every tool in `lib/tools.js`;
+  `test/slack-app.test.js` fails when a tool is added without its scopes, and
+  checks both manifests against the table in both directions (no missing scope,
+  no unused one, no write scope in the read manifest). `client.counts` is never
+  called with an app token (`readClientCounts(api, { appMode })`), and
+  `conversations.list` carries no unread numbers for one, so the unread tool and
+  a catch-up with no named channels use `lib/app-unreads.js`. That read has been
+  checked against fixtures of Slack's documented shapes only, not a live
+  workspace. A new code path that reads or sends a credential must send no
+  `Cookie` header when `creds.cookie` is null.
 - **Branch names must not contain "claude"** (or other AI-tool markers). The
   attribution guardrail scans commit messages; `gh pr update-branch` writes
   "Merge branch 'main' into <branch>", so a marker in the branch name fails CI

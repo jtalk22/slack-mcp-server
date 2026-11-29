@@ -174,6 +174,38 @@ credentials carry the same effective access as the signed-in browser user.
   setup, with one line asking for a star that `SLACK_MCP_NO_UPSELL=1` leaves
   out. Only the tool call carries it; the web UI and the workspace resource
   do not, and a failed check does not use it up.
+- **Your own Slack app, as a second way to connect.** A user token (`xoxp-`)
+  from a private Slack app you create in your workspace now works beside the
+  browser session, and the session stays the default. It does not expire,
+  needs no Chrome and no cookie, works on any operating system, and can do
+  only what its scopes allow, which Slack enforces. `npx -y @jtalk22/slack-mcp
+  --setup app` prints one link that creates the app from a manifest (`--write`
+  adds the write scopes), reads the token without showing it, checks it with
+  Slack, prints the scopes it holds and the tools they leave out, and stores it
+  in any of the three storage modes with no cookie (`lib/slack-app.js`,
+  `lib/app-setup.js`). `SLACK_MCP_XOXP_TOKEN`, ignored until now, is read, as is
+  `SLACK_TOKEN` on its own when it holds an `xoxp-` token. Both come before the
+  `SLACK_MCP_XOXC_TOKEN` and `SLACK_MCP_XOXD_TOKEN` pair, because an app token is
+  the one that does not expire; nothing is mixed across names, and a bot token
+  is still not read. With an app token no `Cookie` header is sent and nothing is
+  refreshed from Chrome: `slack_refresh_tokens`, `--refresh-tokens` and
+  `tokens:auto` answer "not applicable", and a stored app token is replaced by
+  a session only when `--setup` is asked to and the person says yes. A token
+  Slack no longer accepts throws `app_token_rejected`, and a scope the app
+  lacks throws `missing_scope` naming the scope Slack asked for, each with its
+  next step. `slack_health_check` and `slack_token_status` report the
+  credential kind, that it does not expire, the granted scopes and which
+  advertised tools lack one, and `--status` and `--doctor` name the kind.
+  Slack gives an app token no unread numbers and no `client.counts`, so
+  `slack_conversations_unreads`, and a catch-up whose profile names no
+  channels, count from `users.conversations`, `conversations.info` and
+  `conversations.history` (`lib/app-unreads.js`): one call for a DM and two for
+  a channel, for 40 conversations by default (`max_conversations`, at most
+  100). The answer says how many it checked and how many it did not, and does
+  not call an inbox empty while conversations are unchecked. Unread thread
+  replies and the mention badges in Slack's sidebar are not available to an
+  app token. The schema costs about 34 more estimated tokens per turn on the
+  full profile.
 
 ### Fixed
 
