@@ -97,10 +97,18 @@ async function main() {
   const workerSource = readFileSync(join(repoRoot, "workers", "mcp-worker.js"), "utf8");
   const workerVersion = workerSource.match(/const WORKER_VERSION = "([^"]+)"/)?.[1] || null;
 
+  // The plugin manifest pins the version a plugin install reports. A release
+  // that forgets it leaves plugin users on the old number, so gate it here.
+  const pluginManifest = JSON.parse(
+    readFileSync(join(repoRoot, "plugins", "slack-mcp", ".claude-plugin", "plugin.json"), "utf8")
+  );
+  const pluginVersion = pluginManifest.version || null;
+
   const parityChecks = [
     { name: "package.json vs server.json", ok: localVersion === localServerVersion },
     { name: "package.json vs server.json package", ok: localVersion === localServerPkgVersion },
     { name: "package.json vs workers/mcp-worker.js WORKER_VERSION", ok: workerVersion === localVersion },
+    { name: "package.json vs plugins/slack-mcp plugin.json", ok: pluginVersion === localVersion },
     { name: "npm latest", ok: npmVersion === localVersion },
     { name: "MCP registry latest", ok: mcpRegistryVersion === localVersion },
     { name: "MCP registry websiteUrl", ok: mcpRegistryWebsiteUrl === expectedWebsiteUrl },
@@ -154,6 +162,12 @@ async function main() {
       workerVersion,
       workerVersion === localVersion ? "ok" : "mismatch",
       "self-contained worker bundle carries a literal"
+    ),
+    row(
+      "plugins/slack-mcp plugin.json",
+      pluginVersion,
+      pluginVersion === localVersion ? "ok" : "mismatch",
+      "version a plugin install reports"
     ),
     row(
       "npm dist-tag latest",

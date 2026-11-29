@@ -1,0 +1,31 @@
+{
+  "name": "slack-mcp",
+  "displayName": "Slack MCP Server",
+  "version": "5.2.1",
+  "description": "Catch up on Slack without reading it. Unreads, threads, search. Browser-session or hosted OAuth.",
+  "author": {
+    "name": "Revasser",
+    "email": "support@revasserlabs.com",
+    "url": "https://mcp.revasserlabs.com"
+  },
+  "homepage": "https://github.com/jtalk22/slack-mcp-server",
+  "repository": "https://github.com/jtalk22/slack-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "slack",
+    "mcp",
+    "catch-up",
+    "unreads",
+    "search",
+    "threads"
+  ],
+  "mcpServers": {
+    "slack": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@jtalk22/slack-mcp"
+      ]
+    }
+  }
+}

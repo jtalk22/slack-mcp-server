@@ -69,6 +69,14 @@ Every local client starts the same stdio command:
 claude mcp add slack -- npx -y @jtalk22/slack-mcp
 ```
 
+Or install it as a plugin, which adds the same server and updates with each release:
+
+```text
+/plugin install slack-mcp --marketplace jtalk22/slack-mcp-server
+```
+
+On Claude Code before 2.1.275, run `/plugin marketplace add jtalk22/slack-mcp-server`, then `/plugin install slack-mcp@jtalk22`. Use one of the two, not both, or the server is registered twice.
+
 Or add to `~/.claude.json`:
 
 ```json
@@ -103,7 +111,9 @@ Configuration file:
 
 ### Cursor
 
-Add to `.cursor/mcp.json`:
+[Install in Cursor](https://cursor.com/en/install-mcp?name=slack&config=eyJjb21tYW5kIjoibnB4IC15IEBqdGFsazIyL3NsYWNrLW1jcCJ9) opens Cursor with the server filled in.
+
+Or add to `.cursor/mcp.json`:
 
 ```json
 {
@@ -118,7 +128,9 @@ Add to `.cursor/mcp.json`:
 
 ### GitHub Copilot in VS Code
 
-Add to `.vscode/mcp.json`:
+[Install in VS Code](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D) or [in VS Code Insiders](https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D) opens the editor with the server filled in.
+
+Or add to `.vscode/mcp.json`:
 
 ```json
 {

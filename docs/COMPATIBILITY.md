@@ -5,9 +5,9 @@ The local package is a stdio MCP server. Client support is classified by the evi
 | Client | Transport | Configuration | Evidence level |
 |---|---|---|---|
 | Claude Desktop | stdio | Desktop MCP JSON | Verified |
-| Claude Code | stdio | `claude mcp add` or `~/.claude.json` | Documented |
-| Cursor | stdio | `.cursor/mcp.json` | Documented |
-| GitHub Copilot in VS Code | stdio | `.vscode/mcp.json` | Documented |
+| Claude Code | stdio | `claude mcp add`, the `slack-mcp` plugin, or `~/.claude.json` | Documented |
+| Cursor | stdio | one-click link or `.cursor/mcp.json` | Documented |
+| GitHub Copilot in VS Code | stdio | one-click link or `.vscode/mcp.json` | Documented |
 | Windsurf | stdio | `~/.codeium/windsurf/mcp_config.json` | Documented |
 | Gemini CLI | stdio | `~/.gemini/settings.json` | Documented |
 | Codex CLI | stdio | `codex mcp add` or `~/.codex/config.toml` | Documented |
