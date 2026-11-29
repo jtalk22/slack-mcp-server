@@ -60,7 +60,8 @@ prompt or an allowlist that names a tool does.
   stay off until an environment variable turns each on. Here the four write
   tools are advertised with MCP's destructive annotation, so a client asks
   before running one. To have none of them, start the server with `--read-only`
-  or `SLACK_MCP_READ_ONLY=1`. There is no per-channel allowlist for writes.
+  or `SLACK_MCP_READ_ONLY=1`. To allow them in named conversations only, set
+  `SLACK_MCP_WRITE_CHANNELS` to those IDs.
 - **No directory is loaded at startup.** The server checks its credential when
   it starts and does not load the user or channel list. User names are looked
   up when a message needs one and kept for an hour, 500 at most. Calls to Slack

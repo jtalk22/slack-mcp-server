@@ -307,9 +307,20 @@ The four write-path tools are withheld from `tools/list` *and* refused at dispat
 </details>
 
 <details>
+<summary><strong>A write allowlist, for an agent that should post in one place</strong></summary>
+
+```bash
+SLACK_MCP_WRITE_CHANNELS=C0123ABCD,D0456EFGH npx -y @jtalk22/slack-mcp
+```
+
+The four write-path tools act only on the conversations and user IDs listed. A call aimed anywhere else is refused before any request reaches Slack, and `slack_session_report` counts it. Reading is unaffected. An entry that is not a Slack ID refuses every write and names the entry, so a typo cannot widen the list. `--doctor --security` shows the list this shell would run with.
+
+</details>
+
+<details>
 <summary><strong>The receipt</strong></summary>
 
-`slack_session_report` returns what this process actually did: messages read, how many were outside-authored and by which origin, writes attempted, writes held. Counts only — no message text, no channel name, no user id. A label is a claim about one message; this is the claim about the session, and it is how you check afterwards whether outside text reached the model and whether anything tried to send on the back of it.
+`slack_session_report` returns what this process actually did: messages read, how many were outside-authored and by which origin, writes attempted, writes held, writes refused by the allowlist. Counts only — no message text, no channel name, no user id. A label is a claim about one message; this is the claim about the session, and it is how you check afterwards whether outside text reached the model and whether anything tried to send on the back of it.
 
 </details>
 

@@ -120,6 +120,18 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+### Security
+
+- **`SLACK_MCP_WRITE_CHANNELS`**, an allowlist for the four write-path tools
+  (`lib/write-allowlist.js`). When it lists conversation or user IDs, a send,
+  a reaction or a mark-read aimed anywhere else is refused before any request
+  reaches Slack, and `slack_session_report` counts it under `writes_refused`.
+  The allowlist is decided before the strict hold, so a refused send cannot be
+  confirmed through. A send to a person is refused before a DM is opened
+  unless that person is listed. An entry that is not a Slack ID refuses every
+  write and names the entry. Unset, nothing changes. `--doctor --security`
+  reports the list.
+
 ### Added
 
 - One-click install links for Cursor and VS Code in the README and the setup
