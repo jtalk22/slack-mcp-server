@@ -375,6 +375,28 @@ Two consequences worth testing on any server that labels this way:
   "could not determine whether it is shared" must stay distinct. Collapsing
   `null` into `false` turns every lookup failure into a trust promotion.
 
+### Files and canvases
+
+`slack_get_file` and `slack_get_canvas` return text a person wrote, so they take
+the same path a message does: the author is classified, `origin` and
+`author_trusted` go on the result, the read is counted in the session receipt,
+and an untrusted author arms the strict hold. A file record has no message
+`team`, so the uploader's `user_team` plays that part, with the same fallback
+(the conversations the file was shared into must be confirmed unshared) when it
+is missing. A file hosted outside Slack is `external`.
+
+A canvas is the harder case: people other than its creator edit it, and the
+record names only the creator. So a canvas is `author_trusted` only when its
+creator is inside the workspace and every conversation it is shared into is
+confirmed not shared with another workspace. A canvas that is shared nowhere
+the server can see reports `unknown`, with `origin_note` saying why. An
+embedded image is labelled from its own record, and an untrusted image makes
+the whole result untrusted.
+
+What these labels do not cover: the field names come from the `files.info`
+shape that @fredng-missionplus's fork used and have not been checked against a
+live workspace here, and the text of an image is read by the model, not by this server.
+
 ## Reusing the corpus
 
 The fixtures are plain JSON in real Slack field names, so they port without

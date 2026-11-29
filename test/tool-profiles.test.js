@@ -30,11 +30,11 @@ test("essentials is the six-tool common-case slice", () => {
   assert.ok(!names.has("slack_add_reaction"), "non-core writes are excluded");
 });
 
-test("read profile is the 13 read-only operations", () => {
+test("read profile is the 15 read-only operations", () => {
   const r = resolveToolProfile("read");
   assert.equal(r.profile, "read");
   assert.deepEqual(r.tools.map((t) => t.name).sort(), [...READ_TOOLS].sort());
-  assert.equal(r.tools.length, 13, "must match the README\'s read-only table");
+  assert.equal(r.tools.length, 15, "must match the README\'s read-only table");
   assert.ok(!r.tools.some((t) => t.name === "slack_send_message"), "no write tools in read profile");
 });
 
@@ -48,7 +48,7 @@ test("no profile advertises a hosted upgrade stub — the surface is Slack-only"
       assert.ok(!names.includes(stub), `${profile} must not advertise ${stub}`);
     }
   }
-  assert.equal(TOOLS.length, 20, "20 tools: 13 read + 4 write + 3 local workflow");
+  assert.equal(TOOLS.length, 22, "22 tools: 15 read + 4 write + 3 local workflow");
   for (const tool of TOOLS) {
     assert.ok(!/hosted-only|upgrade to Pro|\$19\/mo|signup/i.test(tool.description), `${tool.name} description must not advertise a paid tier`);
   }
@@ -124,6 +124,21 @@ test("cli rejects --tools/--profile with a missing operand instead of eating the
     assert.equal(r.status, 1, `${argv.join(" ")} must exit 1`);
     assert.match(r.stderr, /requires a value/, `${argv.join(" ")} must explain the missing value`);
   }
+});
+
+test("slack_get_file and slack_get_canvas are in the read and all profiles and not in essentials", () => {
+  const fileTools = ["slack_get_file", "slack_get_canvas"];
+  const namesOf = (profile) => resolveToolProfile(profile).tools.map((t) => t.name);
+  for (const profile of ["all", "read"]) {
+    for (const name of fileTools) {
+      assert.ok(namesOf(profile).includes(name), `${profile} advertises ${name}`);
+    }
+  }
+  for (const name of fileTools) {
+    assert.ok(!namesOf("essentials").includes(name), `essentials must not advertise ${name}`);
+    assert.ok(READ_TOOLS.includes(name), `READ_TOOLS names ${name} explicitly`);
+  }
+  assert.ok(readOnlyToolNames().includes("slack_get_file") && readOnlyToolNames().includes("slack_get_canvas"));
 });
 
 test("essentials tool names all exist in the canonical surface (no rot)", () => {

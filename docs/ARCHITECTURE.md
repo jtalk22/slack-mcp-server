@@ -87,13 +87,13 @@ requests, cancelling oversized streams before parsing.
 
 ## Tool surface
 
-20 tools: 13 read-only, 4 write-path, and 3 local workflow tools. Every tool
+22 tools: 15 read-only, 4 write-path, and 3 local workflow tools. Every tool
 advertised does its work on your machine; there are no placeholder tools that
 return an upgrade payload. The four write-path tools carry the MCP
 `destructive` annotation.
 
-`SLACK_MCP_TOOLS` (or `--tools=`) narrows what is advertised to `all` (20),
-`read` (13), `essentials` (6), or an explicit comma-separated list, which cuts
+`SLACK_MCP_TOOLS` (or `--tools=`) narrows what is advertised to `all` (22),
+`read` (15), `essentials` (6), or an explicit comma-separated list, which cuts
 the schema cost the client pays every turn. Handlers stay fully wired whatever
 is advertised, and the active profile is printed at startup so a narrowed
 surface is never a silent surprise. The read list is explicit in `lib/tools.js`
@@ -171,6 +171,9 @@ lib/
   catch-up.js      local catch-up evidence gathering
   lifeboat.js      dead-session recovery guidance
   rich-message-fields.js  attachments, blocks, metadata, files, reactions
+  slack-file-url.js       host check for file URLs, file ID and link parsing
+  file-reads.js           file kinds, size limits and author labels for file reads
+  canvas-format.js        canvas HTML to Markdown or plain text
   public-metadata.js      single source for the release version
   public-pages.js         generator for the published pages
 workers/

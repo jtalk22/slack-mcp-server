@@ -27,6 +27,15 @@ test("every advertised tool has a dispatch handler and vice versa (drift guard, 
   }
 });
 
+test("the file and canvas tools state their limits in the schema the model sees", () => {
+  assert.equal(props("slack_get_file").file_id?.type, "string");
+  assert.equal(props("slack_get_canvas").canvas_id?.type, "string");
+  assert.equal(props("slack_get_canvas").include_image_data?.type, "boolean");
+  assert.match(byName.slack_get_canvas.description, /200,000/);
+  assert.match(props("slack_get_canvas").include_image_data.description, /10 images, 5 MB/);
+  assert.match(byName.slack_get_file.description, /origin and author_trusted/);
+});
+
 test("include_all_metadata is on history/replies tools but NOT on search (orthogonality guard)", () => {
   for (const name of ["slack_conversations_history", "slack_get_full_conversation", "slack_get_thread"]) {
     assert.equal(props(name).include_all_metadata?.type, "boolean", `${name} exposes include_all_metadata`);

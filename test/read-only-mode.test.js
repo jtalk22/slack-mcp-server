@@ -117,6 +117,27 @@ test("read-only does not refuse the read tools", async () => {
   }
 });
 
+test("--read-only keeps slack_get_file and slack_get_canvas advertised and callable", async () => {
+  const profile = getActiveToolProfile(["node", "server.js", "--read-only"], NO_ENV);
+  for (const name of ["slack_get_file", "slack_get_canvas"]) {
+    assert.equal(names(profile).includes(name), true, `${name} advertised`);
+    assert.equal(isWritePathTool(name), false, `${name} is not a write-path tool`);
+  }
+  const previous = process.env.SLACK_MCP_READ_ONLY;
+  process.env.SLACK_MCP_READ_ONLY = "1";
+  try {
+    // With no ID the handler answers for itself, which shows dispatch did not
+    // stop the call at the read-only gate and needed no network.
+    for (const [name, code] of [["slack_get_file", "missing_file_id"], ["slack_get_canvas", "missing_canvas_id"]]) {
+      const result = await dispatchToolCall(name, {});
+      assert.equal(JSON.parse(result.content[0].text).code, code, name);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.SLACK_MCP_READ_ONLY;
+    else process.env.SLACK_MCP_READ_ONLY = previous;
+  }
+});
+
 test("isWritePathTool and isReadOnlyRun agree with the lists they are built from", () => {
   for (const name of WRITE_PATH_TOOLS) assert.equal(isWritePathTool(name), true, name);
   assert.equal(isWritePathTool("slack_search_messages"), false);
