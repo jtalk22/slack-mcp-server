@@ -8,6 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..");
 
 import { PUBLIC_METADATA } from "../lib/public-metadata.js";
+import { hostedFlagVerdict } from "../lib/hosted-pitch.js";
 
 const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
 const serverMeta = JSON.parse(readFileSync(join(repoRoot, "server.json"), "utf8"));
@@ -85,9 +86,8 @@ async function main() {
   const pluginVersion = pluginManifest.version || null;
 
   // The package's one fact about the hosted tier, against the hosted tier's
-  // own answer. A service that cannot be reached decides nothing; a service
-  // that answers and disagrees fails the check in either direction, because
-  // the package would be promising too much or selling the hosted tier short.
+  // own answer. A service that cannot be reached decides nothing. The flag
+  // may say less than the service and never more (hostedFlagVerdict).
   let hostedOAuthConfigured = null;
   let hostedOAuthNote = "";
   try {
@@ -100,8 +100,8 @@ async function main() {
   } catch (error) {
     hostedOAuthNote = `not read: ${String(error?.message || error)}`;
   }
-  const hostedOAuthAgrees =
-    hostedOAuthConfigured === null || hostedOAuthConfigured === PUBLIC_METADATA.hostedSlackOAuthLive;
+  const hostedVerdict = hostedFlagVerdict(PUBLIC_METADATA.hostedSlackOAuthLive, hostedOAuthConfigured);
+  const hostedOAuthAgrees = hostedVerdict.ok;
 
   const parityChecks = [
     { name: "package.json vs server.json", ok: localVersion === localServerVersion },
@@ -173,9 +173,7 @@ async function main() {
       "hostedSlackOAuthLive (lib/public-metadata.js)",
       String(PUBLIC_METADATA.hostedSlackOAuthLive),
       hostedOAuthAgrees ? "ok" : "mismatch",
-      hostedOAuthConfigured === null
-        ? hostedOAuthNote
-        : `hosted status endpoint says configured: ${hostedOAuthConfigured}`
+      hostedOAuthConfigured === null ? hostedOAuthNote || hostedVerdict.note : hostedVerdict.note
     ),
     row(
       "npm dist-tag latest",

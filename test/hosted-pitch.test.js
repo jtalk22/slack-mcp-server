@@ -4,7 +4,13 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { hostedPitch, hostedUrl, HOSTED_SURFACES, HOSTED_PERMANENCE_CLAIM } from "../lib/hosted-pitch.js";
+import {
+  hostedPitch,
+  hostedUrl,
+  hostedFlagVerdict,
+  HOSTED_SURFACES,
+  HOSTED_PERMANENCE_CLAIM,
+} from "../lib/hosted-pitch.js";
 import { PUBLIC_METADATA } from "../lib/public-metadata.js";
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "cli.js");
@@ -89,4 +95,30 @@ test("the real --help prints the schedule, and no promise about rotation or pric
   assert.match(text, /on a schedule/);
   assert.doesNotMatch(text, HOSTED_PERMANENCE_CLAIM);
   assert.doesNotMatch(text, /\$\d/);
+});
+
+// The flag may say less than the hosted service and never more. `configured`
+// means two secrets are set, which is necessary and not enough, so a flag
+// that lags the endpoint passes and a flag that leads it fails a release.
+test("the release check fails only when the package claims more than the hosted service reports", () => {
+  assert.equal(hostedFlagVerdict(false, false).ok, true);
+  assert.equal(hostedFlagVerdict(true, true).ok, true);
+
+  const leads = hostedFlagVerdict(true, false);
+  assert.equal(leads.ok, false);
+  assert.match(leads.note, /configured: false/);
+
+  const lags = hostedFlagVerdict(false, true);
+  assert.equal(lags.ok, true);
+  assert.match(lags.note, /not announced here yet/);
+});
+
+test("a hosted status that was not read decides nothing, whatever the flag says", () => {
+  for (const flag of [true, false]) {
+    for (const unread of [null, undefined, "true", 1]) {
+      const verdict = hostedFlagVerdict(flag, unread);
+      assert.equal(verdict.ok, true, `${flag} / ${String(unread)}`);
+      assert.match(verdict.note, /not read/);
+    }
+  }
 });
