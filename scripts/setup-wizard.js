@@ -863,7 +863,7 @@ async function main() {
       print(`  ${colors.cyan}https://github.com/jtalk22/slack-mcp-server${colors.reset}`);
       print();
       print(`${colors.dim}Want permanent tokens, semantic search, and workflow continuity?${colors.reset}`);
-      print(`${colors.dim}Hosted tier: https://mcp.revasserlabs.com — $19/mo Pro, 25 free AI calls/mo.${colors.reset}`);
+      print(`${colors.dim}Hosted tier: https://mcp.revasserlabs.com/?utm_source=setup_complete&utm_medium=npm — $19/mo Pro, 25 free AI calls/mo.${colors.reset}`);
     } else {
       print(`${colors.red}Setup failed.${colors.reset} See errors above.`);
       process.exit(1);
