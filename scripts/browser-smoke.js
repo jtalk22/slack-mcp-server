@@ -85,6 +85,15 @@ function npmFixture() {
   };
 }
 
+function downloadsFixture() {
+  return {
+    downloads: 12345,
+    start: "2026-01-03",
+    end: "2026-01-04",
+    package: "@jtalk22/slack-mcp",
+  };
+}
+
 function startStaticServer() {
   const server = http.createServer(async (req, res) => {
     try {
@@ -274,7 +283,7 @@ async function runLocal() {
     const page = await browser.newPage();
     const errors = await collectErrors(page);
 
-    await page.route(/https:\/\/registry\.npmjs\.org\/@jtalk22(?:%2F|\/)slack-mcp\/latest/i, async (route) => {
+    await page.route(/^https:\/\/registry\.npmjs\.org\/@jtalk22(?:%2F|\/)slack-mcp\/latest/i, async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(npmFixture()) });
     });
     await page.route("https://api.github.com/repos/jtalk22/slack-mcp-server/releases/latest", async (route) => {
@@ -284,7 +293,22 @@ async function runLocal() {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(statusFixture()) });
     });
 
+    // The landing page also asks npm for a download count. Unstubbed, that
+    // request went to the real network and was aborted whenever the next
+    // navigation began before it answered, which failed this smoke on a change
+    // that never touched the page (2026-11-29).
+    await page.route(/^https:\/\/api\.npmjs\.org\/downloads\/point\//i, async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(downloadsFixture()) });
+    });
+
     await checkRoot(page, `${server.url}/`);
+    // The stubbed count is on the page before the next navigation, so no
+    // request is still in flight when it starts.
+    await page.waitForFunction(
+      (expected) => document.querySelector("#npmDownloads")?.textContent?.trim() === expected,
+      `${new Intl.NumberFormat("en").format(downloadsFixture().downloads)} downloads since Jan`,
+      { timeout: 30000 }
+    );
     if (screenshotsDir) {
       mkdirSync(screenshotsDir, { recursive: true });
       for (const [name, width, height] of [["desktop", 1365, 900], ["mobile", 390, 844]]) {
