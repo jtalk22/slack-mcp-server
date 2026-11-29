@@ -68,6 +68,8 @@ The browser-session route is not a workaround to apologise for. For a workspace 
 
 [Slack's official MCP server](https://docs.slack.dev/ai/slack-mcp-server/) is an app your workspace admin [approves and controls](https://docs.slack.dev/ai/slackbot-mcp-client/admin-approval/). Use it when your organisation wants a sanctioned integration. This server uses the browser session already in Chrome instead, so there is no app to install and no admin to ask, and it runs as a local command for any stdio MCP client. It acts as you, with exactly your access.
 
+Already running another Slack MCP server? [What carries over](docs/MIGRATING.md), including the token names you already use.
+
 <details>
 <summary><strong>Side by side: the managed integration path vs. the local session path</strong></summary>
 <br>
@@ -447,7 +449,7 @@ The package works without the hosted tier.
 
 ## Documentation
 
-[Setup](docs/SETUP.md) · [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Deployment modes](docs/DEPLOYMENT-MODES.md) · [Recipes](docs/USE_CASE_RECIPES.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
+[Setup](docs/SETUP.md) · [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Deployment modes](docs/DEPLOYMENT-MODES.md) · [Recipes](docs/USE_CASE_RECIPES.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Migrating](docs/MIGRATING.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Contributing
 

@@ -20,6 +20,8 @@ process.env.HOME = SANDBOX;
 process.env.USERPROFILE = SANDBOX;
 delete process.env.SLACK_TOKEN;
 delete process.env.SLACK_COOKIE;
+delete process.env.SLACK_MCP_XOXC_TOKEN;
+delete process.env.SLACK_MCP_XOXD_TOKEN;
 
 const {
   extractFromChrome,

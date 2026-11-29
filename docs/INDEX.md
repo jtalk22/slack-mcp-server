@@ -8,6 +8,7 @@
 - [API Reference](API.md)
 - [Web API Reference](WEB-API.md)
 - [Troubleshooting](TROUBLESHOOTING.md)
+- [Coming from another Slack MCP server](MIGRATING.md)
 
 ## Operations
 

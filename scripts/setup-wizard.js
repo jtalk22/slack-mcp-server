@@ -13,6 +13,7 @@
 import { platform } from "os";
 import * as readline from "readline";
 import {
+  envCredentials,
   saveTokens,
   extractFromChrome,
   getLastExtractionError,
@@ -479,9 +480,8 @@ async function showStatus() {
 }
 
 function getDoctorCredentials() {
-  if (process.env.SLACK_TOKEN && process.env.SLACK_COOKIE) {
-    return { token: process.env.SLACK_TOKEN, cookie: process.env.SLACK_COOKIE, source: "environment" };
-  }
+  const fromEnv = envCredentials();
+  if (fromEnv) return fromEnv;
 
   // The doctor is read-only, so in keychain-only mode it checks the Keychain
   // first and flags a lingering plaintext file instead of migrating it here —
