@@ -198,6 +198,12 @@ credentials carry the same effective access as the signed-in browser user.
   `check-public-surface-integrity.js` refuses the old wording in 36 files, and
   `check-version-parity.js` fails a release when the flag and the live
   endpoint disagree, in either direction.
+- A saved profile that names a channel as `#incidents` now reads it. Every
+  tool takes `#channel` since the addressing change, so a person writes a
+  profile the same way, and `slack_workflow_save` stores it as written. The
+  catch-up compared that entry with Slack's own name, which has no `#`, so the
+  channel was never read and was listed under `channels_not_found`. A profile
+  entry is now matched as an ID, a name or a `#name`, without regard to case.
 
 ### Changed
 
