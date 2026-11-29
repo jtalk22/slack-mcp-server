@@ -144,8 +144,7 @@
     "docs/assets/icon-512.png",
     "README.md",
     "LICENSE",
-    "server.json",
-    "smithery.yaml"
+    "server.json"
   ],
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.4.0",

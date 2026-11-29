@@ -32,7 +32,6 @@ COPY scripts ./scripts
 COPY public ./public
 COPY docs ./docs
 COPY server.json ./server.json
-COPY smithery.yaml ./smithery.yaml
 COPY README.md ./README.md
 COPY LICENSE ./LICENSE
 
