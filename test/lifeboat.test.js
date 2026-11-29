@@ -91,11 +91,25 @@ test("first message in the window is long-form; subsequent ones are throttled on
   assert.ok(third.self_fix, "long form again carries self_fix");
 });
 
-test("self-fix is listed FIRST and the hosted option is separate (helpful-first ordering)", () => {
+test("while the hosted tier connects with a Slack session, a dead session is answered with the self-fix and nothing else", () => {
+  // The default: PUBLIC_METADATA.hostedSlackOAuthLive is false. Moving to the
+  // hosted tier would not end the rotation that caused this error, so it is
+  // not offered here, in the long form or the short one.
   resetLifeboatThrottle();
-  const p = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_000_000 });
+  const long = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_000_000 });
+  assert.ok(long.self_fix, "self_fix present");
+  assert.equal(long.hosted_option, undefined, "no hosted option");
+  assert.ok(!JSON.stringify(long).includes("revasserlabs"), "no hosted link anywhere in the payload");
+  const short = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_000_001 });
+  assert.equal(short.throttled, true);
+  assert.ok(!short.message.includes("revasserlabs"), "the one-line form has no hosted link either");
+});
+
+test("once the hosted tier connects through Slack OAuth, the hosted option follows the self-fix", () => {
+  resetLifeboatThrottle();
+  const p = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_000_000, hostedOAuthLive: true });
   assert.ok(p.self_fix, "self_fix present");
-  assert.ok(p.hosted_option, "hosted_option present by default");
+  assert.ok(p.hosted_option, "hosted_option present when the hosted tier can end rotation");
   // Ordering contract: the self-fix key precedes hosted_option in the payload.
   const keys = Object.keys(p);
   assert.ok(keys.indexOf("self_fix") < keys.indexOf("hosted_option"), "self_fix comes before hosted_option");
@@ -103,20 +117,22 @@ test("self-fix is listed FIRST and the hosted option is separate (helpful-first 
   assert.ok(p.hosted_option.toLowerCase().includes("free tier"), "hosted copy stays honest — names the free tier");
 });
 
-test("SLACK_MCP_NO_UPSELL=1 drops the hosted option but keeps the self-fix", () => {
+test("SLACK_MCP_NO_UPSELL=1 drops the hosted option even when the hosted tier could be offered", () => {
+  // hostedOAuthLive is passed as true throughout, so the opt-out is the only
+  // thing keeping the hosted option out.
   resetLifeboatThrottle();
   const prev = process.env.SLACK_MCP_NO_UPSELL;
   process.env.SLACK_MCP_NO_UPSELL = "1";
   try {
-    const long = buildLifeboatPayload({ slack_error: "invalid_auth" }, { now: 7_000_000 });
+    const long = buildLifeboatPayload({ slack_error: "invalid_auth" }, { now: 7_000_000, hostedOAuthLive: true });
     assert.equal(long.hosted_option, undefined, "no hosted paragraph when opted out");
     assert.ok(long.self_fix, "self-fix guidance still shown when opted out");
     assert.ok(!long.next_action.toLowerCase().includes("hosted"), "next_action drops the hosted mention");
 
     resetLifeboatThrottle();
-    const short = buildLifeboatPayload({ slack_error: "invalid_auth" }, { now: 7_000_000 });
+    const short = buildLifeboatPayload({ slack_error: "invalid_auth" }, { now: 7_000_000, hostedOAuthLive: true });
     // (reset above forces long-form; now trigger the throttled form)
-    const throttled = buildLifeboatPayload({ slack_error: "invalid_auth" }, { now: 7_000_100 });
+    const throttled = buildLifeboatPayload({ slack_error: "invalid_auth" }, { now: 7_000_100, hostedOAuthLive: true });
     assert.equal(throttled.throttled, true);
     assert.ok(!throttled.message.includes("mcp.revasserlabs.com"), "throttled form hides hosted URL when opted out");
     assert.ok(short.self_fix, "opted-out long form still carries self_fix");

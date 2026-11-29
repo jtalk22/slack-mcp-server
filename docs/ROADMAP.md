@@ -31,5 +31,5 @@ examples belong in [GitHub issues](https://github.com/jtalk22/slack-mcp-server/i
 ## Recurring workflows
 
 The optional [hosted service](https://mcp.revasserlabs.com/workflows?utm_source=roadmap&utm_medium=github) provides
-managed OAuth, read-only Shadow Reports, scheduled briefs, shared profiles,
-and signed delivery. The local package works independently of that service.
+read-only Shadow Reports, scheduled briefs, shared profiles and signed
+delivery. The local package works independently of that service.

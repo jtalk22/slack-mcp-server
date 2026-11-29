@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..");
 
+import { PUBLIC_METADATA } from "../lib/public-metadata.js";
+
 const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
 const serverMeta = JSON.parse(readFileSync(join(repoRoot, "server.json"), "utf8"));
 
@@ -104,11 +106,31 @@ async function main() {
   );
   const pluginVersion = pluginManifest.version || null;
 
+  // The package's one fact about the hosted tier, against the hosted tier's
+  // own answer. A service that cannot be reached decides nothing; a service
+  // that answers and disagrees fails the check in either direction, because
+  // the package would be promising too much or selling the hosted tier short.
+  let hostedOAuthConfigured = null;
+  let hostedOAuthNote = "";
+  try {
+    const hostedStatus = await fetchStatus(PUBLIC_METADATA.hostedSlackOAuthStatusUrl);
+    if (hostedStatus.ok) {
+      hostedOAuthConfigured = JSON.parse(hostedStatus.text).configured === true;
+    } else {
+      hostedOAuthNote = `not read: HTTP ${hostedStatus.status}`;
+    }
+  } catch (error) {
+    hostedOAuthNote = `not read: ${String(error?.message || error)}`;
+  }
+  const hostedOAuthAgrees =
+    hostedOAuthConfigured === null || hostedOAuthConfigured === PUBLIC_METADATA.hostedSlackOAuthLive;
+
   const parityChecks = [
     { name: "package.json vs server.json", ok: localVersion === localServerVersion },
     { name: "package.json vs server.json package", ok: localVersion === localServerPkgVersion },
     { name: "package.json vs workers/mcp-worker.js WORKER_VERSION", ok: workerVersion === localVersion },
     { name: "package.json vs plugins/slack-mcp plugin.json", ok: pluginVersion === localVersion },
+    { name: "hostedSlackOAuthLive vs the hosted tier's own status", ok: hostedOAuthAgrees },
     { name: "npm latest", ok: npmVersion === localVersion },
     { name: "MCP registry latest", ok: mcpRegistryVersion === localVersion },
     { name: "MCP registry websiteUrl", ok: mcpRegistryWebsiteUrl === expectedWebsiteUrl },
@@ -168,6 +190,14 @@ async function main() {
       pluginVersion,
       pluginVersion === localVersion ? "ok" : "mismatch",
       "version a plugin install reports"
+    ),
+    row(
+      "hostedSlackOAuthLive (lib/public-metadata.js)",
+      String(PUBLIC_METADATA.hostedSlackOAuthLive),
+      hostedOAuthAgrees ? "ok" : "mismatch",
+      hostedOAuthConfigured === null
+        ? hostedOAuthNote
+        : `hosted status endpoint says configured: ${hostedOAuthConfigured}`
     ),
     row(
       "npm dist-tag latest",

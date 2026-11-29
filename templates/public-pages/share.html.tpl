@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Slack MCP Server</title>
-  <meta name="description" content="Catch up on Slack without reading it: local browser-session control or hosted permanent OAuth for recurring workflows.">
+  <meta name="description" content="Catch up on Slack without reading it: local browser-session control, or hosted on a schedule for recurring workflows.">
   <link rel="canonical" href="{{GITHUB_PAGES_ROOT}}/public/share.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Slack MCP Server — Ask what happened. Get receipts. Close the loop.">
-  <meta property="og:description" content="The free local path ships {{SELF_HOSTED_TOOL_COUNT}} tools today. Hosted adds permanent OAuth, indexing, schedules, and team continuity.">
+  <meta property="og:description" content="The free local path ships {{SELF_HOSTED_TOOL_COUNT}} tools today. Hosted adds scheduled briefs, shared team profiles and signed delivery.">
   <meta property="og:url" content="{{GITHUB_PAGES_ROOT}}/public/share.html">
   <meta property="og:image" content="{{SOCIAL_IMAGE_URL}}">
   <meta property="og:image:width" content="1280">

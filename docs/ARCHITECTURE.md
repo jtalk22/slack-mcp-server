@@ -32,8 +32,8 @@ token, and `GET /mcp` returns `405` — the same stateless shape the HTTP entry
 in this repo uses. It identifies itself as `slack-mcp-hosted` with its own
 version line, so it is a distinct deployment rather than this package behind a
 URL. It exists for work that has to keep running without a person present:
-permanent OAuth instead of a rotating browser session, scheduled delivery, and
-continuity across workspaces. This package stays MIT-licensed and complete on
+scheduled delivery, signed webhooks and profiles a team shares. It connects
+with a Slack session, as this package does, so Slack can still rotate it there. This package stays MIT-licensed and complete on
 its own; the hosted tier is not a gate on any tool here.
 
 ## One server factory, two transports

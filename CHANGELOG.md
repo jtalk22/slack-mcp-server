@@ -177,6 +177,19 @@ credentials carry the same effective access as the signed-in browser user.
 - The landing page, roadmap, compatibility matrix and docs index did not
   mention the playbooks 5.2.0 shipped. They do now. The troubleshooting guide
   now names `SLACK_MCP_NO_UPSELL`, which only this changelog had documented.
+- **The package no longer says the hosted tier ends session rotation.** Eleven
+  files promised it: the setup wizard ("permanent tokens"), the message shown
+  when a session dies ("hosted OAuth, it never rotates"), the docs, the share
+  and demo pages, the access diagram and the launch copy. The hosted service's
+  own status endpoint reported its Slack OAuth as not configured on
+  2026-11-29, so it connects with a Slack session that Slack can still
+  rotate. Every hosted line the CLI prints is now built in
+  `lib/hosted-pitch.js` from one flag, `hostedSlackOAuthLive`. While it is
+  false the package pitches the schedule, offers nothing hosted at the moment
+  a credential step fails, and states no price, plan name or quota. A check in
+  `check-public-surface-integrity.js` refuses the old wording in 36 files, and
+  `check-version-parity.js` fails a release when the flag and the live
+  endpoint disagree, in either direction.
 
 ### Changed
 

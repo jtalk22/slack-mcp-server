@@ -31,7 +31,7 @@ If `--version` fails here, the issue is install/runtime path, not Slack credenti
 
 ## Hosted Version
 
-The hosted version is live at [mcp.revasserlabs.com](https://mcp.revasserlabs.com/?utm_source=troubleshooting&utm_medium=github). Free tier (no card) ships 2,000 requests/mo + 25 AI tool calls/mo + all 5 workflow profile types. Pro at $19/mo (or $190/yr) unlocks unlimited requests and AI tool calls, permanent OAuth (no 2-week token rotation), email support, and 2 workspaces. Team at $49/mo flat (or $490/yr) covers 5 workspaces with shared workflow profiles and 24h support. Safeguard at $199/mo (waitlist only) adds agent approval gates, the scheduled morning catch-up DM at 8am workspace time, and workspace memory — all *(in development)*.
+The hosted version is live at [mcp.revasserlabs.com](https://mcp.revasserlabs.com/?utm_source=troubleshooting&utm_medium=github). It runs saved profiles on a schedule and delivers the brief while your laptop is closed. Its plans, prices and limits are on its [pricing page](https://mcp.revasserlabs.com/pricing?utm_source=troubleshooting&utm_medium=github), the one place they are kept current. It connects with a Slack session, as this package does, so it does not end session rotation.
 
 The OSS package keeps the local-machine path and ships no placeholder tools: every tool it advertises runs on your machine.
 
@@ -104,7 +104,7 @@ npx -y @jtalk22/slack-mcp --status
 
 From a git checkout the same work is `npm run tokens:auto`, `npm run tokens:refresh`, and `npm run tokens:status`. Those scripts do not exist for an `npx` install.
 
-When a call fails on an expired session, the error lists these refresh steps, then the hosted OAuth option. The full message appears once an hour per process. Later failures in that hour get one line, so an agent retrying in a loop is not flooded. `SLACK_MCP_NO_UPSELL=1` drops the hosted option and keeps the refresh steps.
+When a call fails on an expired session, the error lists these refresh steps. The full message appears once an hour per process. Later failures in that hour get one line, so an agent retrying in a loop is not flooded. The error offers the hosted tier only when moving there would end the rotation, which it would not today; `SLACK_MCP_NO_UPSELL=1` suppresses that offer in any case and keeps the refresh steps.
 
 ---
 

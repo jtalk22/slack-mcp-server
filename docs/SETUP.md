@@ -344,12 +344,13 @@ The package also includes local HTTP and self-hosted deployment modes. See [DEPL
 
 ## Hosted alternative
 
-The self-hosted server is complete. Hosted is the continuation path when the workflow must run without browser-session rotation:
+The self-hosted server is complete. Hosted is the continuation path when the workflow must run without you:
 
-- permanent OAuth;
-- indexed search;
-- scheduled and contract-validated briefs;
-- shared workspace profiles.
+- saved profiles run on a schedule, daily or weekly;
+- a hosted model writes the brief and delivers it to Slack or a signed webhook;
+- profiles shared across a small team.
+
+It connects with the same kind of Slack session this package uses, so Slack can still rotate it there too.
 
 [Hosted free tier and live pricing →](https://mcp.revasserlabs.com/pricing?utm_source=setup_guide&utm_medium=github)
 
