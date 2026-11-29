@@ -330,6 +330,8 @@ Manual extraction remains available when automatic macOS extraction is not appli
 2. pass them as `SLACK_TOKEN` and `SLACK_COOKIE` through the MCP client's environment configuration;
 3. never paste them into an issue, prompt, log, or checked-in file.
 
+`SLACK_MCP_XOXC_TOKEN` and `SLACK_MCP_XOXD_TOKEN` are read as the same pair, so a config written for korotovsky/slack-mcp-server works with only its command changed. See [MIGRATING.md](MIGRATING.md).
+
 See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for extraction failure codes and recovery actions.
 
 ## Docker and HTTP

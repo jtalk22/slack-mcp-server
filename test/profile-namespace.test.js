@@ -17,6 +17,8 @@ process.env.USERPROFILE = SANDBOX;
 process.env.SLACK_MCP_PROFILE = "work";
 delete process.env.SLACK_TOKEN;
 delete process.env.SLACK_COOKIE;
+delete process.env.SLACK_MCP_XOXC_TOKEN;
+delete process.env.SLACK_MCP_XOXD_TOKEN;
 delete process.env.SLACK_MCP_TOKEN_STORAGE;
 
 const {

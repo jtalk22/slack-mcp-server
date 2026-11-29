@@ -35,6 +35,8 @@ function spawnServer(home, extraEnv = {}) {
       USERPROFILE: home,
       SLACK_TOKEN: "",
       SLACK_COOKIE: "",
+      SLACK_MCP_XOXC_TOKEN: "",
+      SLACK_MCP_XOXD_TOKEN: "",
       // The child must not inherit a storage mode or profile from the
       // environment running the tests; each test opts in via extraEnv.
       SLACK_MCP_TOKEN_STORAGE: "",
@@ -137,6 +139,17 @@ test("e2e: keychain-only server reports its backend through slack_token_status",
   assert.equal(payload.storage.mode, "keychain-only");
   assert.equal(payload.storage.mode_source, "env");
   assert.equal(payload.storage.plaintext_file_present, false);
+});
+
+test("e2e: a config that names its credentials the korotovsky way is read as environment credentials", async () => {
+  const payload = await callTool(
+    sandboxHome(),
+    { SLACK_MCP_TOKEN_STORAGE: "file", SLACK_MCP_XOXC_TOKEN: "xoxc-e2e", SLACK_MCP_XOXD_TOKEN: "xoxd-e2e" },
+    "slack_token_status"
+  );
+  // Credentials were found. Environment credentials carry no timestamp, so
+  // the age is unknown; "missing" would mean the names were not read.
+  assert.equal(payload.status, "unknown_age");
 });
 
 test("e2e: a persisted setup choice reaches the server with no env var set", async () => {

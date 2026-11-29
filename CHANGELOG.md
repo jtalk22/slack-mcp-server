@@ -142,6 +142,17 @@ credentials carry the same effective access as the signed-in browser user.
   mention the playbooks 5.2.0 shipped. They do now. The troubleshooting guide
   now names `SLACK_MCP_NO_UPSELL`, which only this changelog had documented.
 
+### Changed
+
+- Credentials in the environment are also read under `SLACK_MCP_XOXC_TOKEN`
+  and `SLACK_MCP_XOXD_TOKEN`, the names korotovsky/slack-mcp-server uses, so a
+  config written for that server works here with only its command changed.
+  `SLACK_TOKEN` and `SLACK_COOKIE` win when both pairs are set, and a token
+  under one name is never paired with a cookie under the other.
+  `docs/MIGRATING.md` lists what carries over from that server, tool by tool,
+  what changes for someone coming from a bot-token server, and what this
+  server does not do.
+
 ## [5.2.1] - 2026-11-03
 
 ### Fixed
