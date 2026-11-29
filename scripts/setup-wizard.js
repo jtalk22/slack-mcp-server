@@ -29,6 +29,7 @@ import {
 } from "../lib/token-store.js";
 import { PUBLIC_METADATA, RELEASE_VERSION } from "../lib/public-metadata.js";
 import { isReadOnlyRun, WRITE_PATH_TOOLS } from "../lib/tools.js";
+import { readWriteAllowlist, WRITE_CHANNELS_ENV } from "../lib/write-allowlist.js";
 import { resolveGateMode } from "../lib/message-provenance.js";
 import { statSync } from "fs";
 
@@ -619,9 +620,19 @@ async function runSecurityReport(creds) {
     checkLine("pass", "Write tools: not registered",
       `read-only is on, so ${WRITE_PATH_TOOLS.length} write tools are withheld and refused at dispatch.`);
   } else {
-    checkLine("warn", "Write tools: registered (as this shell is configured)",
-      `${WRITE_PATH_TOOLS.join(", ")} are callable. Your MCP client's own env or args may differ.`,
-      "npx -y @jtalk22/slack-mcp --read-only  # or SLACK_MCP_READ_ONLY=1, if this agent only needs to read");
+    const allowlist = readWriteAllowlist();
+    if (allowlist.active && allowlist.invalid.length > 0) {
+      checkLine("fail", `Write tools: ${WRITE_CHANNELS_ENV} is invalid, so every write is refused`,
+        `Not a Slack ID: ${allowlist.invalid.join(", ")}.`,
+        `${WRITE_CHANNELS_ENV}=C0123ABCD,D0456EFGH  # conversation or user IDs, comma-separated`);
+    } else if (allowlist.active) {
+      checkLine("pass", `Write tools: limited to ${allowlist.allowed.length} conversation${allowlist.allowed.length === 1 ? "" : "s"} (as this shell is configured)`,
+        `${WRITE_PATH_TOOLS.join(", ")} act only on ${allowlist.allowed.join(", ")}. Your MCP client's own env or args may differ.`);
+    } else {
+      checkLine("warn", "Write tools: registered (as this shell is configured)",
+        `${WRITE_PATH_TOOLS.join(", ")} are callable. Your MCP client's own env or args may differ.`,
+        `npx -y @jtalk22/slack-mcp --read-only  # if this agent only needs to read, or ${WRITE_CHANNELS_ENV}=<ids> to name where it may write`);
+    }
   }
 
   if (ACTIVE_PROFILE) {
