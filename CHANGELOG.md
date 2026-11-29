@@ -166,6 +166,14 @@ credentials carry the same effective access as the signed-in browser user.
   workspace. The surface is now 22 tools, 15 of them read-only. The design
   follows the fork by @fredng-missionplus, written against 4.7.0; the canvas
   converter is rewritten as one linear pass. Thanks to @fredng-missionplus.
+- **A first-run note on the first successful `slack_health_check`**
+  (`lib/first-run.js`). A one-click or plugin install never runs the setup
+  wizard, so it was never told where its credentials are stored or asked
+  where to keep them. Once per install, the health check now says where they
+  are, how to keep them in the Keychain only, and the command that checks the
+  setup, with one line asking for a star that `SLACK_MCP_NO_UPSELL=1` leaves
+  out. Only the tool call carries it; the web UI and the workspace resource
+  do not, and a failed check does not use it up.
 
 ### Fixed
 
