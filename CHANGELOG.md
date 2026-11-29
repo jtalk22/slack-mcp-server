@@ -120,6 +120,17 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+### Added
+
+- One-click install links for Cursor and VS Code in the README and the setup
+  guide. On macOS with Slack signed in to Chrome the server reads that session
+  on its first call, so the click is the whole install.
+- A plugin marketplace manifest, so a terminal client that installs plugins
+  adds the server with `/plugin install slack-mcp --marketplace
+  jtalk22/slack-mcp-server`. The plugin declares the same `npx` server and
+  nothing else. `check-version-parity.js` fails when its version differs from
+  `package.json`.
+
 ### Fixed
 
 - The API reference, the architecture, deployment and roadmap docs, and the

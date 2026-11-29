@@ -26,6 +26,10 @@ npx -y @jtalk22/slack-mcp --setup
 claude mcp add slack -- npx -y @jtalk22/slack-mcp
 ```
 
+Or add it in one click. On macOS with Slack signed in to Chrome, the server reads that session on its first call, so the click is the whole install.
+
+<p><a href="https://cursor.com/en/install-mcp?name=slack&config=eyJjb21tYW5kIjoibnB4IC15IEBqdGFsazIyL3NsYWNrLW1jcCJ9"><img src="https://img.shields.io/badge/Install_in-Cursor-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in Cursor"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code_Insiders-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code Insiders"></a></p>
+
 Check where your credentials are stored and how old they are, or run it read-only so your agent can read Slack but never post.
 
 ```sh
@@ -103,6 +107,17 @@ npx -y @jtalk22/slack-mcp --setup
 
 Prefer a persistent CLI: `npm install -g @jtalk22/slack-mcp` then `slack-mcp --setup`.
 
+One line per client, where the client has one:
+
+| Client | Add the server |
+|---|---|
+| Claude Code | `claude mcp add slack -- npx -y @jtalk22/slack-mcp` |
+| Claude Code, as a plugin | `/plugin install slack-mcp --marketplace jtalk22/slack-mcp-server` |
+| Codex CLI | `codex mcp add slack -- npx -y @jtalk22/slack-mcp` |
+| Cursor, VS Code | the buttons at the top of this page |
+
+The plugin adds the same server and updates with each release. On Claude Code before 2.1.275, run `/plugin marketplace add jtalk22/slack-mcp-server`, then `/plugin install slack-mcp@jtalk22`.
+
 Then:
 
 1. Copy the stdio command `--setup` prints when it finishes.
@@ -130,10 +145,10 @@ On macOS, setup can extract from Chrome and persist the selected storage backend
 
 | Client | Configuration surface | Status |
 |---|---|---|
-| Claude Code | `claude mcp add` or `~/.claude.json` | Documented |
+| Claude Code | `claude mcp add`, the `slack-mcp` plugin, or `~/.claude.json` | Documented |
 | Claude Desktop | Desktop MCP configuration | Verified |
-| Cursor | `.cursor/mcp.json` | Documented |
-| GitHub Copilot | `.vscode/mcp.json` | Documented |
+| Cursor | one-click link or `.cursor/mcp.json` | Documented |
+| GitHub Copilot | one-click link or `.vscode/mcp.json` | Documented |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | Documented |
 | Gemini CLI | `~/.gemini/settings.json` | Documented |
 | Codex CLI | `codex mcp add` or `~/.codex/config.toml` | Documented |
