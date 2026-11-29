@@ -48,7 +48,7 @@ prompt or an allowlist that names a tool does.
 | `users_search` | `slack_users_search` |
 | `usergroups_list` and the other `usergroups_` tools | not here |
 | `saved_list`, `saved_update`, `saved_clear_completed` | not here |
-| `attachment_get_data` | not here. `include_rich_message_fields: true` returns a file's name, type and link, not its contents |
+| `attachment_get_data` | `slack_get_file`, which takes a file ID or link, returns text and images, and returns metadata only for a PDF or office file. `slack_get_canvas` reads a canvas |
 
 ### What behaves differently
 

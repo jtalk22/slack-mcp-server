@@ -2,7 +2,7 @@
 
 <!-- Generated from lib/tools.js by scripts/generate-api-docs.js. -->
 
-The local package exposes 20 tools. Parameter names, required fields, and descriptions below are generated from the same schemas your MCP client receives.
+The local package exposes 22 tools. Parameter names, required fields, and descriptions below are generated from the same schemas your MCP client receives.
 
 ## Reading results
 
@@ -12,7 +12,7 @@ Slack timestamps such as `oldest`, `latest`, and `thread_ts` are Unix seconds in
 
 ## Choosing a tool profile
 
-`SLACK_MCP_TOOLS=all` advertises all 20 tools. `essentials` advertises 6 common tools; `read` advertises the 13 read-only tools. Run `npm run measure:tools` to compare estimated schema tokens. These profiles narrow discovery; use your client's approval controls to govern writes.
+`SLACK_MCP_TOOLS=all` advertises all 22 tools. `essentials` advertises 6 common tools; `read` advertises the 15 read-only tools. Run `npm run measure:tools` to compare estimated schema tokens. These profiles narrow discovery; use your client's approval controls to govern writes.
 
 ## First useful workflow
 
@@ -156,6 +156,35 @@ Get all replies in a message thread
 | `include_rich_message_fields` | boolean | no | Include Slack message attachments, blocks, metadata, files, and reactions when present |
 | `provenance` | string | no | Author labelling for returned messages. label (default) stamps origin and author_trusted on every message; strict also holds slack_send_message after outside-authored text has been read. Defaults to SLACK_MCP_PROVENANCE, else label. This argument can only tighten labelling, never loosen it: to drop the labels entirely and get the pre-5.1 output shape, set SLACK_MCP_PROVENANCE=off on the server. Values: `off`, `label`, `strict`. |
 | `include_all_metadata` | boolean | no | Pass Slack's include_all_metadata option to conversations.replies |
+
+---
+
+### slack_get_file
+
+Read a Slack file by ID or link. Text files come back as text, images as images, a canvas is redirected to slack_get_canvas, and other binaries (PDF, office) as metadata and permalink only. Text is capped at 200,000 characters. The result carries the uploader's origin and author_trusted.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `file_id` | string | yes | File ID (F...) or a Slack link to the file |
+| `provenance` | string | no | strict also holds slack_send_message after outside-authored text is read. Can only tighten SLACK_MCP_PROVENANCE. Values: `off`, `label`, `strict`. |
+
+Reads at most 200,000 characters of a text file and says `truncated: true` with the full size when it cuts. An image comes back as an MCP image block up to 5 MB; a larger or undisplayable one is listed with the reason. A canvas is redirected to `slack_get_canvas`. A PDF, office file or other binary returns metadata and the permalink only. `origin` and `author_trusted` label the uploader as they do on a message, and a missing field reports `unknown` with `origin_note` saying why. Slack credentials are sent only to `files.slack.com`, `*.slack.com`, `slack-files.com` and `*.slack-files.com` over https, and a redirect to any other host is refused.
+
+---
+
+### slack_get_canvas
+
+Read a Slack canvas by ID or link as Markdown (default), plain text or raw HTML, with its embedded images listed. Text is capped at 200,000 characters. The result carries the author's origin and author_trusted; a canvas can be edited by others, so it is trusted only when shared nowhere outside the workspace.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `canvas_id` | string | yes | Canvas ID (F...) or a Slack link to the canvas |
+| `format` | string | no | Default markdown Values: `markdown`, `text`, `html`. |
+| `include_images` | boolean | no | List embedded images with their metadata. Default true. |
+| `include_image_data` | boolean | no | Also return up to 10 images, 5 MB each, as image content. Default false. |
+| `provenance` | string | no | strict also holds slack_send_message after outside-authored text is read. Can only tighten SLACK_MCP_PROVENANCE. Values: `off`, `label`, `strict`. |
+
+Slack has no API method for a canvas body, so this reads the HTML its file URL serves and converts it. Text is capped at 200,000 characters. `images` lists each embedded image, with `block_index` pointing to its image block when `include_image_data` is set; at most 10 images of 5 MB each are embedded and every skipped one is listed with its reason. A canvas can be edited by people other than its creator, so it is labelled `author_trusted: true` only when its creator is inside the workspace and every conversation it is shared into is confirmed not shared with another workspace; an untrusted embedded image makes the whole result untrusted.
 
 ---
 

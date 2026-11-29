@@ -152,6 +152,20 @@ credentials carry the same effective access as the signed-in browser user.
   never opens a DM, so only the send tool acts on a person with no DM yet. A
   name that cannot be found says how much of the list was read. The schema
   costs about 105 more estimated tokens per turn on the full profile.
+- Two read tools, `slack_get_file` and `slack_get_canvas`, take a file or
+  canvas ID or a Slack link. A text file comes back as text and an image as an
+  image block; a canvas comes back as Markdown, plain text or HTML with its
+  images listed; a PDF or office file returns its metadata and permalink only.
+  Text is capped at 200,000 characters, at most 10 images of 5 MB each are
+  embedded, and every cut or skipped item is reported in the result. Slack
+  credentials are sent to Slack hosts only, a redirect to any other host is
+  refused, and the check runs on the parsed URL. The author of a file or canvas
+  is labelled with `origin` and `author_trusted` like a message, counted in the
+  session receipt, and arms the strict hold when untrusted; a canvas, which
+  others can edit, is trusted only when it is confirmed not shared with another
+  workspace. The surface is now 22 tools, 15 of them read-only. The design
+  follows the fork by @fredng-missionplus, written against 4.7.0; the canvas
+  converter is rewritten as one linear pass. Thanks to @fredng-missionplus.
 
 ### Fixed
 

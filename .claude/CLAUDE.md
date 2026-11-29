@@ -24,9 +24,9 @@ npx -y @jtalk22/slack-mcp      # package entrypoint
 docker pull ghcr.io/jtalk22/slack-mcp-server:latest
 ```
 
-## MCP Tools (20 total)
+## MCP Tools (22 total)
 
-**Slack reads (13):**
+**Slack reads (15):**
 
 | Tool | Purpose |
 |------|---------|
@@ -43,6 +43,8 @@ docker pull ghcr.io/jtalk22/slack-mcp-server:latest
 | `slack_users_search` | Search by name, display name, or email |
 | `slack_conversations_unreads` | Channels/DMs with unread messages |
 | `slack_session_report` | What this process read, sent and held, as counts (reads no Slack data) |
+| `slack_get_file` | Read a file by ID or link: text as text, images as image blocks, canvas redirected, other binaries as metadata and permalink |
+| `slack_get_canvas` | Read a canvas by ID or link as Markdown, text or HTML, with its images listed and optionally embedded |
 
 **Slack writes (4):** `slack_send_message`, `slack_add_reaction`, `slack_remove_reaction`, `slack_conversations_mark` — all carry MCP `destructive` safety annotation.
 
@@ -98,6 +100,9 @@ lib/
   slack-client.js  Slack API client and retry logic
   tools.js         MCP tool definitions
   handlers.js      MCP tool handlers
+  slack-file-url.js  host check for file URLs, file ID and link parsing
+  file-reads.js    file kinds, size limits and author labels for file reads
+  canvas-format.js canvas HTML to Markdown/text conversion
 skills/            bundled SKILL.md playbooks (shipped in the npm files list and the Docker image)
 ```
 
@@ -121,7 +126,7 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   package. The SDK is v2 (`@modelcontextprotocol/server` + `/node`; `/client`
   is a devDependency for the era test).
 - **Tool profiles must agree with the README's counts.** `SLACK_MCP_TOOLS`
-  selects `all` (20) / `read` (13) / `essentials` (6) or a custom list.
+  selects `all` (22) / `read` (15) / `essentials` (6) or a custom list.
   `READ_TOOLS` is an explicit list, deliberately NOT derived from the
   `readOnlyHint` annotation — that annotation is a safety signal, and deriving
   the surface from it once shipped tools that made no Slack call to users who
@@ -136,9 +141,18 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   directly — edit `templates/public-pages/*.tpl` + `lib/public-pages.js`, run
   `node scripts/generate-public-pages.js`, commit templates and outputs together.
 - **README claims are CI-gated.** `check-public-surface-integrity.js` greps for
-  the counts in `lib/public-metadata.js` ("20 tools", "13 read-only",
+  the counts in `lib/public-metadata.js` ("22 tools", "15 read-only",
   "4 write-path"); `check-public-language.sh` bans hype words, in `skills/`
   too. Run both before pushing copy changes.
+- **File and canvas reads send credentials to a URL, so the URL is checked.**
+  `authedFetchBytes` (`lib/slack-client.js`) parses the URL with
+  `assertSlackUrl` (`lib/slack-file-url.js`) before it reads the credentials:
+  https, a hostname that is exactly `files.slack.com` or `slack-files.com` or
+  ends in `.slack.com` / `.slack-files.com`, no userinfo, default port. Redirects
+  are followed by hand and every hop is checked. Never loosen this to a substring
+  test on the URL string. A file or canvas is labelled with `origin` and
+  `author_trusted` like a message and counted in the session receipt; a canvas is
+  trusted only when its conversations are confirmed unshared, because others edit it.
 - **Skills are prose about real tools, and a test holds them to it.**
   `test/skills.test.js` fails when a `SKILL.md` names a tool that does not
   exist, when its workflow-kind key table differs from `structuredKeysFor()`,

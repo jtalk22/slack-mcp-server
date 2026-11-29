@@ -7,12 +7,12 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 
 ## Available now
 
-- 20 local tools across Slack reads, writes, workflow profiles, and catch-up.
+- 22 local tools across Slack reads (files and canvases included), writes, workflow profiles, and catch-up.
 - Source-linked catch-up evidence gathered locally for your calling agent.
 - Three bundled playbooks for catch-up, workflow profiles and safe sending,
   served as MCP skills, resources and prompts. Add your own with
   `SLACK_MCP_SKILLS_DIR`.
-- 6-tool `essentials` and 13-tool `read` profiles for a smaller tool schema.
+- 6-tool `essentials` and 15-tool `read` profiles for a smaller tool schema.
 - Automatic macOS Chrome extraction, isolated workspace profiles, and selectable
   credential storage; manual credentials on Windows and Linux.
 - stdio and self-hosted HTTP with shared handlers and protocol conformance tests.
