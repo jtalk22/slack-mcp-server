@@ -230,6 +230,11 @@ credentials carry the same effective access as the signed-in browser user.
   or a bot, and a commit message that names one. Dependabot keeps its
   exception. `test/attribution-policy.test.js` runs the real script on real
   commits.
+- `smithery.yaml` is no longer in the npm package or the Docker image, and
+  the release check no longer asks Smithery whether this server is listed.
+  The listing answers "Not found" (read 2026-11-29), and the check counted a
+  sign-in refusal from Smithery's gateway as a live listing, so it could not
+  fail. The file stays in the repository.
 
 ## [5.2.1] - 2026-11-03
 

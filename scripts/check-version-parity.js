@@ -22,8 +22,6 @@ const allowPropagation = process.argv.includes("--allow-propagation");
 const mcpServerName = serverMeta.name;
 const expectedWebsiteUrl = serverMeta.websiteUrl;
 const expectedDescriptionPrefix = serverMeta.description;
-const smitheryEndpoint = "https://server.smithery.ai/jtalk22/slack-mcp-server";
-const smitheryListingUrl = "https://smithery.ai/server/jtalk22/slack-mcp-server";
 
 async function fetchJson(url) {
   const res = await fetch(url);
@@ -52,11 +50,8 @@ async function main() {
   let mcpRegistryVersion = null;
   let mcpRegistryWebsiteUrl = null;
   let mcpRegistryDescription = null;
-  let smitheryReachable = null;
-  let smitheryStatus = null;
   let npmError = null;
   let mcpError = null;
-  let smitheryError = null;
 
   try {
     const npmMeta = await fetchJson(`https://registry.npmjs.org/${encodeURIComponent(pkg.name)}`);
@@ -74,23 +69,6 @@ async function main() {
     mcpRegistryDescription = registry?.server?.description || null;
   } catch (error) {
     mcpError = String(error?.message || error);
-  }
-
-  try {
-    const apiResult = await fetchStatus(smitheryEndpoint);
-    smitheryStatus = apiResult.status;
-    if (apiResult.ok) {
-      smitheryReachable = true;
-    } else if (apiResult.status === 401 || apiResult.status === 403) {
-      // Auth-gated endpoint still indicates the listing endpoint is live.
-      smitheryReachable = true;
-    } else {
-      const listingResult = await fetchStatus(smitheryListingUrl);
-      smitheryStatus = `${apiResult.status} (api), ${listingResult.status} (listing)`;
-      smitheryReachable = listingResult.ok && listingResult.text.length > 0;
-    }
-  } catch (error) {
-    smitheryError = String(error?.message || error);
   }
 
   // The in-repo Cloudflare worker (workers/mcp-worker.js) is a self-contained
@@ -224,14 +202,6 @@ async function main() {
         ? "ok"
         : "mismatch",
       `expected_prefix: ${expectedDescriptionPrefix}`
-    ),
-    row(
-      "Smithery endpoint",
-      "n/a",
-      smitheryReachable ? "reachable" : "unreachable",
-      smitheryError
-        ? `check_error: ${smitheryError}`
-        : `status: ${smitheryStatus ?? "unknown"}; version check is manual.`
     ),
     "",
     "## Interpretation",
