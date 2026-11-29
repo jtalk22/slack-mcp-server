@@ -30,6 +30,7 @@ import {
 import { PUBLIC_METADATA, RELEASE_VERSION } from "../lib/public-metadata.js";
 import { isReadOnlyRun, WRITE_PATH_TOOLS } from "../lib/tools.js";
 import { readWriteAllowlist, WRITE_CHANNELS_ENV } from "../lib/write-allowlist.js";
+import { hostedPitch } from "../lib/hosted-pitch.js";
 import { resolveGateMode } from "../lib/message-provenance.js";
 import { statSync } from "fs";
 
@@ -114,6 +115,16 @@ const colors = {
 
 function print(msg = '') {
   console.log(msg);
+}
+
+// The hosted tier, where this surface may mention it at all. What is said is
+// decided in lib/hosted-pitch.js; a surface with nothing true to offer prints
+// nothing, not even the blank line that would have introduced it.
+function printHostedPitch(surface) {
+  const lines = hostedPitch(surface);
+  if (lines.length === 0) return;
+  print();
+  for (const line of lines) print(`${colors.dim}${line}${colors.reset}`);
 }
 
 function printBox(lines, width = 60) {
@@ -265,9 +276,7 @@ async function runMacOSSetup(rl) {
       print("Once enabled, --setup extracts tokens automatically.");
       print("No DevTools, no copy-paste, just one command.");
     } else {
-      print();
-      print(`${colors.dim}Chrome-free or non-macOS? Hosted tier bypasses Chrome entirely:${colors.reset}`);
-      print(`${colors.dim}  https://mcp.revasserlabs.com/?utm_source=setup_no_chrome&utm_medium=npm${colors.reset}`);
+      printHostedPitch("setup_no_chrome");
     }
     print();
 
@@ -398,9 +407,7 @@ async function runManualSetup(rl) {
     print("  • Tokens expired - try refreshing Slack and copying again");
     print("  • Wrong workspace - make sure you copied from the right tab");
     print("  • Incomplete copy - ensure you got the full token/cookie");
-    print();
-    print(`${colors.dim}Tired of paste-the-token loops? Hosted tier uses OAuth:${colors.reset}`);
-    print(`${colors.dim}  https://mcp.revasserlabs.com/?utm_source=setup_paste_failed&utm_medium=npm${colors.reset}`);
+    printHostedPitch("setup_paste_failed");
     return false;
   }
 
@@ -680,9 +687,7 @@ async function runDoctor() {
     print();
     print("Next action:");
     print("  npx -y @jtalk22/slack-mcp --setup");
-    print();
-    print(`${colors.dim}Prefer no local tokens? Hosted tier uses OAuth:${colors.reset}`);
-    print(`${colors.dim}  https://mcp.revasserlabs.com/?utm_source=doctor_no_tokens&utm_medium=npm${colors.reset}`);
+    printHostedPitch("doctor_no_tokens");
     process.exit(1);
   }
 
@@ -723,9 +728,7 @@ async function runDoctor() {
     print("Next action:");
     if (exitCode === 2) {
       print("  npx -y @jtalk22/slack-mcp --setup");
-      print();
-      print(`${colors.dim}Session credentials rotate on Slack\u2019s schedule, not a fixed one. Hosted tier uses permanent OAuth:${colors.reset}`);
-      print(`${colors.dim}  https://mcp.revasserlabs.com/?utm_source=doctor_token_age&utm_medium=npm${colors.reset}`);
+      printHostedPitch("doctor_token_age");
     } else {
       print("  Check network connectivity and retry:");
       print("  npx -y @jtalk22/slack-mcp --doctor");
@@ -789,8 +792,7 @@ async function showHelp() {
   print("  https://github.com/jtalk22/slack-mcp-server");
   print();
   print(`${colors.bold}Hosted tier:${colors.reset}`);
-  print("  https://mcp.revasserlabs.com/?utm_source=cli_help&utm_medium=npm — $19/mo Pro, permanent OAuth,");
-  print("  semantic search, workflow continuity across channels.");
+  for (const line of hostedPitch("cli_help")) print(line);
 }
 
 async function main() {
@@ -873,8 +875,7 @@ async function main() {
       print("Slack keeps AI search behind Business+. This one costs a star:");
       print(`  ${colors.cyan}https://github.com/jtalk22/slack-mcp-server${colors.reset}`);
       print();
-      print(`${colors.dim}Want permanent tokens, semantic search, and workflow continuity?${colors.reset}`);
-      print(`${colors.dim}Hosted tier: https://mcp.revasserlabs.com/?utm_source=setup_complete&utm_medium=npm — $19/mo Pro, 25 free AI calls/mo.${colors.reset}`);
+      for (const line of hostedPitch("setup_complete")) print(`${colors.dim}${line}${colors.reset}`);
     } else {
       print(`${colors.red}Setup failed.${colors.reset} See errors above.`);
       process.exit(1);

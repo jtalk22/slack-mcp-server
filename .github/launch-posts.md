@@ -27,7 +27,7 @@ Limits, stated plainly: `client.counts` is undocumented and can change without n
 
 https://github.com/jtalk22/slack-mcp-server
 
-**First comment, posted right after:** The thing I expect to be asked about: yes, this is session-cookie automation, and Enterprise Grid's anomaly detection can flag it. Requests are paced to stay under burst thresholds, and on Grid I say use the official Slack MCP or the hosted OAuth route instead. The README says so in the same words.
+**First comment, posted right after:** The thing I expect to be asked about: yes, this is session-cookie automation, and Enterprise Grid's anomaly detection can flag it. Requests are paced to stay under burst thresholds, and on Grid I say use the official Slack MCP instead. The README says so in the same words.
 
 ### X — a thread of six, the hero GIF on the first
 
@@ -76,7 +76,7 @@ This is a copy bank, not canonical product documentation. Recheck live pricing, 
 
 ## The positioning in one sentence
 
-Slack’s operating layer for AI agents: ask what happened, get the receipts, and close the approved loop—locally through the browser session you already have or hosted through permanent OAuth.
+Slack’s operating layer for AI agents: ask what happened, get the receipts, and close the approved loop—locally through the browser session you already have, or hosted on a schedule while your laptop is closed.
 
 ## The audience split
 
@@ -86,7 +86,7 @@ Slack’s operating layer for AI agents: ask what happened, get the receipts, an
 | Security-conscious self-hosters | Local credentials, Keychain-only mode, readable implementation, provenance | “AI brain” language |
 | Engineering and operations leads | Incident reconstruction, unread triage, owners, risks, decisions, approved actions | Protocol transport |
 | Support, product, and executive teams | Typed workflows, indexing, schedules, shared profiles, continuity | A fixed tool count |
-| Business buyers | Slack as operating memory; permanent OAuth; unattended workflows | `stdio` |
+| Business buyers | Slack as operating memory; scheduled briefs; unattended workflows | `stdio` |
 
 `20 tools` is the current inventory, not the category. Say **“20 tools today”** when the count matters. The durable promise is that Slack becomes usable operating context and approved action for an agent.
 
@@ -121,7 +121,7 @@ The part I spent most of the time on is underneath the demo:
 - destructive MCP annotations on every workspace write path;
 - npm provenance so the published package traces to the repository commit and CI run.
 
-The honest trade-off: browser-session credentials rotate. Local is best when a person is driving the workflow and wants control now. The optional hosted path uses permanent OAuth and adds indexing, AI retrieval/triage, scheduled briefs, shared profiles, and managed continuity for work that must run unattended. The open-source package is complete; hosted sells continuity and intelligence, not ordinary Slack access.
+The honest trade-off: browser-session credentials rotate. Local is best when a person is driving the workflow and wants control now. The optional hosted path runs the same profiles on a schedule and adds hosted briefs, shared profiles, and signed delivery for work that must run unattended. It connects with a Slack session too, so it does not end rotation. The open-source package is complete; hosted sells continuity and intelligence, not ordinary Slack access.
 
 The proof reel is intentionally less corporate than that paragraph: a database outage, a runbook with a creative relationship to truth, and a five-month printer mystery—all through the shipped tool names.
 
@@ -172,7 +172,7 @@ That means an agent should be able to answer:
 - What changed in the launch channels?
 - Which approved loop can I close now?
 
-Slack MCP now handles that as a real operating layer. The free open-source path gives a developer or solo operator control immediately through the Slack session already in Chrome—no app-registration project and no admin queue. The hosted path exists for the business case: permanent OAuth, indexed retrieval, scheduled incident/support/exec briefs, shared workflow profiles, and continuity across workspaces.
+Slack MCP now handles that as a real operating layer. The free open-source path gives a developer or solo operator control immediately through the Slack session already in Chrome—no app-registration project and no admin queue. The hosted path exists for the business case: scheduled incident/support/exec briefs, shared workflow profiles, and continuity across workspaces.
 
 The current local surface is 20 tools. The count will change. The job does not: turn Slack into context, decisions, and approved action without making someone live in Slack.
 
@@ -196,7 +196,7 @@ Slack MCP turns that mess into a brief with receipts, then closes only the loops
 
 Local: no Slack app/admin queue.
 
-Hosted: permanent OAuth + indexing + schedules.
+Hosted: the same brief, on a schedule, with your laptop closed.
 
 20 tools today. One command.
 
@@ -227,7 +227,7 @@ The public npm API passed 30,000 in November 2026, so “30,000+ downloads” is
 - “No Slack app or admin queue on the local path.”
 - “The current local surface ships 20 tools today.”
 - “Local gives control now; hosted gives unattended continuity.”
-- “Hosted adds permanent OAuth, indexing, scheduled intelligence, shared profiles, and managed workspaces.”
+- “Hosted adds the schedule: saved profiles run daily or weekly, a hosted model writes the brief, and it is delivered to Slack or a signed webhook.”
 - “Session credentials carry the same effective access as the signed-in browser user.”
 - “Check your workspace acceptable-use policy.”
 
@@ -242,7 +242,7 @@ The public npm API passed 30,000 in November 2026, so “30,000+ downloads” is
   nothing in the workspace app directory, no admin queue. Say that; never say unseen.
 - “Steals,” “captures,” “hack,” or “exploit.”
 - “Unlimited” without the live fair-use qualifier.
-- “Hosted fixes token refresh.” Hosted replaces browser-session rotation with permanent OAuth; that distinction matters.
+- “Hosted fixes token refresh,” or any claim that hosted ends session rotation. The hosted status endpoint reported its Slack OAuth as not configured on November 29, 2026: it connects with a Slack session, which Slack can still rotate. `lib/hosted-pitch.js` holds the rule and CI enforces it.
 - “Any MCP client” in a business headline. Name the job first; keep `stdio` in the compatibility proof.
 
 **Voice:**

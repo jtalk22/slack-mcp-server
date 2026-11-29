@@ -153,6 +153,16 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   test on the URL string. A file or canvas is labelled with `origin` and
   `author_trusted` like a message and counted in the session receipt; a canvas is
   trusted only when its conversations are confirmed unshared, because others edit it.
+- **What the package says about the hosted tier comes from one flag.**
+  `PUBLIC_METADATA.hostedSlackOAuthLive` (`lib/public-metadata.js`) mirrors
+  `configured` at the hosted tier's `/api/v1/slack/oauth/status`. It was false
+  on 2026-11-29: hosted connects with a Slack session, which Slack can still
+  rotate. Every hosted line the CLI prints is built in `lib/hosted-pitch.js`.
+  While the flag is false, `check-public-surface-integrity.js` fails on any
+  wording that says hosted ends rotation ("permanent OAuth", "never rotates"),
+  and no file states a hosted price or plan name. `check-version-parity.js`
+  fails when the flag and the live endpoint disagree. Flip the flag only when
+  that endpoint answers `"configured": true`.
 - **Skills are prose about real tools, and a test holds them to it.**
   `test/skills.test.js` fails when a `SKILL.md` names a tool that does not
   exist, when its workflow-kind key table differs from `structuredKeysFor()`,
