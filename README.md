@@ -10,7 +10,7 @@
 
 <h3>Catch up on Slack without reading it.</h3>
 
-<p>Unreads, threads, and search — in your agent’s context, from the session you already have.</p>
+<p>Unreads, threads, and search — in your agent’s context, from the session you already have.<br>No Slack app. No admin queue. No Business+ invoice.</p>
 
 <p><a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html"><img src="docs/images/hero-v2.gif" width="720" alt="On purple: It’s Tuesday, 9:07 AM. A jammed printer, nobody knows the PIN, and the guy who did left five months ago. The workspace slides in beside it: two people asked the same question and got zero replies. You type: after the weekend I had, and now the bloody printer is acting up, find the admin PIN. One search, slack_search_messages, scrolls five months back and lights up Dave’s post in #facilities from 12 October, zero reactions. The agent answers: found it, 4729. Five months, three people, one printer. Tape it to the printer."></a></p>
 
@@ -50,9 +50,9 @@ On **Enterprise Grid**, Slack can end a session it sees being automated. Use [Sl
 
 ## If your workspace is on Slack's free plan
 
-Checked against Slack's published plans and pricing on 2026-10-07.
+Checked against Slack's pricing page on 2026-11-29.
 
-A free workspace keeps 90 days of message history, allows 10 app integrations, and gets only Slack's basic AI. The AI people actually want — AI search across the workspace, channel recaps, Slackbot acting as an agent, AI workflow generation — starts on Business+ at $15 per user per month on annual billing ($18 month to month). Pro, at $7.25, buys unlimited history and unlimited apps, not the advanced AI. So a ten-person free workspace that wants an AI it can ask about its own Slack is looking at $1,800 a year, and the cheaper upgrade does not get them there.
+A free workspace keeps 90 days of message history and 10 app integrations. In the AI section of Slack's own pricing table, every row in the Free column is a dash. Pro, at $8.75 per user per month, adds thread and channel summaries and stops there. The AI people actually want — AI search across the workspace, daily recaps, file summaries, Slackbot acting as an agent — starts on Business+ at $18 per user per month ($15 on annual billing). Slack's answer for Free and Pro, on the same page, is "a limited trial experience" of Slackbot. So a ten-person free workspace that wants an AI it can ask about its own Slack is looking at $1,800 a year, and the cheaper upgrade does not get them there.
 
 This package gives that workspace an agent over the same Slack for nothing, running on the AI subscription its people already pay for. Three things follow from how it works:
 

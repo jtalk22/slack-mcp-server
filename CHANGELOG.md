@@ -152,6 +152,12 @@ credentials carry the same effective access as the signed-in browser user.
   `docs/MIGRATING.md` lists what carries over from that server, tool by tool,
   what changes for someone coming from a bot-token server, and what this
   server does not do.
+- The README's free-plan section is rechecked against Slack's pricing page on
+  2026-11-29. Slack's assistant features start on Business+ at $18 per user
+  per month ($15 annual); Free has none of them and Pro has summaries only.
+  Slack describes Free and Pro access to Slackbot as "a limited trial
+  experience".
+- Setup ends by asking for a star, on the one screen every install sees.
 
 ## [5.2.1] - 2026-11-03
 

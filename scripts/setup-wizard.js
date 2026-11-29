@@ -859,6 +859,9 @@ async function main() {
       print(`${colors.dim}Per-client config keys (Cursor, VS Code, Windsurf, Docker, HTTP):${colors.reset}`);
       print(`${colors.dim}  https://github.com/jtalk22/slack-mcp-server/blob/main/docs/SETUP.md${colors.reset}`);
       print();
+      print("Slack keeps AI search behind Business+. This one costs a star:");
+      print(`  ${colors.cyan}https://github.com/jtalk22/slack-mcp-server${colors.reset}`);
+      print();
       print(`${colors.dim}Want permanent tokens, semantic search, and workflow continuity?${colors.reset}`);
       print(`${colors.dim}Hosted tier: https://mcp.revasserlabs.com — $19/mo Pro, 25 free AI calls/mo.${colors.reset}`);
     } else {
