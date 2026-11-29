@@ -161,8 +161,20 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   While the flag is false, `check-public-surface-integrity.js` fails on any
   wording that says hosted ends rotation ("permanent OAuth", "never rotates"),
   and no file states a hosted price or plan name. `check-version-parity.js`
-  fails when the flag and the live endpoint disagree. Flip the flag only when
-  that endpoint answers `"configured": true`.
+  fails when the flag is true and the live endpoint says `configured: false`;
+  the flag may lag the endpoint (`hostedFlagVerdict` in `lib/hosted-pitch.js`).
+  `"configured": true` is necessary and not enough: it means two secrets are
+  set on the hosted worker, and the hosted setup page then offers OAuth to
+  every visitor. Slack limits an app distributed outside its Marketplace to one
+  `conversations.history` or `conversations.replies` request a minute and 15
+  messages a request, and bars it from the Real-time Search API and from
+  Slack's own MCP server ("unlisted apps are prohibited from using MCP"); an
+  app used inside its own workspace keeps 50+ a minute and 1,000 messages. A
+  Marketplace listing needs 10 active workspaces and 20 monthly active users
+  (docs.slack.dev: the 2025-05-29 rate-limit notice, the Real-time Search
+  page, the MCP server page and the Marketplace guidelines, read 2026-11-29).
+  Flip the flag once a workspace other than the app's own has connected
+  through OAuth and a catch-up over several channels has been seen to finish.
 - **Skills are prose about real tools, and a test holds them to it.**
   `test/skills.test.js` fails when a `SKILL.md` names a tool that does not
   exist, when its workflow-kind key table differs from `structuredKeysFor()`,

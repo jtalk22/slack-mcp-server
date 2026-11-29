@@ -196,8 +196,13 @@ credentials carry the same effective access as the signed-in browser user.
   false the package pitches the schedule, offers nothing hosted at the moment
   a credential step fails, and states no price, plan name or quota. A check in
   `check-public-surface-integrity.js` refuses the old wording in 36 files, and
-  `check-version-parity.js` fails a release when the flag and the live
-  endpoint disagree, in either direction.
+  `check-version-parity.js` fails a release when the flag is true and the
+  hosted service reports that its Slack OAuth is not configured. The flag may
+  say less than the service and never more: Slack limits an app distributed
+  outside its Marketplace to one `conversations.history` or
+  `conversations.replies` request a minute and 15 messages a request, so a
+  configured endpoint alone does not mean a customer can read at working
+  speed.
 - A saved profile that names a channel as `#incidents` now reads it. Every
   tool takes `#channel` since the addressing change, so a person writes a
   profile the same way, and `slack_workflow_save` stores it as written. The
