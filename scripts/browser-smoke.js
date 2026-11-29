@@ -283,7 +283,7 @@ async function runLocal() {
     const page = await browser.newPage();
     const errors = await collectErrors(page);
 
-    await page.route(/https:\/\/registry\.npmjs\.org\/@jtalk22(?:%2F|\/)slack-mcp\/latest/i, async (route) => {
+    await page.route(/^https:\/\/registry\.npmjs\.org\/@jtalk22(?:%2F|\/)slack-mcp\/latest/i, async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(npmFixture()) });
     });
     await page.route("https://api.github.com/repos/jtalk22/slack-mcp-server/releases/latest", async (route) => {
@@ -297,7 +297,7 @@ async function runLocal() {
     // request went to the real network and was aborted whenever the next
     // navigation began before it answered, which failed this smoke on a change
     // that never touched the page (2026-11-29).
-    await page.route(/https:\/\/api\.npmjs\.org\/downloads\/point\//i, async (route) => {
+    await page.route(/^https:\/\/api\.npmjs\.org\/downloads\/point\//i, async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(downloadsFixture()) });
     });
 
