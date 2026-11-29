@@ -454,7 +454,7 @@ The package runs on your machine, talks only to Slack, and is free under the MIT
 
 The package works without the hosted tier.
 
-[Hosted pricing →](https://mcp.revasserlabs.com/pricing)
+[Hosted pricing →](https://mcp.revasserlabs.com/pricing?utm_source=readme&utm_medium=github)
 
 ---
 

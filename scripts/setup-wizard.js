@@ -267,7 +267,7 @@ async function runMacOSSetup(rl) {
     } else {
       print();
       print(`${colors.dim}Chrome-free or non-macOS? Hosted tier bypasses Chrome entirely:${colors.reset}`);
-      print(`${colors.dim}  https://mcp.revasserlabs.com${colors.reset}`);
+      print(`${colors.dim}  https://mcp.revasserlabs.com/?utm_source=setup_no_chrome&utm_medium=npm${colors.reset}`);
     }
     print();
 
@@ -400,7 +400,7 @@ async function runManualSetup(rl) {
     print("  • Incomplete copy - ensure you got the full token/cookie");
     print();
     print(`${colors.dim}Tired of paste-the-token loops? Hosted tier uses OAuth:${colors.reset}`);
-    print(`${colors.dim}  https://mcp.revasserlabs.com${colors.reset}`);
+    print(`${colors.dim}  https://mcp.revasserlabs.com/?utm_source=setup_paste_failed&utm_medium=npm${colors.reset}`);
     return false;
   }
 
@@ -682,7 +682,7 @@ async function runDoctor() {
     print("  npx -y @jtalk22/slack-mcp --setup");
     print();
     print(`${colors.dim}Prefer no local tokens? Hosted tier uses OAuth:${colors.reset}`);
-    print(`${colors.dim}  https://mcp.revasserlabs.com${colors.reset}`);
+    print(`${colors.dim}  https://mcp.revasserlabs.com/?utm_source=doctor_no_tokens&utm_medium=npm${colors.reset}`);
     process.exit(1);
   }
 
@@ -725,7 +725,7 @@ async function runDoctor() {
       print("  npx -y @jtalk22/slack-mcp --setup");
       print();
       print(`${colors.dim}Session credentials rotate on Slack\u2019s schedule, not a fixed one. Hosted tier uses permanent OAuth:${colors.reset}`);
-      print(`${colors.dim}  https://mcp.revasserlabs.com${colors.reset}`);
+      print(`${colors.dim}  https://mcp.revasserlabs.com/?utm_source=doctor_token_age&utm_medium=npm${colors.reset}`);
     } else {
       print("  Check network connectivity and retry:");
       print("  npx -y @jtalk22/slack-mcp --doctor");
@@ -789,7 +789,7 @@ async function showHelp() {
   print("  https://github.com/jtalk22/slack-mcp-server");
   print();
   print(`${colors.bold}Hosted tier:${colors.reset}`);
-  print("  https://mcp.revasserlabs.com — $19/mo Pro, permanent OAuth,");
+  print("  https://mcp.revasserlabs.com/?utm_source=cli_help&utm_medium=npm — $19/mo Pro, permanent OAuth,");
   print("  semantic search, workflow continuity across channels.");
 }
 
