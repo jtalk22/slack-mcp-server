@@ -4,7 +4,21 @@ set -euo pipefail
 EXPECTED_NAME="${EXPECTED_GIT_NAME:-}"
 EXPECTED_EMAIL="${EXPECTED_GIT_EMAIL:-}"
 ALLOW_GITHUB_WEB_COMMITTER="${ALLOW_GITHUB_WEB_COMMITTER:-0}"
-BANNED_REGEX='(?i)(co-authored-by|generated with|\bclaude\b|\bgpt\b|\bcopilot\b|\bgemini\b|\bai\b)'
+BANNED_REGEX='(?i)(generated with|\bclaude\b|\bgpt\b|\bcopilot\b|\bgemini\b|\bai\b)'
+
+# Who may be credited (decided 2026-11-29): people, always; an assistant or a
+# bot, never. A contributor's commits stay theirs and a person may be named as
+# a co-author. A commit authored or co-authored by an assistant, an agent or a
+# bot is refused, whoever pushed it. Dependabot keeps its existing exception.
+#
+# The patterns are matched against "Name <email>". They name tools and vendors,
+# never a word a person might be called: "ai" is not here because of every
+# address that ends in .ai, and neither are Jules, Devin or Claude as words,
+# because people have those names. A bare "Claude" or "Claude Code" as the whole
+# name is the tool; "Claude Dupont" is a person.
+AGENT_IDENTITY_REGEX='(?i)(\[bot\]|\bbot@|anthropic|openai|chatgpt|\bgpt\b|\bcopilot\b|\bgemini\b|\bcodex\b|cursor ?agent|\baider\b|swe-agent|codeium|windsurf|\breplit\b|\bagent\b|\bassistant\b)'
+AGENT_IDENTITY_ERE='(\[bot\]|(^|[^[:alnum:]])bot@|anthropic|openai|chatgpt|cursor ?agent|swe-agent|codeium|windsurf)'
+AGENT_IDENTITY_WORDS='(gpt|copilot|gemini|codex|aider|replit|agent|assistant)'
 
 die() {
   echo "ERROR: $*" >&2
@@ -45,9 +59,69 @@ contains_banned_markers() {
   if command -v rg >/dev/null 2>&1; then
     rg -Niq "$BANNED_REGEX" <<<"$text"
   else
-    grep -Eiq '(Co-authored-by|Generated with)' <<<"$text" \
+    grep -Eiq 'Generated with' <<<"$text" \
       || grep -Eiq '\b(Claude|GPT|Copilot|Gemini|AI)\b' <<<"$text"
   fi
+}
+
+# True when "Name <email>" reads as an assistant, an agent or a bot.
+is_agent_identity() {
+  local identity="$1"
+  local name="${identity%% <*}"
+  local lowered
+  lowered="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+  if [[ "$lowered" == "claude" || "$lowered" == "claude code" ]]; then
+    return 0
+  fi
+  if command -v rg >/dev/null 2>&1; then
+    rg -Niq "$AGENT_IDENTITY_REGEX" <<<"$identity"
+  else
+    grep -Eiq "$AGENT_IDENTITY_ERE" <<<"$identity" \
+      || grep -Eiqw "$AGENT_IDENTITY_WORDS" <<<"$identity"
+  fi
+}
+
+# A person other than the owner. Their name and email must both be present and
+# must not read as a tool.
+is_allowed_contributor_author() {
+  local name="$1"
+  local email="$2"
+  [[ -n "$name" && -n "$email" ]] || return 1
+  if is_agent_identity "$name <$email>"; then
+    return 1
+  fi
+  return 0
+}
+
+# A trailer is a line that names someone: Co-authored-by, Signed-off-by and the
+# like. Trailers are judged by who they name, not by the words in them, so they
+# are left out of the marker scan (a person's address may end in .ai) and each
+# one is checked here instead. Every trailer must name a person, or Dependabot.
+TRAILER_ERE='^[[:space:]]*(co-authored-by|signed-off-by|reviewed-by|acked-by|tested-by|helped-by|suggested-by|reported-by):'
+
+without_trailers() {
+  grep -Eiv "$TRAILER_ERE" <<<"$1" || true
+}
+
+# Prints the trailers that name an assistant, an agent or a bot; returns 0 when
+# there is at least one.
+agent_trailer_lines() {
+  local body="$1"
+  local found=1
+  local line identity
+  while IFS= read -r line; do
+    identity="${line#*:}"
+    identity="${identity# }"
+    # Dependabot signs its commits off under either of these two addresses.
+    if [[ "$identity" =~ ^dependabot(-preview)?\[bot\]\ \<([0-9]+\+dependabot(-preview)?\[bot\]@users\.noreply\.github\.com|support@github\.com)\>$ ]]; then
+      continue
+    fi
+    if is_agent_identity "$identity"; then
+      printf '%s\n' "$line"
+      found=0
+    fi
+  done < <(grep -Ei "$TRAILER_ERE" <<<"$body" || true)
+  return $found
 }
 
 is_allowed_owner_author() {
@@ -123,11 +197,38 @@ is_allowed_owner_committer() {
       if is_allowed_bot_author "$author_name" "$author_email"; then
         return 0
       fi
+      # A squash merge of a contributor's pull request: GitHub commits, the
+      # contributor is the author. Only someone who may merge can cause this.
+      if is_allowed_contributor_author "$author_name" "$author_email"; then
+        return 0
+      fi
     fi
   fi
 
   return 1
 }
+
+# The owner committing a person's work, as a rebase or a cherry-pick does.
+is_owner_committing_for_contributor() {
+  local committer_name="$1"
+  local committer_email="$2"
+  [[ "$committer_name" == "$EXPECTED_NAME" ]] || return 1
+  if [[ "${EXPECTED_EMAIL_UNSET:-0}" == "1" ]]; then
+    return 1
+  fi
+  [[ "$committer_email" == "$EXPECTED_EMAIL" ]] && return 0
+  if [[ "$ALLOW_GITHUB_WEB_COMMITTER" == "1" ]]; then
+    if [[ "$committer_email" == "${EXPECTED_NAME}@users.noreply.github.com" || "$committer_email" =~ ^[0-9]+\+${EXPECTED_NAME}@users\.noreply\.github\.com$ ]]; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
+IS_FORK="0"
+if [[ "${IS_FORK_PR:-}" == "true" || "${IS_FORK_PR:-}" == "1" ]]; then
+  IS_FORK="1"
+fi
 
 if [[ "${SKIP_LOCAL_CONFIG_CHECK:-0}" != "1" ]]; then
   local_name="$(git config --get user.name || true)"
@@ -171,18 +272,53 @@ while IFS= read -r sha; do
     is_bot_commit=1
   fi
 
-  if [[ "$is_bot_commit" -ne 1 ]] && ! is_allowed_owner_author "$author_name" "$author_email"; then
-    echo "Commit $sha has author '$author_name <$author_email>' (expected '$EXPECTED_NAME <$EXPECTED_EMAIL>' or allowed bot)." >&2
-    errors=1
+  is_owner_commit=0
+  if is_allowed_owner_author "$author_name" "$author_email"; then
+    is_owner_commit=1
   fi
 
-  if ! is_allowed_owner_committer "$committer_name" "$committer_email" "$author_name" "$author_email"; then
+  # Anyone who is neither the owner nor an allowed bot is a contributor, and a
+  # contributor must be a person.
+  is_contributor_commit=0
+  if [[ "$is_bot_commit" -ne 1 && "$is_owner_commit" -ne 1 ]]; then
+    if is_allowed_contributor_author "$author_name" "$author_email"; then
+      is_contributor_commit=1
+    else
+      echo "Commit $sha has author '$author_name <$author_email>', which reads as an assistant, an agent or a bot. Those are not credited here; a person must author the commit." >&2
+      errors=1
+    fi
+  fi
+
+  if [[ "$is_contributor_commit" -eq 1 ]]; then
+    # A contributor's commit reaches this check three ways: on their own fork
+    # pull request, where they committed it; squash-merged by GitHub; or
+    # rebased by the owner. Anything else is someone else's commit on a branch
+    # of this repository, which only the owner may push.
+    committer_ok=0
+    if [[ "$IS_FORK" == "1" ]] && is_allowed_contributor_author "$committer_name" "$committer_email"; then
+      committer_ok=1
+    elif is_allowed_owner_committer "$committer_name" "$committer_email" "$author_name" "$author_email"; then
+      committer_ok=1
+    elif is_owner_committing_for_contributor "$committer_name" "$committer_email"; then
+      committer_ok=1
+    fi
+    if [[ "$committer_ok" -ne 1 ]]; then
+      echo "Commit $sha by contributor '$author_name' has committer '$committer_name <$committer_email>' (expected the contributor on a fork pull request, GitHub on a squash merge, or the owner)." >&2
+      errors=1
+    fi
+  elif ! is_allowed_owner_committer "$committer_name" "$committer_email" "$author_name" "$author_email"; then
     echo "Commit $sha has committer '$committer_name <$committer_email>' (expected '$EXPECTED_NAME <$EXPECTED_EMAIL>')." >&2
     errors=1
   fi
 
-  if [[ "$is_bot_commit" -ne 1 ]] && contains_banned_markers "$body"; then
+  if [[ "$is_bot_commit" -ne 1 ]] && contains_banned_markers "$(without_trailers "$body")"; then
     echo "Commit $sha contains disallowed attribution markers in commit message." >&2
+    errors=1
+  fi
+
+  if offending="$(agent_trailer_lines "$body")"; then
+    echo "Commit $sha credits an assistant, an agent or a bot in a trailer:" >&2
+    printf '  %s\n' "$offending" >&2
     errors=1
   fi
 done < <(git rev-list "$range")
@@ -191,4 +327,4 @@ if [[ "$errors" -ne 0 ]]; then
   exit 1
 fi
 
-echo "Owner-only attribution check passed for $commit_count commit(s) in '$range'."
+echo "Attribution check passed for $commit_count commit(s) in '$range'."

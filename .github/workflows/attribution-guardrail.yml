@@ -84,7 +84,9 @@ jobs:
           echo "range=$RANGE" >> "$GITHUB_OUTPUT"
           echo "Using range: $RANGE"
 
-      - name: Verify owner-only attribution
+      # People are credited; an assistant, an agent or a bot never is.
+      # scripts/check-owner-attribution.sh holds the rule, test/attribution-policy.test.js proves it.
+      - name: Verify attribution
         env:
           EXPECTED_GIT_NAME: jtalk22
           EXPECTED_GIT_EMAIL: ${{ vars.OWNER_GIT_EMAIL }}
