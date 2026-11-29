@@ -351,7 +351,7 @@ The self-hosted server is complete. Hosted is the continuation path when the wor
 - scheduled and contract-validated briefs;
 - shared workspace profiles.
 
-[Hosted free tier and live pricing →](https://mcp.revasserlabs.com/pricing)
+[Hosted free tier and live pricing →](https://mcp.revasserlabs.com/pricing?utm_source=setup_guide&utm_medium=github)
 
 ## Troubleshooting
 
