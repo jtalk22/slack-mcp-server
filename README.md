@@ -12,7 +12,9 @@
 
 <p>Unreads, threads, and search — in your agent’s context, from the session you already have.<br>No Slack app. No admin queue. No Business+ invoice.</p>
 
-<p><sub>Built and maintained by one person. More than 50 releases and 30,000 downloads since January 2026, over 570 tests on every change,<br>and a build that fails if this page miscounts its own tools. More than 50 public repositories reference it. Two copied the whole thing,<br>which I am choosing to read as a review.</sub></p>
+<p><a href="https://github.com/jtalk22/slack-mcp-server/releases"><img src="https://img.shields.io/badge/50%2B-releases_in_11_months-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 50 releases in 11 months"></a> <a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img src="https://img.shields.io/badge/30%2C000%2B-downloads-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 30,000 downloads"></a> <a href="https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/570%2B-tests_on_every_change-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 570 tests on every change"></a> <a href="https://github.com/jtalk22"><img src="https://img.shields.io/badge/1-maintainer-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="One maintainer"></a></p>
+
+<p><strong>Copied whole by two projects. Republished on npm by a third.</strong><br>That is what the MIT licence is for.</p>
 
 <p><a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html"><img src="docs/images/hero-v2.gif" width="720" alt="On purple: It’s Tuesday, 9:07 AM. A jammed printer, nobody knows the PIN, and the guy who did left five months ago. The workspace slides in beside it: two people asked the same question and got zero replies. You type: after the weekend I had, and now the bloody printer is acting up, find the admin PIN. One search, slack_search_messages, scrolls five months back and lights up Dave’s post in #facilities from 12 October, zero reactions. The agent answers: found it, 4729. Five months, three people, one printer. Tape it to the printer."></a></p>
 
