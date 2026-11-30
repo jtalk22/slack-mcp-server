@@ -28,7 +28,7 @@ I built this because Slack's AI search, daily recaps and Slackbot start on Busin
 
 Limits, stated plainly: this is session-cookie automation, and the credential is your Chrome session, decrypted on your Mac with Chrome's Safe Storage key from your Keychain — the same read infostealers do, except you run it and nothing leaves the host. An author label is advice to the model; the guarantees that do not depend on the model are `--read-only` and the write allowlist. The canvas reader has met test fixtures and not yet a live canvas. The source is plain JavaScript; audit it before handing it a session.
 
-It is one person's project: 51 releases since January, a little over 30,000 downloads, 576 tests. Two repositories have vendored the whole thing, which I am choosing to read as a review.
+It is one person's project: 51 releases in 47 weeks, 33,950 downloads, 576 tests. Two projects vendored the whole codebase and a third republished it on npm, which is what the MIT licence is for.
 
     npx -y @jtalk22/slack-mcp --setup
 
@@ -48,7 +48,7 @@ It is one person's project: 51 releases since January, a little over 30,000 down
 
 6. Already running a Slack MCP server? Your `SLACK_MCP_XOXC_TOKEN`, `SLACK_MCP_XOXD_TOKEN` and `SLACK_MCP_XOXP_TOKEN` work here as they are. Change one line.
 
-7. One maintainer, 51 releases since January, 30,000+ downloads and 576 tests. Two repos copied the whole thing, which I'm choosing to take as a review.
+7. 51 releases in 47 weeks. 33,950 downloads. 576 tests. One maintainer. Two projects copied it whole and a third republished it on npm. That's what MIT is for.
 
 npx -y @jtalk22/slack-mcp --setup · MIT · signed releases · github.com/jtalk22/slack-mcp-server
 
