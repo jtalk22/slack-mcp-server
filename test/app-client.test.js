@@ -66,7 +66,7 @@ afterEach(() => {
 
 // ---------- the request ----------
 
-test("an app token is sent as a bearer token and with no Cookie header, on JSON and form methods", async () => {
+test("an app token is sent as a bearer token and with no Cookie header, on every method", async () => {
   useApp();
   stubFetch(() => json({ ok: true, messages: [], user: { id: "U1" } }));
 
@@ -79,6 +79,44 @@ test("an app token is sent as a bearer token and with no Cookie header, on JSON 
     assert.equal("Cookie" in options.headers, false, "no cookie of any kind");
     assert.equal(Object.keys(options.headers).some((k) => k.toLowerCase() === "cookie"), false);
   }
+});
+
+// Found against a live workspace: Slack drops `types` from a JSON body on the
+// list methods and answers with public channels only, with no error to notice.
+test("an app token sends every method as a form, so Slack reads the conversation types", async () => {
+  useApp();
+  stubFetch(() => json({ ok: true, channels: [] }));
+
+  await client.slackAPI("users.conversations", { types: "im,mpim", exclude_archived: true, limit: 200 }, { logger: quiet });
+  await client.slackAPI("conversations.list", { types: "im,mpim" }, { logger: quiet });
+  await client.slackAPI("chat.postMessage", { channel: "C1", text: "hi", blocks: [{ type: "section" }] }, { logger: quiet });
+
+  assert.equal(calls.length, 3);
+  for (const { options } of calls) {
+    assert.match(options.headers["Content-Type"], /^application\/x-www-form-urlencoded/);
+  }
+  const listing = new URLSearchParams(calls[0].options.body);
+  assert.equal(listing.get("types"), "im,mpim");
+  assert.equal(listing.get("exclude_archived"), "true");
+  assert.equal(listing.get("limit"), "200");
+  assert.equal(new URLSearchParams(calls[1].options.body).get("types"), "im,mpim");
+  assert.equal(
+    new URLSearchParams(calls[2].options.body).get("blocks"),
+    JSON.stringify([{ type: "section" }]),
+    "an array still travels as JSON inside the form",
+  );
+});
+
+test("a browser session keeps JSON on the methods that always used it", async () => {
+  useSession();
+  stubFetch(() => json({ ok: true, channels: [] }));
+
+  await client.slackAPI("conversations.list", { types: "im,mpim" }, { logger: quiet });
+  await client.slackAPI("conversations.info", { channel: "C1" }, { logger: quiet });
+
+  assert.match(calls[0].options.headers["Content-Type"], /^application\/json/);
+  assert.deepEqual(JSON.parse(calls[0].options.body), { types: "im,mpim" });
+  assert.match(calls[1].options.headers["Content-Type"], /^application\/x-www-form-urlencoded/);
 });
 
 test("a browser session still sends its cookie exactly as before", async () => {

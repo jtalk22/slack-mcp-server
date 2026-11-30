@@ -160,10 +160,19 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   no unused one, no write scope in the read manifest). `client.counts` is never
   called with an app token (`readClientCounts(api, { appMode })`), and
   `conversations.list` carries no unread numbers for one, so the unread tool and
-  a catch-up with no named channels use `lib/app-unreads.js`. That read has been
-  checked against fixtures of Slack's documented shapes only, not a live
-  workspace. A new code path that reads or sends a credential must send no
-  `Cookie` header when `creds.cookie` is null.
+  a catch-up with no named channels use `lib/app-unreads.js`. That read was run
+  against a live workspace on 2026-11-30 (44 conversations, 39 checked at the
+  default cap in about 25 seconds). The run found one defect the fixtures could
+  not: with an app token Slack drops the arguments of a JSON body on
+  `users.conversations` and `conversations.list` without an error, so `types`
+  was ignored and only public channels came back. `slackAPI` therefore sends
+  every method form-encoded when `creds.kind === "app"`; do not add a JSON-only
+  path for an app token. Seen live: `client.counts` answers
+  `not_allowed_token_type`, `conversations.info` carries `last_read` for a
+  channel and `unread_count_display` for a DM, a write without its scope
+  answers `missing_scope` with `needed`. Not seen live: a group DM with unread
+  messages, a canvas read, and any write. A new code path that reads or sends a
+  credential must send no `Cookie` header when `creds.cookie` is null.
 - **Branch names must not contain "claude"** (or other AI-tool markers). The
   attribution guardrail scans commit messages; `gh pr update-branch` writes
   "Merge branch 'main' into <branch>", so a marker in the branch name fails CI
