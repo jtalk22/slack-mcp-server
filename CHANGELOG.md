@@ -120,6 +120,125 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-11-30
+
+### Bring the tokens you have, name a channel, read a file, keep the pen
+
+Three things a person arriving from another Slack MCP server reached for
+first, and did not find, are here. Their token names are read as they are. A
+channel can be named the way people name it, `#incidents`, or pointed at with
+a pasted message link. And a file or a canvas can be read, which was the
+most-asked-for read this server lacked. The surface goes from 20 tools to 22.
+
+A fourth is for anyone whose browser session keeps dying, or who wants Slack
+itself to hold the line on what an agent may do: a private Slack app of your
+own, created from one link and read-only unless you ask for more. It was run
+against a live workspace on 2026-11-30 before this release, and that run found
+and fixed a fault no fixture could show.
+
+Around those: one click installs it in Cursor or VS Code, an operator can list
+the only conversations the write tools may touch, and a contributor's commits
+now stay theirs.
+
+### Security
+
+- **`SLACK_MCP_WRITE_CHANNELS`**, an allowlist for the four write-path tools
+  (`lib/write-allowlist.js`). When it lists conversation or user IDs, a send,
+  a reaction or a mark-read aimed anywhere else is refused before any request
+  reaches Slack, and `slack_session_report` counts it under `writes_refused`.
+  The allowlist is decided before the strict hold, so a refused send cannot be
+  confirmed through. A send to a person is refused before a DM is opened
+  unless that person is listed. An entry that is not a Slack ID refuses every
+  write and names the entry. Unset, nothing changes. `--doctor --security`
+  reports the list. An allowlist for writes first appeared in
+  @hxrikp1729's fork in April 2026; this one was written without having read
+  it, and theirs came first.
+- The browser Worker kept in this repository (`workers/browser-ops/`, not part
+  of the npm package) refuses every request when its key is unset. Before, a
+  deploy without the key would have answered anyone.
+
+### Added
+
+- One-click install links for Cursor and VS Code in the README and the setup
+  guide. On macOS with Slack signed in to Chrome the server reads that session
+  on its first call, so the click is the whole install.
+- A plugin marketplace manifest, so a terminal client that installs plugins
+  adds the server with `/plugin install slack-mcp --marketplace
+  jtalk22/slack-mcp-server`. The plugin declares the same `npx` server and
+  nothing else. `check-version-parity.js` fails when its version differs from
+  `package.json`.
+- **A channel by name, a person by handle, a message by link.** Every tool
+  that takes `channel_id` also takes `#channel`, `@handle` (the DM with that
+  person) and a Slack message link (`lib/conversation-ref.js`). A link carries
+  its timestamp, so `slack_get_thread`, the reaction tools and
+  `slack_conversations_mark` no longer require theirs when given one, and
+  `slack_send_message` replies in the linked message's thread. A name is
+  looked up in the conversation list and kept for ten minutes; the lookup
+  never opens a DM, so only the send tool acts on a person with no DM yet. A
+  name that cannot be found says how much of the list was read. The schema
+  costs about 105 more estimated tokens per turn on the full profile.
+- Two read tools, `slack_get_file` and `slack_get_canvas`, take a file or
+  canvas ID or a Slack link. A text file comes back as text and an image as an
+  image block; a canvas comes back as Markdown, plain text or HTML with its
+  images listed; a PDF or office file returns its metadata and permalink only.
+  Text is capped at 200,000 characters, at most 10 images of 5 MB each are
+  embedded, and every cut or skipped item is reported in the result. Slack
+  credentials are sent to Slack hosts only, a redirect to any other host is
+  refused, and the check runs on the parsed URL. The author of a file or canvas
+  is labelled with `origin` and `author_trusted` like a message, counted in the
+  session receipt, and arms the strict hold when untrusted; a canvas, which
+  others can edit, is trusted only when it is confirmed not shared with another
+  workspace. The surface is now 22 tools, 15 of them read-only. The design
+  follows the fork by @fredng-missionplus, written against 4.7.0; the canvas
+  converter is rewritten as one linear pass. Thanks to @fredng-missionplus.
+- **A first-run note on the first successful `slack_health_check`**
+  (`lib/first-run.js`). A one-click or plugin install never runs the setup
+  wizard, so it was never told where its credentials are stored or asked
+  where to keep them. Once per install, the health check now says where they
+  are, how to keep them in the Keychain only, and the command that checks the
+  setup, with one line asking for a star that `SLACK_MCP_NO_UPSELL=1` leaves
+  out. Only the tool call carries it; the web UI and the workspace resource
+  do not, and a failed check does not use it up.
+- **Your own Slack app, as a second way to connect.** A user token (`xoxp-`)
+  from a private Slack app you create in your workspace now works beside the
+  browser session, and the session stays the default. It does not expire,
+  needs no Chrome and no cookie, works on any operating system, and can do
+  only what its scopes allow, which Slack enforces. `npx -y @jtalk22/slack-mcp
+  --setup app` prints one link that creates the app from a manifest (`--write`
+  adds the write scopes), reads the token without showing it, checks it with
+  Slack, prints the scopes it holds and the tools they leave out, and stores it
+  in any of the three storage modes with no cookie (`lib/slack-app.js`,
+  `lib/app-setup.js`). `SLACK_MCP_XOXP_TOKEN`, ignored until now, is read, as is
+  `SLACK_TOKEN` on its own when it holds an `xoxp-` token. Both come before the
+  `SLACK_MCP_XOXC_TOKEN` and `SLACK_MCP_XOXD_TOKEN` pair, because an app token is
+  the one that does not expire; nothing is mixed across names, and a bot token
+  is still not read. With an app token no `Cookie` header is sent and nothing is
+  refreshed from Chrome: `slack_refresh_tokens`, `--refresh-tokens` and
+  `tokens:auto` answer "not applicable", and a stored app token is replaced by
+  a session only when `--setup` is asked to and the person says yes. A token
+  Slack no longer accepts throws `app_token_rejected`, and a scope the app
+  lacks throws `missing_scope` naming the scope Slack asked for, each with its
+  next step. `slack_health_check` and `slack_token_status` report the
+  credential kind, that it does not expire, the granted scopes and which
+  advertised tools lack one, and `--status` and `--doctor` name the kind.
+  Slack gives an app token no unread numbers and no `client.counts`, so
+  `slack_conversations_unreads`, and a catch-up whose profile names no
+  channels, count from `users.conversations`, `conversations.info` and
+  `conversations.history` (`lib/app-unreads.js`): one call for a DM and two for
+  a channel, for 40 conversations by default (`max_conversations`, at most
+  100). The answer says how many it checked and how many it did not, and does
+  not call an inbox empty while conversations are unchecked. Unread thread
+  replies and the mention badges in Slack's sidebar are not available to an
+  app token. Every request made with an app token is form-encoded
+  (`lib/slack-client.js`): Slack drops the arguments of a JSON body on
+  `users.conversations` and `conversations.list` and returns no error, which
+  the live run caught when 14 conversations came back where 44 were asked
+  for. Seen on that workspace after the fix: 44 conversations listed and 39
+  checked at the default cap in about 25 seconds; a reaction attempted with
+  the read-only app refused as `missing_scope`, naming `reactions:write`; all
+  22 tools ready with the app made by `--write`. The schema costs about 34
+  more estimated tokens per turn on the full profile.
+
 ### Fixed
 
 - The API reference, the architecture, deployment and roadmap docs, and the
@@ -130,6 +249,65 @@ credentials carry the same effective access as the signed-in browser user.
 - The landing page, roadmap, compatibility matrix and docs index did not
   mention the playbooks 5.2.0 shipped. They do now. The troubleshooting guide
   now names `SLACK_MCP_NO_UPSELL`, which only this changelog had documented.
+- **The package no longer says the hosted tier ends session rotation.** Eleven
+  files promised it: the setup wizard ("permanent tokens"), the message shown
+  when a session dies ("hosted OAuth, it never rotates"), the docs, the share
+  and demo pages, the access diagram and the launch copy. The hosted service's
+  own status endpoint reported its Slack OAuth as not configured on
+  2026-11-29, so it connects with a Slack session that Slack can still
+  rotate. Every hosted line the CLI prints is now built in
+  `lib/hosted-pitch.js` from one flag, `hostedSlackOAuthLive`. While it is
+  false the package pitches the schedule, offers nothing hosted at the moment
+  a credential step fails, and states no price, plan name or quota. A check in
+  `check-public-surface-integrity.js` refuses the old wording in 36 files, and
+  `check-version-parity.js` fails a release when the flag is true and the
+  hosted service reports that its Slack OAuth is not configured. The flag may
+  say less than the service and never more: Slack limits an app distributed
+  outside its Marketplace to one `conversations.history` or
+  `conversations.replies` request a minute and 15 messages a request, so a
+  configured endpoint alone does not mean a customer can read at working
+  speed.
+- `slack_get_full_conversation` says when an export is incomplete. A thread
+  whose replies could not be fetched was skipped and the export was returned
+  as if whole. The result now carries `incomplete: true` and `skipped_threads`
+  with the count.
+- A saved profile that names a channel as `#incidents` now reads it. Every
+  tool takes `#channel` since the addressing change, so a person writes a
+  profile the same way, and `slack_workflow_save` stores it as written. The
+  catch-up compared that entry with Slack's own name, which has no `#`, so the
+  channel was never read and was listed under `channels_not_found`. A profile
+  entry is now matched as an ID, a name or a `#name`, without regard to case.
+
+### Changed
+
+- Credentials in the environment are also read under `SLACK_MCP_XOXC_TOKEN`
+  and `SLACK_MCP_XOXD_TOKEN`, the names korotovsky/slack-mcp-server uses, so a
+  config written for that server works here with only its command changed.
+  `SLACK_TOKEN` and `SLACK_COOKIE` win when both pairs are set, and a token
+  under one name is never paired with a cookie under the other.
+  `docs/MIGRATING.md` lists what carries over from that server, tool by tool,
+  what changes for someone coming from a bot-token server, and what this
+  server does not do.
+- The README's free-plan section is rechecked against Slack's pricing page on
+  2026-11-29. Slack's assistant features start on Business+ at $18 per user
+  per month ($15 annual); Free has none of them and Pro has summaries only.
+  Slack describes Free and Pro access to Slackbot as "a limited trial
+  experience".
+- Setup ends by asking for a star, on the one screen every install sees.
+- **A contributor's commits stay theirs.** A fork pull request used to show a
+  red `attribution` check, and the work landed under the maintainer's name
+  with the pull request closed. The check now passes for a person's commits,
+  on their fork, squash-merged by GitHub or rebased by the maintainer, and a
+  person may be named in a co-author or sign-off line. It still refuses a
+  commit authored by, co-authored by or signed off by an assistant, an agent
+  or a bot, and a commit message that names one. Dependabot keeps its
+  exception. `test/attribution-policy.test.js` runs the real script on real
+  commits.
+- `smithery.yaml` is no longer in the npm package or the Docker image, and
+  the release check no longer asks Smithery whether this server is listed.
+  The listing answers "Not found" (read 2026-11-29), and the check counted a
+  sign-in refusal from Smithery's gateway as a live listing, so it could not
+  fail. The file stays in the repository.
 
 ## [5.2.1] - 2026-11-03
 
@@ -1441,7 +1619,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.1...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.3.0...HEAD
+[5.3.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.1...v5.3.0
 [5.2.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.0...v5.2.1
 [5.2.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.1.0...v5.2.0
 [5.1.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.0.1...v5.1.0

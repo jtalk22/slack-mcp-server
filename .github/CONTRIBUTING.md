@@ -2,11 +2,14 @@
 
 Fork it. Fix it. PR it. Keep changes focused. Patches and ideas both welcome.
 
-**How outside contributions land (please read):** for provenance and anti-takeover reasons, I land
-external contributions on `main` under my own authorship rather than merging fork commits directly,
-and credit contributors at the end of this file. One consequence worth knowing up
-front: the `attribution` CI check shows **red on fork PRs by design** — that's policy, not a defect
-in your work. Your change still lands; it just lands as a commit authored by me, with credit to you.
+**How your contribution lands:** your commits stay yours. A pull request from a fork is
+squash-merged with you as its author, so it shows as merged and you appear on the contributors
+graph. You are also thanked in the changelog entry for the release it ships in.
+
+**Who is credited:** people. The `attribution` check passes for a person's commits and refuses a
+commit that is authored by, co-authored by or signed off by an assistant, an agent or a bot, and a
+commit message that names one. Use whatever tools you like to write the change; put your own name
+on it and leave theirs off.
 
 ## Setup
 
@@ -53,13 +56,25 @@ Questions? [Open an issue](https://github.com/jtalk22/slack-mcp-server/issues).
 
 ## Contributors
 
+People whose work is in this server. Until 29 November 2026 outside work was landed under the
+maintainer's name and credited here. Since then a pull request from a fork merges under its
+author, and this list keeps growing beside the contributors graph.
+
 - **[@anupamme](https://github.com/anupamme)** — identifying unbounded JSON request
   bodies in the standalone Worker and proposing a request-size limit
   ([#244](https://github.com/jtalk22/slack-mcp-server/pull/244)).
 
+- **[@bryanmwood](https://github.com/bryanmwood)** — form-encoded parameters for the Slack
+  endpoints that require them, the first outside fix this server merged
+  ([#8](https://github.com/jtalk22/slack-mcp-server/pull/8)).
+
 - **[@ChocoTonic](https://github.com/ChocoTonic)** — resolving user IDs to direct-message
   conversations before sending with browser-session credentials
   ([#233](https://github.com/jtalk22/slack-mcp-server/pull/233)).
+
+- **[@fredng-missionplus](https://github.com/fredng-missionplus)** — the design of the file and
+  canvas reads, from a July 2026 commit in their fork
+  ([#316](https://github.com/jtalk22/slack-mcp-server/pull/316)).
 
 - **[@rvandam](https://github.com/rvandam)** — rich Slack message fields: surfacing the
   `attachments`, `blocks`, `metadata`, `files`, and `reactions` that Slack stores outside the

@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { PUBLIC_METADATA, RELEASE_VERSION } from "../lib/public-metadata.js";
 import { DESIGN_TOKENS } from "../lib/public-pages.js";
 import { TOOLS, READ_TOOLS, ESSENTIALS_TOOLS, resolveToolProfile } from "../lib/tools.js";
+import { HOSTED_PERMANENCE_CLAIM, HOSTED_SURFACES, hostedPitch } from "../lib/hosted-pitch.js";
+import { buildLifeboatPayload, resetLifeboatThrottle } from "../lib/lifeboat.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -404,6 +406,62 @@ function main() {
   );
 
   mkdirSync(dirname(REPORT_PATH), { recursive: true });
+  // The hosted tier connects with a Slack session, which Slack can still
+  // rotate (PUBLIC_METADATA.hostedSlackOAuthLive is false). While that is so,
+  // nothing this repository publishes or prints may say the hosted tier ends
+  // rotation. Two lines describe Slack's own server, not the hosted tier, and
+  // are allowed by their exact text; every hit and every allowance is printed.
+  if (!PUBLIC_METADATA.hostedSlackOAuthLive) {
+    const aboutSlacksOwnServer = new Set([
+      '<text x="328" y="565" class="mono muted" font-size="11" text-anchor="middle">PERMANENT OAUTH · ORGANIZATION GOVERNANCE</text>',
+    ]);
+    const hostedOAuthWording = /managed oauth|hosted oauth/i;
+    const files = [
+      "README.md",
+      "index.html",
+      "smithery.yaml",
+      "lib/public-pages.js",
+      ".github/launch-posts.md",
+      ...readdirSync(join(ROOT, "docs")).filter((f) => f.endsWith(".md")).map((f) => `docs/${f}`),
+      ...readdirSync(join(ROOT, "docs", "images")).filter((f) => f.endsWith(".svg")).map((f) => `docs/images/${f}`),
+      ...readdirSync(join(ROOT, "templates", "public-pages")).map((f) => `templates/public-pages/${f}`),
+      ...readdirSync(join(ROOT, "public")).filter((f) => f.endsWith(".html")).map((f) => `public/${f}`),
+    ];
+    const hits = [];
+    const allowed = [];
+    for (const rel of files) {
+      read(rel).split("\n").forEach((line, index) => {
+        // The package description names the OAuth that guards the hosted MCP
+        // endpoint, which is real; it says nothing about the Slack connection.
+        const text = line.split(PUBLIC_METADATA.canonicalShortDescription).join("");
+        const claims = HOSTED_PERMANENCE_CLAIM.test(text) || (/hosted/i.test(text) && hostedOAuthWording.test(text));
+        if (!claims) return;
+        if (aboutSlacksOwnServer.has(line.trim())) {
+          allowed.push(`${rel}:${index + 1}`);
+          return;
+        }
+        hits.push(`${rel}:${index + 1}`);
+      });
+    }
+    for (const surface of HOSTED_SURFACES) {
+      for (const line of hostedPitch(surface, { oauthLive: false })) {
+        if (HOSTED_PERMANENCE_CLAIM.test(line)) hits.push(`hostedPitch(${surface})`);
+      }
+    }
+    resetLifeboatThrottle();
+    const lifeboat = JSON.stringify(buildLifeboatPayload({ slack_error: "token_expired" }, { now: 1, hostedOAuthLive: false }));
+    resetLifeboatThrottle();
+    if (HOSTED_PERMANENCE_CLAIM.test(lifeboat) || /revasserlabs/.test(lifeboat)) hits.push("the token-death message");
+    check(
+      results,
+      "Hosted tier is not said to end session rotation",
+      hits.length === 0,
+      hits.length
+        ? `claims at: ${hits.join(", ")}`
+        : `${files.length} files, ${HOSTED_SURFACES.length} CLI surfaces and the token-death message read; allowed as Slack's own server: ${allowed.join(", ") || "none"}`
+    );
+  }
+
   writeFileSync(REPORT_PATH, buildReport(results), "utf8");
   console.log(`Wrote ${REPORT_PATH}`);
 

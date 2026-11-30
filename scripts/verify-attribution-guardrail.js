@@ -10,6 +10,7 @@ const WORKFLOW_PATH = resolve(ROOT, ".github", "workflows", "attribution-guardra
 const REPORT_PATH = resolve(ROOT, "output", "release-health", "attribution-guardrail-check.md");
 
 const workflow = readFileSync(WORKFLOW_PATH, "utf8");
+const script = readFileSync(resolve(ROOT, "scripts", "check-owner-attribution.sh"), "utf8");
 
 const checks = [
   {
@@ -36,6 +37,34 @@ const checks = [
     name: "Owner attribution step present",
     ok: workflow.includes("bash scripts/check-owner-attribution.sh"),
     details: "Workflow must keep the owner-attribution enforcement step.",
+  },
+  // The rule since 2026-11-29: people are credited, an assistant, an agent or a
+  // bot never is. These keep an edit from dropping either half without notice.
+  {
+    name: "Agents refused as author",
+    ok: script.includes("is_agent_identity") && script.includes("is_allowed_contributor_author"),
+    details: "The script must still tell a person from an assistant, an agent or a bot before accepting an author.",
+  },
+  {
+    name: "Agents refused in trailers",
+    ok: script.includes("agent_trailer_lines") && /co-authored-by\|signed-off-by/.test(script),
+    details: "Co-authored-by, Signed-off-by and similar trailers must still be checked for who they name.",
+  },
+  {
+    name: "Tool names refused in commit messages",
+    ok: /BANNED_REGEX='[^']*generated with[^']*claude[^']*copilot/.test(script),
+    details: "The commit-message marker list must still be enforced.",
+  },
+  {
+    name: "Policy test present",
+    ok: (() => {
+      try {
+        return readFileSync(resolve(ROOT, "test", "attribution-policy.test.js"), "utf8").includes("check-owner-attribution.sh");
+      } catch {
+        return false;
+      }
+    })(),
+    details: "test/attribution-policy.test.js must exist and run the real script.",
   },
 ];
 

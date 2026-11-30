@@ -5,6 +5,7 @@
 
 import { loadTokensReadOnly, saveTokens, extractFromChrome, getLastExtractionError, fixForExtractionCode, getFromFile, getStorageInfo, TOKEN_FILE, META_FILE, KEYCHAIN_SERVICE } from "../lib/token-store.js";
 import { slackAPI } from "../lib/slack-client.js";
+import { SETUP_APP_COMMAND, describeCredentialKind } from "../lib/slack-app.js";
 import * as readline from "readline";
 
 const command = process.argv[2];
@@ -15,9 +16,11 @@ async function main() {
       await showStatus();
       break;
     case "refresh":
+      if (refusedForAppToken()) break;
       await manualRefresh();
       break;
     case "auto":
+      if (refusedForAppToken()) break;
       await autoExtract();
       break;
     case "clear":
@@ -32,6 +35,21 @@ async function main() {
       console.log("  auto     Auto-extract from Chrome");
       console.log("  clear    Remove all stored tokens");
   }
+}
+
+/**
+ * `refresh` and `auto` both end by saving a browser session over whatever is
+ * stored. With an app token stored that would change who the server acts as,
+ * and nothing has to be refreshed: an app token does not rotate. They answer
+ * and change nothing. Going back to a browser session is a choice made in the
+ * setup wizard, where it is asked for by name.
+ */
+function refusedForAppToken() {
+  if (loadTokensReadOnly()?.kind !== "app") return false;
+  console.log("Not applicable: an app token does not rotate. Nothing was changed.");
+  console.log(`If Slack rejects the token, reinstall the app and run: ${SETUP_APP_COMMAND}`);
+  console.log("To go back to a browser session, run: npx -y @jtalk22/slack-mcp --setup");
+  return true;
 }
 
 function storageModeLine() {
@@ -70,6 +88,7 @@ async function showStatus() {
   }
 
   console.log("Token source:", creds.source);
+  console.log("Credential:", describeCredentialKind(creds.kind));
   console.log("Storage mode:", line);
   if (creds.source === "file") {
     console.log("Token file:", TOKEN_FILE);

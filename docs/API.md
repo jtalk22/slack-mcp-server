@@ -2,7 +2,7 @@
 
 <!-- Generated from lib/tools.js by scripts/generate-api-docs.js. -->
 
-The local package exposes 20 tools. Parameter names, required fields, and descriptions below are generated from the same schemas your MCP client receives.
+The local package exposes 22 tools. Parameter names, required fields, and descriptions below are generated from the same schemas your MCP client receives.
 
 ## Reading results
 
@@ -12,7 +12,7 @@ Slack timestamps such as `oldest`, `latest`, and `thread_ts` are Unix seconds in
 
 ## Choosing a tool profile
 
-`SLACK_MCP_TOOLS=all` advertises all 20 tools. `essentials` advertises 6 common tools; `read` advertises the 13 read-only tools. Run `npm run measure:tools` to compare estimated schema tokens. These profiles narrow discovery; use your client's approval controls to govern writes.
+`SLACK_MCP_TOOLS=all` advertises all 22 tools. `essentials` advertises 6 common tools; `read` advertises the 15 read-only tools. Run `npm run measure:tools` to compare estimated schema tokens. These profiles narrow discovery; use your client's approval controls to govern writes.
 
 ## First useful workflow
 
@@ -73,7 +73,7 @@ Get messages from a channel or DM with user names resolved
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `channel_id` | string | yes | Channel or DM ID (e.g., D063M4403MW) |
+| `channel_id` | string | yes | Channel or DM: ID, #channel, @handle (their DM) or Slack message link |
 | `limit` | number | no | Messages to fetch (max 100, default 50) |
 | `oldest` | string | no | Unix timestamp - get messages after this time (boundary timestamp included) |
 | `latest` | string | no | Unix timestamp - get messages before this time (boundary timestamp included) |
@@ -92,7 +92,7 @@ Export FULL conversation history with all messages, threads, and user names. Can
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `channel_id` | string | yes | Channel or DM ID |
+| `channel_id` | string | yes | Channel or DM: ID, #channel, @handle (their DM) or Slack message link |
 | `oldest` | string | no | Unix timestamp start (e.g., 1733011200 = Dec 1, 2025; boundary timestamp included) |
 | `latest` | string | no | Unix timestamp end (boundary timestamp included) |
 | `max_messages` | number | no | Maximum messages to retrieve (default 2000, max 10000) |
@@ -137,7 +137,7 @@ Send a message to a channel or DM
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `channel_id` | string | yes | Channel ID, DM ID, or user ID to send to. User IDs are resolved to a DM automatically. |
+| `channel_id` | string | yes | Where to send: ID, #channel, @handle (their DM) or Slack message link, or a user ID. A message link replies in its thread. |
 | `text` | string | yes | Message text (supports Slack markdown) |
 | `thread_ts` | string | no | Thread timestamp to reply to (optional) |
 | `provenance` | string | no | Set strict to hold this send when the session has already read message text written outside the workspace. Defaults to SLACK_MCP_PROVENANCE, else label (no hold). Values: `off`, `label`, `strict`. |
@@ -151,11 +151,40 @@ Get all replies in a message thread
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `channel_id` | string | yes | Channel or DM ID |
-| `thread_ts` | string | yes | Thread parent message timestamp |
+| `channel_id` | string | yes | Channel or DM: ID, #channel, @handle (their DM) or Slack message link |
+| `thread_ts` | string | no | Thread parent message timestamp. Optional when channel_id is a message link. |
 | `include_rich_message_fields` | boolean | no | Include Slack message attachments, blocks, metadata, files, and reactions when present |
 | `provenance` | string | no | Author labelling for returned messages. label (default) stamps origin and author_trusted on every message; strict also holds slack_send_message after outside-authored text has been read. Defaults to SLACK_MCP_PROVENANCE, else label. This argument can only tighten labelling, never loosen it: to drop the labels entirely and get the pre-5.1 output shape, set SLACK_MCP_PROVENANCE=off on the server. Values: `off`, `label`, `strict`. |
 | `include_all_metadata` | boolean | no | Pass Slack's include_all_metadata option to conversations.replies |
+
+---
+
+### slack_get_file
+
+Read a Slack file by ID or link. Text files come back as text, images as images, a canvas is redirected to slack_get_canvas, and other binaries (PDF, office) as metadata and permalink only. Text is capped at 200,000 characters. The result carries the uploader's origin and author_trusted.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `file_id` | string | yes | File ID (F...) or a Slack link to the file |
+| `provenance` | string | no | strict also holds slack_send_message after outside-authored text is read. Can only tighten SLACK_MCP_PROVENANCE. Values: `off`, `label`, `strict`. |
+
+Reads at most 200,000 characters of a text file and says `truncated: true` with the full size when it cuts. An image comes back as an MCP image block up to 5 MB; a larger or undisplayable one is listed with the reason. A canvas is redirected to `slack_get_canvas`. A PDF, office file or other binary returns metadata and the permalink only. `origin` and `author_trusted` label the uploader as they do on a message, and a missing field reports `unknown` with `origin_note` saying why. Slack credentials are sent only to `files.slack.com`, `*.slack.com`, `slack-files.com` and `*.slack-files.com` over https, and a redirect to any other host is refused.
+
+---
+
+### slack_get_canvas
+
+Read a Slack canvas by ID or link as Markdown (default), plain text or raw HTML, with its embedded images listed. Text is capped at 200,000 characters. The result carries the author's origin and author_trusted; a canvas can be edited by others, so it is trusted only when shared nowhere outside the workspace.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `canvas_id` | string | yes | Canvas ID (F...) or a Slack link to the canvas |
+| `format` | string | no | Default markdown Values: `markdown`, `text`, `html`. |
+| `include_images` | boolean | no | List embedded images with their metadata. Default true. |
+| `include_image_data` | boolean | no | Also return up to 10 images, 5 MB each, as image content. Default false. |
+| `provenance` | string | no | strict also holds slack_send_message after outside-authored text is read. Can only tighten SLACK_MCP_PROVENANCE. Values: `off`, `label`, `strict`. |
+
+Slack has no API method for a canvas body, so this reads the HTML its file URL serves and converts it. Text is capped at 200,000 characters. `images` lists each embedded image, with `block_index` pointing to its image block when `include_image_data` is set; at most 10 images of 5 MB each are embedded and every skipped one is listed with its reason. A canvas can be edited by people other than its creator, so it is labelled `author_trusted: true` only when its creator is inside the workspace and every conversation it is shared into is confirmed not shared with another workspace; an untrusted embedded image makes the whole result untrusted.
 
 ---
 
@@ -177,8 +206,8 @@ Add an emoji reaction to a message
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `channel_id` | string | yes | Channel or DM ID containing the message |
-| `timestamp` | string | yes | Message timestamp to react to |
+| `channel_id` | string | yes | Channel or DM: ID, #channel, @handle (their DM) or Slack message link |
+| `timestamp` | string | no | Message timestamp to react to. Optional when channel_id is a message link. |
 | `reaction` | string | yes | Emoji name without colons (e.g., 'thumbsup', 'eyes', 'white_check_mark') |
 
 ---
@@ -191,8 +220,8 @@ Remove an emoji reaction from a message
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `channel_id` | string | yes | Channel or DM ID containing the message |
-| `timestamp` | string | yes | Message timestamp to remove reaction from |
+| `channel_id` | string | yes | Channel or DM: ID, #channel, @handle (their DM) or Slack message link |
+| `timestamp` | string | no | Message timestamp to remove reaction from. Optional when channel_id is a message link. |
 | `reaction` | string | yes | Emoji name without colons (e.g., 'thumbsup', 'eyes') |
 
 ---
@@ -205,8 +234,8 @@ Mark a conversation as read up to a specific message timestamp
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `channel_id` | string | yes | Channel or DM ID to mark as read |
-| `timestamp` | string | yes | Message timestamp to mark as read up to (all messages at or before this are marked read) |
+| `channel_id` | string | yes | Channel or DM to mark as read: ID, #channel, @handle (their DM) or Slack message link |
+| `timestamp` | string | no | Message timestamp to mark as read up to (all messages at or before this are marked read). Optional when channel_id is a message link. |
 
 ---
 
@@ -218,6 +247,7 @@ Get channels and DMs with unread messages, sorted by unread count (highest first
 |---|---|---|---|
 | `types` | string | no | Comma-separated types: im, mpim, public_channel, private_channel (default all) |
 | `limit` | number | no | Maximum conversations to return (default 50) |
+| `max_conversations` | number | no | Your own Slack app only: how many conversations to check, 1 to 100 (default 40) |
 
 ---
 

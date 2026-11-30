@@ -8,6 +8,7 @@ import {
   extractMentions,
   resolveSince,
   selectConversations,
+  namesConversation,
 } from "../lib/catch-up.js";
 
 const NOW = new Date("2026-08-13T12:00:00.000Z");
@@ -455,6 +456,38 @@ test("a named channel id past the page cap is read through conversations.info", 
   assert.deepEqual(bundle.conversations.map((c) => [c.id, c.name, c.type]), [["CFARAWAY01", "far-away", "public_channel"]]);
   assert.equal(bundle.conversations[0].unlisted, undefined, "the internal flag never reaches the caller");
   assert.equal(calls.filter((c) => c.method === "conversations.info").length, 1);
+});
+
+test("a profile entry names a channel by ID, by name, or by #name in any case", () => {
+  const incidents = { id: "C1", name: "incidents" };
+  for (const entry of ["C1", "incidents", "#incidents", "#Incidents", " #incidents "]) {
+    assert.equal(namesConversation(entry, incidents), true, entry);
+  }
+  // An ID is exact, a name is whole, and nothing matches an empty entry.
+  for (const entry of ["c1", "C10", "incident", "#incidents-eu", "#", "", "  ", null, undefined, 7]) {
+    assert.equal(namesConversation(entry, incidents), false, String(entry));
+  }
+  // A DM has no name; only its ID names it.
+  assert.equal(namesConversation("#", { id: "D1" }), false);
+  assert.equal(namesConversation("D1", { id: "D1" }), true);
+});
+
+test("a profile written the way every other tool is addressed, with #name, reads that channel", () => {
+  const channels = [
+    { id: "C1", name: "incidents", unread_count: 0 },
+    { id: "C2", name: "random", unread_count: 40 },
+  ];
+  const { selected } = selectConversations({ channels, profileChannels: ["#incidents"] });
+  assert.deepEqual(selected.map((c) => c.id), ["C1"]);
+});
+
+test("a #name in a profile is found in the listing and is not reported as missing", async () => {
+  const { bundle } = await catchUp({
+    channels: ["#fill-3"],
+    pages: [filler(0, 5)],
+  });
+  assert.equal(bundle.scope.channels_not_found, undefined);
+  assert.equal(bundle.scope.conversations_read, 1);
 });
 
 test("a named channel that cannot be found is reported, never passed off as silence", async () => {

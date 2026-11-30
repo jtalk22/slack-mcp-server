@@ -5,9 +5,9 @@ The local package is a stdio MCP server. Client support is classified by the evi
 | Client | Transport | Configuration | Evidence level |
 |---|---|---|---|
 | Claude Desktop | stdio | Desktop MCP JSON | Verified |
-| Claude Code | stdio | `claude mcp add` or `~/.claude.json` | Documented |
-| Cursor | stdio | `.cursor/mcp.json` | Documented |
-| GitHub Copilot in VS Code | stdio | `.vscode/mcp.json` | Documented |
+| Claude Code | stdio | `claude mcp add`, the `slack-mcp` plugin, or `~/.claude.json` | Documented |
+| Cursor | stdio | one-click link or `.cursor/mcp.json` | Documented |
+| GitHub Copilot in VS Code | stdio | one-click link or `.vscode/mcp.json` | Documented |
 | Windsurf | stdio | `~/.codeium/windsurf/mcp_config.json` | Documented |
 | Gemini CLI | stdio | `~/.gemini/settings.json` | Documented |
 | Codex CLI | stdio | `codex mcp add` or `~/.codex/config.toml` | Documented |
@@ -27,12 +27,18 @@ The local package is a stdio MCP server. Client support is classified by the evi
 
 ## Credential support
 
-| Platform | Automatic local extraction | Storage |
-|---|---|---|
-| macOS + Chrome | Yes | `auto`, `keychain-only`, or `file` |
-| Windows | No | environment or file |
-| Linux | No | environment or file |
-| Docker/CI | No | mounted file or environment |
+Two kinds of credential work on every platform below: a browser session (`xoxc-` token with its `xoxd-` cookie) and a user token (`xoxp-`) from [your own Slack app](SETUP.md#your-own-slack-app), which needs no cookie.
+
+| Platform | Browser session, automatic extraction | Your own Slack app | Storage |
+|---|---|---|---|
+| macOS + Chrome | Yes | Yes | `auto`, `keychain-only`, or `file` |
+| Windows | No | Yes | environment or file |
+| Linux | No | Yes | environment or file |
+| Docker/CI | No | Yes | mounted file or environment |
+
+The credential sits below the MCP layer, so every client in the table above behaves the same with either. A bot token (`xoxb-`) is not supported.
+
+With an app token, unread counts are counted from message history and capped, and unread thread replies and the mention badges in Slack's sidebar are not available. The answer says what it did not check. `--setup app` is the same on every platform; `slack_refresh_tokens` answers "not applicable" because an app token does not rotate.
 
 ## Playbooks
 

@@ -1,0 +1,15 @@
+{
+  "name": "jtalk22",
+  "description": "The Slack MCP Server as a plugin: an agent reads your Slack through the browser session you already have.",
+  "owner": {
+    "name": "Revasser",
+    "email": "support@revasserlabs.com"
+  },
+  "plugins": [
+    {
+      "name": "slack-mcp",
+      "source": "./plugins/slack-mcp",
+      "description": "Catch up on Slack without reading it. Unreads, threads, search. Browser-session or hosted OAuth."
+    }
+  ]
+}

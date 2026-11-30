@@ -7,6 +7,9 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..");
 
+import { PUBLIC_METADATA } from "../lib/public-metadata.js";
+import { hostedFlagVerdict } from "../lib/hosted-pitch.js";
+
 const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
 const serverMeta = JSON.parse(readFileSync(join(repoRoot, "server.json"), "utf8"));
 
@@ -20,8 +23,6 @@ const allowPropagation = process.argv.includes("--allow-propagation");
 const mcpServerName = serverMeta.name;
 const expectedWebsiteUrl = serverMeta.websiteUrl;
 const expectedDescriptionPrefix = serverMeta.description;
-const smitheryEndpoint = "https://server.smithery.ai/jtalk22/slack-mcp-server";
-const smitheryListingUrl = "https://smithery.ai/server/jtalk22/slack-mcp-server";
 
 async function fetchJson(url) {
   const res = await fetch(url);
@@ -50,11 +51,8 @@ async function main() {
   let mcpRegistryVersion = null;
   let mcpRegistryWebsiteUrl = null;
   let mcpRegistryDescription = null;
-  let smitheryReachable = null;
-  let smitheryStatus = null;
   let npmError = null;
   let mcpError = null;
-  let smitheryError = null;
 
   try {
     const npmMeta = await fetchJson(`https://registry.npmjs.org/${encodeURIComponent(pkg.name)}`);
@@ -74,33 +72,43 @@ async function main() {
     mcpError = String(error?.message || error);
   }
 
-  try {
-    const apiResult = await fetchStatus(smitheryEndpoint);
-    smitheryStatus = apiResult.status;
-    if (apiResult.ok) {
-      smitheryReachable = true;
-    } else if (apiResult.status === 401 || apiResult.status === 403) {
-      // Auth-gated endpoint still indicates the listing endpoint is live.
-      smitheryReachable = true;
-    } else {
-      const listingResult = await fetchStatus(smitheryListingUrl);
-      smitheryStatus = `${apiResult.status} (api), ${listingResult.status} (listing)`;
-      smitheryReachable = listingResult.ok && listingResult.text.length > 0;
-    }
-  } catch (error) {
-    smitheryError = String(error?.message || error);
-  }
-
   // The in-repo Cloudflare worker (workers/mcp-worker.js) is a self-contained
   // bundle and cannot import lib/public-metadata.js, so it carries a literal.
   // It drifted to 4.0.0 once and stayed there for months; gate it here.
   const workerSource = readFileSync(join(repoRoot, "workers", "mcp-worker.js"), "utf8");
   const workerVersion = workerSource.match(/const WORKER_VERSION = "([^"]+)"/)?.[1] || null;
 
+  // The plugin manifest pins the version a plugin install reports. A release
+  // that forgets it leaves plugin users on the old number, so gate it here.
+  const pluginManifest = JSON.parse(
+    readFileSync(join(repoRoot, "plugins", "slack-mcp", ".claude-plugin", "plugin.json"), "utf8")
+  );
+  const pluginVersion = pluginManifest.version || null;
+
+  // The package's one fact about the hosted tier, against the hosted tier's
+  // own answer. A service that cannot be reached decides nothing. The flag
+  // may say less than the service and never more (hostedFlagVerdict).
+  let hostedOAuthConfigured = null;
+  let hostedOAuthNote = "";
+  try {
+    const hostedStatus = await fetchStatus(PUBLIC_METADATA.hostedSlackOAuthStatusUrl);
+    if (hostedStatus.ok) {
+      hostedOAuthConfigured = JSON.parse(hostedStatus.text).configured === true;
+    } else {
+      hostedOAuthNote = `not read: HTTP ${hostedStatus.status}`;
+    }
+  } catch (error) {
+    hostedOAuthNote = `not read: ${String(error?.message || error)}`;
+  }
+  const hostedVerdict = hostedFlagVerdict(PUBLIC_METADATA.hostedSlackOAuthLive, hostedOAuthConfigured);
+  const hostedOAuthAgrees = hostedVerdict.ok;
+
   const parityChecks = [
     { name: "package.json vs server.json", ok: localVersion === localServerVersion },
     { name: "package.json vs server.json package", ok: localVersion === localServerPkgVersion },
     { name: "package.json vs workers/mcp-worker.js WORKER_VERSION", ok: workerVersion === localVersion },
+    { name: "package.json vs plugins/slack-mcp plugin.json", ok: pluginVersion === localVersion },
+    { name: "hostedSlackOAuthLive vs the hosted tier's own status", ok: hostedOAuthAgrees },
     { name: "npm latest", ok: npmVersion === localVersion },
     { name: "MCP registry latest", ok: mcpRegistryVersion === localVersion },
     { name: "MCP registry websiteUrl", ok: mcpRegistryWebsiteUrl === expectedWebsiteUrl },
@@ -156,6 +164,18 @@ async function main() {
       "self-contained worker bundle carries a literal"
     ),
     row(
+      "plugins/slack-mcp plugin.json",
+      pluginVersion,
+      pluginVersion === localVersion ? "ok" : "mismatch",
+      "version a plugin install reports"
+    ),
+    row(
+      "hostedSlackOAuthLive (lib/public-metadata.js)",
+      String(PUBLIC_METADATA.hostedSlackOAuthLive),
+      hostedOAuthAgrees ? "ok" : "mismatch",
+      hostedOAuthConfigured === null ? hostedOAuthNote || hostedVerdict.note : hostedVerdict.note
+    ),
+    row(
       "npm dist-tag latest",
       npmVersion,
       npmVersion === localVersion ? "ok" : "mismatch",
@@ -180,14 +200,6 @@ async function main() {
         ? "ok"
         : "mismatch",
       `expected_prefix: ${expectedDescriptionPrefix}`
-    ),
-    row(
-      "Smithery endpoint",
-      "n/a",
-      smitheryReachable ? "reachable" : "unreachable",
-      smitheryError
-        ? `check_error: ${smitheryError}`
-        : `status: ${smitheryStatus ?? "unknown"}; version check is manual.`
     ),
     "",
     "## Interpretation",

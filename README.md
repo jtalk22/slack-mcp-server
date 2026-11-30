@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@jtalk22/slack-mcp?style=flat-square&logo=npm&logoColor=white&label=npm&labelColor=1D1C1D&color=4A154B)](https://www.npmjs.com/package/@jtalk22/slack-mcp)&nbsp;[![downloads per year](https://img.shields.io/npm/dy/%40jtalk22%2Fslack-mcp?style=flat-square&logo=npm&logoColor=white&label=downloads&labelColor=1D1C1D&color=4A154B)](https://npm-stat.com/charts.html?package=%40jtalk22%2Fslack-mcp)&nbsp;[![weekly downloads](https://img.shields.io/npm/dw/%40jtalk22%2Fslack-mcp?style=flat-square&label=weekly&labelColor=1D1C1D&color=4A154B)](https://www.npmjs.com/package/@jtalk22/slack-mcp)&nbsp;[![Node](https://img.shields.io/node/v/%40jtalk22%2Fslack-mcp?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1D1C1D&color=4A154B)](https://nodejs.org)&nbsp;[![License: MIT](https://img.shields.io/badge/license-MIT-4A154B?style=flat-square&labelColor=1D1C1D)](LICENSE)
 
-[![Docker image](https://img.shields.io/badge/ghcr.io-published-4A154B?style=flat-square&logo=docker&logoColor=white&labelColor=1D1C1D)](https://github.com/jtalk22/slack-mcp-server/pkgs/container/slack-mcp-server)&nbsp;[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-4A154B?style=flat-square&labelColor=1D1C1D)](https://registry.modelcontextprotocol.io/v0/servers/io.github.jtalk22%2Fslack-mcp-server/versions/latest)&nbsp;[![CI](https://img.shields.io/github/actions/workflow/status/jtalk22/slack-mcp-server/ci.yml?style=flat-square&logo=githubactions&logoColor=white&label=CI&labelColor=1D1C1D)](https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml)&nbsp;[![npm provenance signed](https://img.shields.io/badge/provenance-signed-4A154B?style=flat-square&labelColor=1D1C1D)](#provenance-dont-take-my-word-for-it)
+[![Docker image](https://img.shields.io/badge/ghcr.io-published-4A154B?style=flat-square&logo=docker&logoColor=white&labelColor=1D1C1D)](https://github.com/jtalk22/slack-mcp-server/pkgs/container/slack-mcp-server)&nbsp;[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-4A154B?style=flat-square&labelColor=1D1C1D)](https://registry.modelcontextprotocol.io/v0/servers/io.github.jtalk22%2Fslack-mcp-server/versions/latest)&nbsp;[![Glama](https://img.shields.io/badge/Glama-listed-4A154B?style=flat-square&labelColor=1D1C1D)](https://glama.ai/mcp/servers/jtalk22/slack-mcp-server)&nbsp;[![CI](https://img.shields.io/github/actions/workflow/status/jtalk22/slack-mcp-server/ci.yml?style=flat-square&logo=githubactions&logoColor=white&label=CI&labelColor=1D1C1D)](https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml)&nbsp;[![npm provenance signed](https://img.shields.io/badge/provenance-signed-4A154B?style=flat-square&labelColor=1D1C1D)](#provenance-dont-take-my-word-for-it)
 
 <img src="docs/assets/icon.svg" width="88" alt="Slack MCP channel mark">
 
@@ -10,7 +10,11 @@
 
 <h3>Catch up on Slack without reading it.</h3>
 
-<p>Unreads, threads, and search — in your agent’s context, from the session you already have.</p>
+<p>Unreads, threads, and search — in your agent’s context, from the session you already have.<br>No Slack app. No admin queue. No Business+ invoice.</p>
+
+<p><a href="https://github.com/jtalk22/slack-mcp-server/releases"><img src="https://img.shields.io/badge/50%2B-releases_in_11_months-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 50 releases in 11 months"></a> <a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img src="https://img.shields.io/badge/30%2C000%2B-downloads-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 30,000 downloads"></a> <a href="https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/570%2B-tests_on_every_change-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 570 tests on every change"></a></p>
+
+<p><strong>Copied whole by two projects. Republished on npm by a third.</strong><br>That is what the MIT licence is for.</p>
 
 <p><a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html"><img src="docs/images/hero-v2.gif" width="720" alt="On purple: It’s Tuesday, 9:07 AM. A jammed printer, nobody knows the PIN, and the guy who did left five months ago. The workspace slides in beside it: two people asked the same question and got zero replies. You type: after the weekend I had, and now the bloody printer is acting up, find the admin PIN. One search, slack_search_messages, scrolls five months back and lights up Dave’s post in #facilities from 12 October, zero reactions. The agent answers: found it, 4729. Five months, three people, one printer. Tape it to the printer."></a></p>
 
@@ -26,6 +30,10 @@ npx -y @jtalk22/slack-mcp --setup
 claude mcp add slack -- npx -y @jtalk22/slack-mcp
 ```
 
+Or add it in one click. On macOS with Slack signed in to Chrome, the server reads that session on its first call, so the click is the whole install.
+
+<p><a href="https://cursor.com/en/install-mcp?name=slack&config=eyJjb21tYW5kIjoibnB4IC15IEBqdGFsazIyL3NsYWNrLW1jcCJ9"><img src="https://img.shields.io/badge/Install_in-Cursor-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in Cursor"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code_Insiders-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code Insiders"></a></p>
+
 Check where your credentials are stored and how old they are, or run it read-only so your agent can read Slack but never post.
 
 ```sh
@@ -40,19 +48,19 @@ On **Enterprise Grid**, Slack can end a session it sees being automated. Use [Sl
 
 <p align="center"><kbd>Claude Code</kbd> <kbd>Claude Desktop</kbd> <kbd>Cursor</kbd> <kbd>Copilot</kbd> <kbd>Windsurf</kbd> <kbd>Gemini CLI</kbd> <kbd>Codex CLI</kbd> <kbd>any stdio MCP client</kbd></p>
 
-<p align="center"><a href="CHANGELOG.md#510---2026-10-07"><strong>What’s new in 5.1</strong></a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html">▶ the whole morning in three minutes</a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-slack-mcp.html">interactive walkthrough</a> · <a href="docs/SETUP.md">setup guide</a></p>
+<p align="center"><a href="CHANGELOG.md#530---2026-11-30"><strong>What’s new in 5.3</strong></a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html">▶ the whole morning in three minutes</a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-slack-mcp.html">interactive walkthrough</a> · <a href="docs/SETUP.md">setup guide</a></p>
 
 ---
 
 ## If your workspace is on Slack's free plan
 
-Checked against Slack's published plans and pricing on 2026-10-07.
+Checked against Slack's pricing page on 2026-11-29.
 
-A free workspace keeps 90 days of message history, allows 10 app integrations, and gets only Slack's basic AI. The AI people actually want — AI search across the workspace, channel recaps, Slackbot acting as an agent, AI workflow generation — starts on Business+ at $15 per user per month on annual billing ($18 month to month). Pro, at $7.25, buys unlimited history and unlimited apps, not the advanced AI. So a ten-person free workspace that wants an AI it can ask about its own Slack is looking at $1,800 a year, and the cheaper upgrade does not get them there.
+A free workspace keeps 90 days of message history and 10 app integrations. In the AI section of Slack's own pricing table, every row in the Free column is a dash. Pro, at $8.75 per user per month, adds thread and channel summaries and stops there. The AI people actually want — AI search across the workspace, daily recaps, file summaries, Slackbot acting as an agent — starts on Business+ at $18 per user per month ($15 on annual billing). Slack's answer for Free and Pro, on the same page, is "a limited trial experience" of Slackbot. So a ten-person free workspace that wants an AI it can ask about its own Slack is looking at $1,800 a year, and the cheaper upgrade does not get them there.
 
 This package gives that workspace an agent over the same Slack for nothing, running on the AI subscription its people already pay for. Three things follow from how it works:
 
-- **It installs no Slack app, so it uses none of your 10 app slots.** If your workspace is already at the cap, this is the only way left to add an integration at all.
+- **It installs no Slack app, so it uses none of your 10 app slots.** If your workspace is already at the cap, this is the only way left to add an integration at all. (That is the browser-session path. [Your own Slack app](#two-ways-to-connect) takes one slot.)
 - **It needs no admin approval**, because it is not an app anyone has to approve. It reads Slack through your own browser session, with exactly the access you already have and nothing more.
 - **It can export what you can still see.** On a free plan, history older than 90 days stops being reachable — Slack's own free export covers public channels only and is admin-only, so DMs and private channels are not in it. `slack_get_full_conversation` writes them out with their threads while they are still inside the window. It cannot retrieve anything already past the line; nothing can.
 
@@ -63,6 +71,8 @@ The browser-session route is not a workaround to apologise for. For a workspace 
 ## Two ways into Slack
 
 [Slack's official MCP server](https://docs.slack.dev/ai/slack-mcp-server/) is an app your workspace admin [approves and controls](https://docs.slack.dev/ai/slackbot-mcp-client/admin-approval/). Use it when your organisation wants a sanctioned integration. This server uses the browser session already in Chrome instead, so there is no app to install and no admin to ask, and it runs as a local command for any stdio MCP client. It acts as you, with exactly your access.
+
+Already running another Slack MCP server? [What carries over](docs/MIGRATING.md), including the token names you already use.
 
 <details>
 <summary><strong>Side by side: the managed integration path vs. the local session path</strong></summary>
@@ -76,7 +86,7 @@ The browser-session route is not a workaround to apologise for. For a workspace 
 | Client surface | Slack's supported partner integrations | **Any stdio MCP client** |
 | Authentication | OAuth | **Existing browser session** |
 | Credential lifetime | Managed OAuth | Rotating session with health checks and refresh |
-| Product surface | Broad Slack-native capabilities | **20 tools across read, act, and automate** |
+| Product surface | Broad Slack-native capabilities | **22 tools across read, act, and automate** |
 | Protocol | Slack-managed | **MCP 2026-07-28 and every 2025 revision, from the same binary** |
 | Runtime | Slack-managed | **MIT code on your machine** |
 
@@ -93,6 +103,39 @@ Treat browser-session automation as an acceptable-use decision for you and your 
 
 ---
 
+## Two ways to connect
+
+**Hand an agent your Slack and keep the pen.** The server reads Slack as you. It gets your credential from one of two places, and the browser session is the default.
+
+| | Browser session (default) | Your own Slack app |
+|---|---|---|
+| What it is | The Slack session already in Chrome | A user token (`xoxp-`) from a private app you create in your own workspace |
+| Setup | `--setup`, or nothing at all on macOS | `--setup app`: about two minutes of clicks in Slack |
+| Admin approval | None | Some workspaces need an admin to approve a new app |
+| Lifetime | Slack rotates it; the server refreshes it on macOS | Does not expire |
+| What limits it | Your own access | Your own access and the scopes you gave the app; Slack enforces them |
+| Operating systems | Automatic on macOS; elsewhere you paste a token and a cookie | Any |
+
+Start with the session if you want no setup. Choose your own app when the session keeps dying, when you are on Windows or Linux, or when you want Slack itself to hold the line on what an agent may do: the read-only app has no write scope, so a send fails at Slack whatever a model asks for. This was run against a live workspace before 5.3.0 shipped: a reaction attempted with the read-only app came back `missing_scope`, naming `reactions:write`, and 44 conversations were read and counted in about 25 seconds.
+
+```sh
+npx -y @jtalk22/slack-mcp --setup app            # a read-only app
+npx -y @jtalk22/slack-mcp --setup app --write    # adds the scopes the four write tools need
+```
+
+`--setup app` prints one link that creates the app with its scopes filled in, then the clicks (Create and Install, Allow, copy the User OAuth Token). It reads the token without showing it, checks it with Slack, prints which scopes it was granted and which tools lack one, and stores it where `--setup` stores a session. To keep it out of storage, set `SLACK_MCP_XOXP_TOKEN` (or `SLACK_TOKEN` on its own) to the token in your client's environment. A bot token (`xoxb-`) is not supported.
+
+What an app token does differently, and cannot do:
+
+- **Unread counts are rebuilt, and capped.** Slack gives an app token no unread numbers, so `slack_conversations_unreads` counts them from `conversations.info` and `conversations.history`: one call for a DM, two for a channel, for at most 40 conversations by default (`max_conversations`, up to 100). The answer says how many it checked and how many it did not, and never calls an inbox empty while conversations are unchecked.
+- **Unread thread replies and the mention badges in Slack's sidebar are not available.** Mentions are counted from message text instead.
+- **A scope the app lacks is named.** Slack answers `missing_scope` and this server returns the scope to add and reminds you to reinstall the app. `slack_health_check` lists the tools your token's scopes leave out.
+- **Nothing is refreshed from Chrome.** `slack_refresh_tokens` answers "not applicable", and a browser session never replaces a stored app token unless you choose that in `--setup`.
+- **One app slot is used.** On a free workspace that is one of the 10.
+- **You can end access at once** by removing the app in Slack.
+
+---
+
 ## Install
 
 **Node 22 or 24 recommended. Node 20+ is supported and CI-tested.**
@@ -103,6 +146,17 @@ npx -y @jtalk22/slack-mcp --setup
 
 Prefer a persistent CLI: `npm install -g @jtalk22/slack-mcp` then `slack-mcp --setup`.
 
+One line per client, where the client has one:
+
+| Client | Add the server |
+|---|---|
+| Claude Code | `claude mcp add slack -- npx -y @jtalk22/slack-mcp` |
+| Claude Code, as a plugin | `/plugin install slack-mcp --marketplace jtalk22/slack-mcp-server` |
+| Codex CLI | `codex mcp add slack -- npx -y @jtalk22/slack-mcp` |
+| Cursor, VS Code | the buttons at the top of this page |
+
+The plugin adds the same server and updates with each release. On Claude Code before 2.1.275, run `/plugin marketplace add jtalk22/slack-mcp-server`, then `/plugin install slack-mcp@jtalk22`.
+
 Then:
 
 1. Copy the stdio command `--setup` prints when it finishes.
@@ -110,6 +164,8 @@ Then:
 3. Fully restart the client.
 4. Ask the agent to run `slack_health_check`.
 5. A workspace name in the response means the connection is live.
+
+The first time it succeeds, that answer also says where your credentials are stored, how to move them to the Keychain only, and the command that checks your setup. It says so once per install. A one-click or plugin install never runs the setup wizard, so this is where it learns what the wizard would have asked.
 
 Per-client configuration keys are in the [setup guide](docs/SETUP.md).
 
@@ -130,10 +186,10 @@ On macOS, setup can extract from Chrome and persist the selected storage backend
 
 | Client | Configuration surface | Status |
 |---|---|---|
-| Claude Code | `claude mcp add` or `~/.claude.json` | Documented |
+| Claude Code | `claude mcp add`, the `slack-mcp` plugin, or `~/.claude.json` | Documented |
 | Claude Desktop | Desktop MCP configuration | Verified |
-| Cursor | `.cursor/mcp.json` | Documented |
-| GitHub Copilot | `.vscode/mcp.json` | Documented |
+| Cursor | one-click link or `.cursor/mcp.json` | Documented |
+| GitHub Copilot | one-click link or `.vscode/mcp.json` | Documented |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | Documented |
 | Gemini CLI | `~/.gemini/settings.json` | Documented |
 | Codex CLI | `codex mcp add` or `~/.codex/config.toml` | Documented |
@@ -143,24 +199,24 @@ On macOS, setup can extract from Chrome and persist the selected storage backend
 
 ---
 
-## 20 tools: read, act, automate
+## 22 tools: read, act, automate
 
-Read channels, DMs, threads and search; act with a reply, a reaction or a read-state change; run the catch-up and typed workflows locally. The surface is **20 tools** today: **13 read-only** operations, **4 write-path** tools that each carry an MCP destructive annotation so clients can gate workspace writes, and 3 local workflow tools. One of the reads is `slack_session_report`, which reads nothing from Slack: it returns what this process has done, as counts. Every tool does its work here — reads Slack or local state — and none is a placeholder for something you would have to pay for. Four read tools accept `include_rich_message_fields: true` to surface attachments, blocks, files, reactions, and metadata—complete inputs and response contracts live in [docs/API.md](docs/API.md).
+Read channels, DMs, threads and search; act with a reply, a reaction or a read-state change; run the catch-up and typed workflows locally. The surface is **22 tools** today: **15 read-only** operations, **4 write-path** tools that each carry an MCP destructive annotation so clients can gate workspace writes, and 3 local workflow tools. One of the reads is `slack_session_report`, which reads nothing from Slack: it returns what this process has done, as counts. Every tool does its work here — reads Slack or local state — and none is a placeholder for something you would have to pay for. Every tool that takes a channel takes it four ways: an ID, `#channel`, `@handle` for the DM with that person, or a Slack message link pasted as it is. A link also carries its timestamp, so "react to this" needs nothing else. Four read tools accept `include_rich_message_fields: true` to surface attachments, blocks, files, reactions, and metadata—complete inputs and response contracts live in [docs/API.md](docs/API.md).
 
 Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-negotiated over stdio, stateless per request over HTTP (no `Mcp-Session-Id`; `GET`/`DELETE` answer 405). The claim is a test, not a sentence: [`test/mcp-era.test.js`](test/mcp-era.test.js) drives the real SDK client at both eras against the real entry points.
 
 <p align="center">
 </p>
 
-**Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 13 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 20. Filtering changes what is advertised, not what is callable.
+**Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 15 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 22. Filtering changes what is advertised, not what is callable.
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,474 tokens or 37 percent, read 13 tools at about 2,359 or 59 percent, all 20 tools at about 4,008 or 100 percent">
+<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,547 tokens or 33 percent, read 15 tools at about 2,945 or 63 percent, all 22 tools at about 4,656 or 100 percent">
 
 <details>
 <summary><strong>The full tool inventory</strong></summary>
 <br>
 
-### 13 read-only operations
+### 15 read-only operations
 
 | Tool | Purpose |
 |---|---|
@@ -176,6 +232,9 @@ Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-n
 | `slack_list_users` | Page through large workspace directories |
 | `slack_users_search` | Search users by name, display name, or email |
 | `slack_conversations_unreads` | Prioritize conversations with unread messages |
+| `slack_session_report` | Counts of what this process read, sent and held; reads nothing from Slack |
+| `slack_get_file` | Read a file by ID or link: text as text, images as images, a canvas redirected, other binaries as metadata and permalink |
+| `slack_get_canvas` | Read a canvas by ID or link as Markdown, text or HTML, with its images listed and optionally embedded |
 
 ### Act in the workspace — 4 write-path tools
 
@@ -290,9 +349,20 @@ The four write-path tools are withheld from `tools/list` *and* refused at dispat
 </details>
 
 <details>
+<summary><strong>A write allowlist, for an agent that should post in one place</strong></summary>
+
+```bash
+SLACK_MCP_WRITE_CHANNELS=C0123ABCD,D0456EFGH npx -y @jtalk22/slack-mcp
+```
+
+The four write-path tools act only on the conversations and user IDs listed. A call aimed anywhere else is refused before any request reaches Slack, and `slack_session_report` counts it. Reading is unaffected. An entry that is not a Slack ID refuses every write and names the entry, so a typo cannot widen the list. `--doctor --security` shows the list this shell would run with.
+
+</details>
+
+<details>
 <summary><strong>The receipt</strong></summary>
 
-`slack_session_report` returns what this process actually did: messages read, how many were outside-authored and by which origin, writes attempted, writes held. Counts only — no message text, no channel name, no user id. A label is a claim about one message; this is the claim about the session, and it is how you check afterwards whether outside text reached the model and whether anything tried to send on the back of it.
+`slack_session_report` returns what this process actually did: messages read (a file or canvas read counts as one), how many were outside-authored and by which origin, writes attempted, writes held, writes refused by the allowlist. Counts only — no message text, no channel name, no user id. A label is a claim about one message; this is the claim about the session, and it is how you check afterwards whether outside text reached the model and whether anything tried to send on the back of it.
 
 </details>
 
@@ -339,7 +409,7 @@ Slack session credentials rotate. The server handles that with:
 
 ### 3. Reads
 
-Read DMs and channels, search the workspace, export complete histories with threads, inspect unread state, and resolve users. Opt into blocks, attachments, files, reactions, metadata, and bot/app markers when text alone is not the real message.
+Read DMs and channels, search the workspace, export complete histories with threads, inspect unread state, and resolve users. Opt into blocks, attachments, files, reactions, metadata, and bot/app markers when text alone is not the real message. Open a file or a canvas by ID or link with `slack_get_file` and `slack_get_canvas`. Text is capped at 200,000 characters and a cut says so; at most ten images of 5 MB each are embedded; a PDF or office file returns its metadata and permalink only. Credentials are sent to Slack hosts only, redirects included. The author of a file or canvas is labelled like the author of a message, and a canvas, which others can edit, is trusted only when it is confirmed not shared with another workspace.
 
 ### 4. Writes
 
@@ -359,12 +429,12 @@ The server checks these in order and uses the first it finds.
 
 | | Source | Where it comes from |
 |---|---|---|
-| 1 | `SLACK_TOKEN` + `SLACK_COOKIE` | your client's environment configuration |
+| 1 | `SLACK_TOKEN` + `SLACK_COOKIE`; or an app token (`xoxp-`) in `SLACK_TOKEN` or `SLACK_MCP_XOXP_TOKEN` on its own | your client's environment configuration |
 | 2 | Token file | written by `--setup`, `chmod 600` |
 | 3 | macOS Keychain | written by `--setup` |
 | 4 | Chrome extraction | macOS only, run on demand |
 
-Session credentials expire, and how long they last varies: one written on 2026-07-04 still worked on 2026-10-07. `slack_token_status` shows the age of yours. When Slack rejects it (`invalid_auth`, `not_authed`, `token_expired`, `token_revoked`, `account_inactive` or HTTP 401), run `npx -y @jtalk22/slack-mcp --setup`. On macOS, `slack_refresh_tokens` or `--refresh-tokens` refreshes without leaving your client, and the optional LaunchAgent in [docs/SETUP.md](docs/SETUP.md) keeps an idle install working.
+An app token (`xoxp-`) is a credential on its own and never takes a cookie. It does not expire, so none of the refresh steps in this section apply to it; see [Two ways to connect](#two-ways-to-connect). Session credentials expire, and how long they last varies: one written on 2026-07-04 still worked on 2026-10-07. `slack_token_status` shows the age of yours. When Slack rejects it (`invalid_auth`, `not_authed`, `token_expired`, `token_revoked`, `account_inactive` or HTTP 401), run `npx -y @jtalk22/slack-mcp --setup`. On macOS, `slack_refresh_tokens` or `--refresh-tokens` refreshes without leaving your client, and the optional LaunchAgent in [docs/SETUP.md](docs/SETUP.md) keeps an idle install working.
 
 <details>
 <summary><strong>Enterprise Grid, extraction, and caching</strong></summary>
@@ -426,13 +496,13 @@ The package runs on your machine, talks only to Slack, and is free under the MIT
 
 The package works without the hosted tier.
 
-[Hosted pricing →](https://mcp.revasserlabs.com/pricing)
+[Hosted pricing →](https://mcp.revasserlabs.com/pricing?utm_source=readme&utm_medium=github)
 
 ---
 
 ## Documentation
 
-[Setup](docs/SETUP.md) · [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Deployment modes](docs/DEPLOYMENT-MODES.md) · [Recipes](docs/USE_CASE_RECIPES.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Roadmap](docs/ROADMAP.md)
+[Setup](docs/SETUP.md) · [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Deployment modes](docs/DEPLOYMENT-MODES.md) · [Recipes](docs/USE_CASE_RECIPES.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Migrating](docs/MIGRATING.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Contributing
 

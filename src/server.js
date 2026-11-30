@@ -44,6 +44,12 @@ async function main() {
     console.error("Use npx -y @jtalk22/slack-mcp --setup to configure credentials");
   } else {
     console.error(`Credentials loaded from: ${credentials.source}`);
+    if (credentials.kind === "app") {
+      // Said at startup so a person reading the client's log knows which path
+      // this is. checkTokenHealth below and the timer after it do nothing for
+      // an app token: it does not expire, and Chrome is never consulted.
+      console.error("Credential: your own Slack app (a user token that does not expire)");
+    }
 
     // Check token health on startup
     const health = await checkTokenHealth({ error: () => {} });
