@@ -40,9 +40,11 @@ npx -y @jtalk22/slack-mcp --setup app --write   # also the four write tools
 
 The command prints one link that opens Slack's "create an app" page with the app already described, then these clicks:
 
-1. Open the link, pick your workspace, click **Next**, then **Create**.
-2. Click **Install to Workspace**, then **Allow**.
-3. Open **OAuth & Permissions** and copy the **User OAuth Token**. It starts with `xoxp-`.
+1. Open the link, pick your workspace, click **Next**, then **Create and Install**.
+2. Slack opens a window that asks for permission. Click **Allow**.
+3. Click **Go to App Settings**, open **OAuth & Permissions** and copy the **User OAuth Token** (Slack's newer screens call it the Workspace token). It starts with `xoxp-`.
+
+If Slack shows **Create** in place of **Create and Install**, click it, then **Install to Workspace**, then **Allow**.
 
 If the link does not fill in the form, it also prints the same app as a manifest to paste under **Create New App**, then **From a manifest**.
 

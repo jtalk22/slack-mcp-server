@@ -136,7 +136,7 @@ test("authTest reports Slack's error, a network failure, and no scope header, ea
 test("the steps carry the link, the clicks, the fallback manifest and the admin-approval caveat", () => {
   const text = appSetupLines({ write: false }).join("\n");
   assert.ok(text.includes(appCreateUrl({ write: false })), "the one link");
-  for (const click of ["Create", "Install to Workspace", "Allow", "OAuth & Permissions", "User OAuth Token", "xoxp-"]) {
+  for (const click of ["Create and Install", "Allow", "Go to App Settings", "OAuth & Permissions", "User OAuth Token", "Workspace token", "Install to Workspace", "xoxp-"]) {
     assert.ok(text.includes(click), `names "${click}"`);
   }
   assert.ok(text.includes('"token_rotation_enabled": false'), "the manifest is printed for the case where the link does not fill the form");

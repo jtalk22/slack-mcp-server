@@ -119,7 +119,7 @@ npx -y @jtalk22/slack-mcp --setup app            # a read-only app
 npx -y @jtalk22/slack-mcp --setup app --write    # adds the scopes the four write tools need
 ```
 
-`--setup app` prints one link that creates the app with its scopes filled in, then the clicks (Create, Install to Workspace, Allow, copy the User OAuth Token). It reads the token without showing it, checks it with Slack, prints which scopes it was granted and which tools lack one, and stores it where `--setup` stores a session. To keep it out of storage, set `SLACK_MCP_XOXP_TOKEN` (or `SLACK_TOKEN` on its own) to the token in your client's environment. A bot token (`xoxb-`) is not supported.
+`--setup app` prints one link that creates the app with its scopes filled in, then the clicks (Create and Install, Allow, copy the User OAuth Token). It reads the token without showing it, checks it with Slack, prints which scopes it was granted and which tools lack one, and stores it where `--setup` stores a session. To keep it out of storage, set `SLACK_MCP_XOXP_TOKEN` (or `SLACK_TOKEN` on its own) to the token in your client's environment. A bot token (`xoxb-`) is not supported.
 
 What an app token does differently, and cannot do:
 
