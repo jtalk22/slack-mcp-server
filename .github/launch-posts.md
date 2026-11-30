@@ -28,7 +28,7 @@ I built this because Slack's AI search, daily recaps and Slackbot start on Busin
 
 Limits, stated plainly: this is session-cookie automation, and the credential is your Chrome session, decrypted on your Mac with Chrome's Safe Storage key from your Keychain — the same read infostealers do, except you run it and nothing leaves the host. An author label is advice to the model; the guarantees that do not depend on the model are `--read-only` and the write allowlist. The canvas reader has met test fixtures and not yet a live canvas. The source is plain JavaScript; audit it before handing it a session.
 
-It is one person's project: 51 releases in 47 weeks, 33,950 downloads, 576 tests. Two projects vendored the whole codebase and a third republished it on npm, which is what the MIT licence is for.
+The numbers, since people ask: 51 releases in 47 weeks, 33,950 downloads, 576 tests. Two projects vendored the whole codebase and a third republished it on npm, which is what the MIT licence is for.
 
     npx -y @jtalk22/slack-mcp --setup
 
@@ -48,7 +48,7 @@ It is one person's project: 51 releases in 47 weeks, 33,950 downloads, 576 tests
 
 6. Already running a Slack MCP server? Your `SLACK_MCP_XOXC_TOKEN`, `SLACK_MCP_XOXD_TOKEN` and `SLACK_MCP_XOXP_TOKEN` work here as they are. Change one line.
 
-7. 51 releases in 47 weeks. 33,950 downloads. 576 tests. One maintainer. Two projects copied it whole and a third republished it on npm. That's what MIT is for.
+7. 51 releases in 47 weeks. 33,950 downloads. 576 tests. Two projects copied it whole and a third republished it on npm. That's what MIT is for.
 
 npx -y @jtalk22/slack-mcp --setup · MIT · signed releases · github.com/jtalk22/slack-mcp-server
 
@@ -60,7 +60,7 @@ It exists because Slack's AI search, recaps and Slackbot start on Business+, and
 
 What 5.3 adds: you can name a channel the way people do, `#incidents`, or paste a message link. It reads files and canvases, and sends your credentials only to Slack. You can list the only channels the agent may write to. If you would rather Slack held the line, one link now makes a private, read-only Slack app of your own: it has no write scope, so Slack refuses a post whatever a model asks for. And if you already run a Slack MCP server, your existing token names work unchanged.
 
-It is MIT, the releases are signed, and the limits are written down in SECURITY.md. One maintainer, 51 releases and more than 30,000 downloads since January, and I ran the new connection against my own workspace before it shipped.
+It is MIT, the releases are signed, and the limits are written down in SECURITY.md. 51 releases and more than 30,000 downloads since January, and I ran the new connection against my own workspace before it shipped.
 
 npx -y @jtalk22/slack-mcp --setup
 github.com/jtalk22/slack-mcp-server
