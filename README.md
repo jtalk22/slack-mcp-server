@@ -56,7 +56,7 @@ A free workspace keeps 90 days of message history and 10 app integrations. In th
 
 This package gives that workspace an agent over the same Slack for nothing, running on the AI subscription its people already pay for. Three things follow from how it works:
 
-- **It installs no Slack app, so it uses none of your 10 app slots.** If your workspace is already at the cap, this is the only way left to add an integration at all.
+- **It installs no Slack app, so it uses none of your 10 app slots.** If your workspace is already at the cap, this is the only way left to add an integration at all. (That is the browser-session path. [Your own Slack app](#two-ways-to-connect) takes one slot.)
 - **It needs no admin approval**, because it is not an app anyone has to approve. It reads Slack through your own browser session, with exactly the access you already have and nothing more.
 - **It can export what you can still see.** On a free plan, history older than 90 days stops being reachable — Slack's own free export covers public channels only and is admin-only, so DMs and private channels are not in it. `slack_get_full_conversation` writes them out with their threads while they are still inside the window. It cannot retrieve anything already past the line; nothing can.
 
@@ -96,6 +96,39 @@ Treat browser-session automation as an acceptable-use decision for you and your 
 
 "No admin request" means there is no Slack app installation to approve. It does not mean workspace activity disappears from Slack's systems. If your policy requires a sanctioned integration, use Slack's official MCP server.
 </details>
+
+---
+
+## Two ways to connect
+
+The server reads Slack as you. It gets your credential from one of two places, and the browser session is the default.
+
+| | Browser session (default) | Your own Slack app |
+|---|---|---|
+| What it is | The Slack session already in Chrome | A user token (`xoxp-`) from a private app you create in your own workspace |
+| Setup | `--setup`, or nothing at all on macOS | `--setup app`: about two minutes of clicks in Slack |
+| Admin approval | None | Some workspaces need an admin to approve a new app |
+| Lifetime | Slack rotates it; the server refreshes it on macOS | Does not expire |
+| What limits it | Your own access | Your own access and the scopes you gave the app; Slack enforces them |
+| Operating systems | Automatic on macOS; elsewhere you paste a token and a cookie | Any |
+
+Start with the session if you want no setup. Choose your own app when the session keeps dying, when you are on Windows or Linux, or when you want Slack itself to hold the line on what an agent may do: the read-only app has no write scope, so a send fails at Slack whatever a model asks for.
+
+```sh
+npx -y @jtalk22/slack-mcp --setup app            # a read-only app
+npx -y @jtalk22/slack-mcp --setup app --write    # adds the scopes the four write tools need
+```
+
+`--setup app` prints one link that creates the app with its scopes filled in, then the clicks (Create and Install, Allow, copy the User OAuth Token). It reads the token without showing it, checks it with Slack, prints which scopes it was granted and which tools lack one, and stores it where `--setup` stores a session. To keep it out of storage, set `SLACK_MCP_XOXP_TOKEN` (or `SLACK_TOKEN` on its own) to the token in your client's environment. A bot token (`xoxb-`) is not supported.
+
+What an app token does differently, and cannot do:
+
+- **Unread counts are rebuilt, and capped.** Slack gives an app token no unread numbers, so `slack_conversations_unreads` counts them from `conversations.info` and `conversations.history`: one call for a DM, two for a channel, for at most 40 conversations by default (`max_conversations`, up to 100). The answer says how many it checked and how many it did not, and never calls an inbox empty while conversations are unchecked.
+- **Unread thread replies and the mention badges in Slack's sidebar are not available.** Mentions are counted from message text instead.
+- **A scope the app lacks is named.** Slack answers `missing_scope` and this server returns the scope to add and reminds you to reinstall the app. `slack_health_check` lists the tools your token's scopes leave out.
+- **Nothing is refreshed from Chrome.** `slack_refresh_tokens` answers "not applicable", and a browser session never replaces a stored app token unless you choose that in `--setup`.
+- **One app slot is used.** On a free workspace that is one of the 10.
+- **You can end access at once** by removing the app in Slack.
 
 ---
 
@@ -173,7 +206,7 @@ Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-n
 
 **Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 15 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 22. Filtering changes what is advertised, not what is callable.
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,513 tokens or 33 percent, read 15 tools at about 2,911 or 63 percent, all 22 tools at about 4,622 or 100 percent">
+<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,547 tokens or 33 percent, read 15 tools at about 2,945 or 63 percent, all 22 tools at about 4,656 or 100 percent">
 
 <details>
 <summary><strong>The full tool inventory</strong></summary>
@@ -392,12 +425,12 @@ The server checks these in order and uses the first it finds.
 
 | | Source | Where it comes from |
 |---|---|---|
-| 1 | `SLACK_TOKEN` + `SLACK_COOKIE` | your client's environment configuration |
+| 1 | `SLACK_TOKEN` + `SLACK_COOKIE`; or an app token (`xoxp-`) in `SLACK_TOKEN` or `SLACK_MCP_XOXP_TOKEN` on its own | your client's environment configuration |
 | 2 | Token file | written by `--setup`, `chmod 600` |
 | 3 | macOS Keychain | written by `--setup` |
 | 4 | Chrome extraction | macOS only, run on demand |
 
-Session credentials expire, and how long they last varies: one written on 2026-07-04 still worked on 2026-10-07. `slack_token_status` shows the age of yours. When Slack rejects it (`invalid_auth`, `not_authed`, `token_expired`, `token_revoked`, `account_inactive` or HTTP 401), run `npx -y @jtalk22/slack-mcp --setup`. On macOS, `slack_refresh_tokens` or `--refresh-tokens` refreshes without leaving your client, and the optional LaunchAgent in [docs/SETUP.md](docs/SETUP.md) keeps an idle install working.
+An app token (`xoxp-`) is a credential on its own and never takes a cookie. It does not expire, so none of the refresh steps in this section apply to it; see [Two ways to connect](#two-ways-to-connect). Session credentials expire, and how long they last varies: one written on 2026-07-04 still worked on 2026-10-07. `slack_token_status` shows the age of yours. When Slack rejects it (`invalid_auth`, `not_authed`, `token_expired`, `token_revoked`, `account_inactive` or HTTP 401), run `npx -y @jtalk22/slack-mcp --setup`. On macOS, `slack_refresh_tokens` or `--refresh-tokens` refreshes without leaving your client, and the optional LaunchAgent in [docs/SETUP.md](docs/SETUP.md) keeps an idle install working.
 
 <details>
 <summary><strong>Enterprise Grid, extraction, and caching</strong></summary>

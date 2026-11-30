@@ -2,7 +2,7 @@
 
 ## Important Security Notes
 
-This project uses Slack browser session tokens (`xoxc-` and `xoxd-`) which provide full access to your Slack workspace. Please understand the security implications:
+This project uses either Slack browser session tokens (`xoxc-` and `xoxd-`) or a user token (`xoxp-`) from a Slack app you create in your own workspace. A session token provides the access you have when signed in; an app token provides what its scopes allow. Please understand the security implications:
 
 ### Token Security
 
@@ -11,6 +11,14 @@ This project uses Slack browser session tokens (`xoxc-` and `xoxd-`) which provi
 - **macOS Keychain** provides encrypted storage when available
 - **Keychain-only mode** (`SLACK_MCP_TOKEN_STORAGE=keychain-only`, macOS) stores credentials exclusively in the Keychain: no plaintext token file is written, an existing one is migrated in and removed only after both entries verify, and Keychain writes fail loudly rather than falling back to plaintext. Every failure in this mode is loud by design — an unremovable plaintext file reports `plaintext_removal_failed` with the manual cleanup command, and `slack_token_status` flags the file as `plaintext_file_present` until it is actually gone
 - **Token lifetime is worth measuring, not assuming.** This project used to state 1-2 weeks. The two halves differ — the `d` cookie is long-lived, the `xoxc` token is the volatile one — and on one real workspace a credential written on 2026-07-04 still authenticated 94 days later. Treat that as an existence proof, not a guarantee: yours may rotate sooner. `slack_token_status` reports the age of what you actually hold. A credential that lasts months is a longer exposure window, not a shorter one, which is the argument for keychain-only storage and for `--read-only` where writes are not needed
+
+### Your own Slack app (`xoxp-`)
+
+- **The token is long-lived.** It does not expire (token rotation is off in the app this server asks you to create), so a copy that leaks stays useful until you end it. Treat it like a password.
+- **It is stored where a session is stored:** the owner-only token file, the macOS Keychain, or only the Keychain in `keychain-only` mode, or in your MCP client's environment configuration if you set `SLACK_MCP_XOXP_TOKEN` yourself. No cookie is stored with it, and none is ever sent with it.
+- **Slack enforces its scopes.** The read-only app has no write scope, so Slack refuses every send, reaction and mark-as-read whatever a model asks for. `--doctor --security` reports whether the token you hold can write. `--read-only` remains the guarantee that does not depend on Slack's answer.
+- **Revoking the app ends access.** Remove or uninstall the app in Slack, or delete it at <https://api.slack.com/apps>, and the token stops working at once. This server never refreshes it from Chrome and never replaces it with a browser session unless you choose that in `--setup`.
+- **The workspace can see the app.** It appears in the workspace's list of installed apps, where an owner or admin can review and remove it.
 
 ### Local Security
 
@@ -83,7 +91,7 @@ The limits, stated because a control that oversells itself is worse than none:
 
 ## Known Limitations
 
-- This project accesses Slack's Web API using browser session credentials
+- This project accesses Slack's Web API using browser session credentials, or a user token from an app you create
 - Tokens may be invalidated by Slack at any time
 - Token access scope matches the user's existing Slack access
 - Not affiliated with or endorsed by Slack Technologies

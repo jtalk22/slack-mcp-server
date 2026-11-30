@@ -465,7 +465,7 @@ async function main() {
     console.error("WARNING: No Slack credentials found");
     console.error("Run: npx -y @jtalk22/slack-mcp --setup");
   } else {
-    console.log(`Credentials loaded from: ${credentials.source}`);
+    console.log(`Credentials loaded from: ${credentials.source}${credentials.kind === "app" ? " (your own Slack app)" : ""}`);
   }
 
   // Bind to localhost only - prevents access from other devices on the network

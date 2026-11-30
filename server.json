@@ -34,14 +34,14 @@
       },
       "environmentVariables": [
         {
-          "description": "Slack xoxc- token from browser session",
+          "description": "Slack xoxc- token from a browser session, or an xoxp- token from your own Slack app (which needs no cookie)",
           "isRequired": false,
           "format": "string",
           "isSecret": true,
           "name": "SLACK_TOKEN"
         },
         {
-          "description": "Slack xoxd- cookie from browser session",
+          "description": "Slack xoxd- cookie from a browser session; leave unset with an xoxp- token",
           "isRequired": false,
           "format": "string",
           "isSecret": true,

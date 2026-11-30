@@ -27,12 +27,18 @@ The local package is a stdio MCP server. Client support is classified by the evi
 
 ## Credential support
 
-| Platform | Automatic local extraction | Storage |
-|---|---|---|
-| macOS + Chrome | Yes | `auto`, `keychain-only`, or `file` |
-| Windows | No | environment or file |
-| Linux | No | environment or file |
-| Docker/CI | No | mounted file or environment |
+Two kinds of credential work on every platform below: a browser session (`xoxc-` token with its `xoxd-` cookie) and a user token (`xoxp-`) from [your own Slack app](SETUP.md#your-own-slack-app), which needs no cookie.
+
+| Platform | Browser session, automatic extraction | Your own Slack app | Storage |
+|---|---|---|---|
+| macOS + Chrome | Yes | Yes | `auto`, `keychain-only`, or `file` |
+| Windows | No | Yes | environment or file |
+| Linux | No | Yes | environment or file |
+| Docker/CI | No | Yes | mounted file or environment |
+
+The credential sits below the MCP layer, so every client in the table above behaves the same with either. A bot token (`xoxb-`) is not supported.
+
+With an app token, unread counts are counted from message history and capped, and unread thread replies and the mention badges in Slack's sidebar are not available. The answer says what it did not check. `--setup app` is the same on every platform; `slack_refresh_tokens` answers "not applicable" because an app token does not rotate.
 
 ## Playbooks
 

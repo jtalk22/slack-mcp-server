@@ -247,6 +247,7 @@ Get channels and DMs with unread messages, sorted by unread count (highest first
 |---|---|---|---|
 | `types` | string | no | Comma-separated types: im, mpim, public_channel, private_channel (default all) |
 | `limit` | number | no | Maximum conversations to return (default 50) |
+| `max_conversations` | number | no | Your own Slack app only: how many conversations to check, 1 to 100 (default 40) |
 
 ---
 
