@@ -120,6 +120,26 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-11-30
+
+### Bring the tokens you have, name a channel, read a file, keep the pen
+
+Three things a person arriving from another Slack MCP server reached for
+first, and did not find, are here. Their token names are read as they are. A
+channel can be named the way people name it, `#incidents`, or pointed at with
+a pasted message link. And a file or a canvas can be read, which was the
+most-asked-for read this server lacked. The surface goes from 20 tools to 22.
+
+A fourth is for anyone whose browser session keeps dying, or who wants Slack
+itself to hold the line on what an agent may do: a private Slack app of your
+own, created from one link and read-only unless you ask for more. It was run
+against a live workspace on 2026-11-30 before this release, and that run found
+and fixed a fault no fixture could show.
+
+Around those: one click installs it in Cursor or VS Code, an operator can list
+the only conversations the write tools may touch, and a contributor's commits
+now stay theirs.
+
 ### Security
 
 - **`SLACK_MCP_WRITE_CHANNELS`**, an allowlist for the four write-path tools
@@ -130,7 +150,12 @@ credentials carry the same effective access as the signed-in browser user.
   confirmed through. A send to a person is refused before a DM is opened
   unless that person is listed. An entry that is not a Slack ID refuses every
   write and names the entry. Unset, nothing changes. `--doctor --security`
-  reports the list.
+  reports the list. An allowlist for writes first appeared in
+  @hxrikp1729's fork in April 2026; this one was written without having read
+  it, and theirs came first.
+- The browser Worker kept in this repository (`workers/browser-ops/`, not part
+  of the npm package) refuses every request when its key is unset. Before, a
+  deploy without the key would have answered anyone.
 
 ### Added
 
@@ -204,8 +229,15 @@ credentials carry the same effective access as the signed-in browser user.
   100). The answer says how many it checked and how many it did not, and does
   not call an inbox empty while conversations are unchecked. Unread thread
   replies and the mention badges in Slack's sidebar are not available to an
-  app token. The schema costs about 34 more estimated tokens per turn on the
-  full profile.
+  app token. Every request made with an app token is form-encoded
+  (`lib/slack-client.js`): Slack drops the arguments of a JSON body on
+  `users.conversations` and `conversations.list` and returns no error, which
+  the live run caught when 14 conversations came back where 44 were asked
+  for. Seen on that workspace after the fix: 44 conversations listed and 39
+  checked at the default cap in about 25 seconds; a reaction attempted with
+  the read-only app refused as `missing_scope`, naming `reactions:write`; all
+  22 tools ready with the app made by `--write`. The schema costs about 34
+  more estimated tokens per turn on the full profile.
 
 ### Fixed
 
@@ -235,6 +267,10 @@ credentials carry the same effective access as the signed-in browser user.
   `conversations.replies` request a minute and 15 messages a request, so a
   configured endpoint alone does not mean a customer can read at working
   speed.
+- `slack_get_full_conversation` says when an export is incomplete. A thread
+  whose replies could not be fetched was skipped and the export was returned
+  as if whole. The result now carries `incomplete: true` and `skipped_threads`
+  with the count.
 - A saved profile that names a channel as `#incidents` now reads it. Every
   tool takes `#channel` since the addressing change, so a person writes a
   profile the same way, and `slack_workflow_save` stores it as written. The
@@ -1583,7 +1619,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.1...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.3.0...HEAD
+[5.3.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.1...v5.3.0
 [5.2.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.0...v5.2.1
 [5.2.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.1.0...v5.2.0
 [5.1.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.0.1...v5.1.0

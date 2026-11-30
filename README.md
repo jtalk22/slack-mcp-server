@@ -12,6 +12,8 @@
 
 <p>Unreads, threads, and search — in your agent’s context, from the session you already have.<br>No Slack app. No admin queue. No Business+ invoice.</p>
 
+<p><sub>Built and maintained by one person. More than 50 releases and 30,000 downloads since January 2026, over 570 tests on every change,<br>and a build that fails if this page miscounts its own tools. More than 50 public repositories reference it. Two copied the whole thing,<br>which I am choosing to read as a review.</sub></p>
+
 <p><a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html"><img src="docs/images/hero-v2.gif" width="720" alt="On purple: It’s Tuesday, 9:07 AM. A jammed printer, nobody knows the PIN, and the guy who did left five months ago. The workspace slides in beside it: two people asked the same question and got zero replies. You type: after the weekend I had, and now the bloody printer is acting up, find the admin PIN. One search, slack_search_messages, scrolls five months back and lights up Dave’s post in #facilities from 12 October, zero reactions. The agent answers: found it, 4729. Five months, three people, one printer. Tape it to the printer."></a></p>
 
 </div>
@@ -44,7 +46,7 @@ On **Enterprise Grid**, Slack can end a session it sees being automated. Use [Sl
 
 <p align="center"><kbd>Claude Code</kbd> <kbd>Claude Desktop</kbd> <kbd>Cursor</kbd> <kbd>Copilot</kbd> <kbd>Windsurf</kbd> <kbd>Gemini CLI</kbd> <kbd>Codex CLI</kbd> <kbd>any stdio MCP client</kbd></p>
 
-<p align="center"><a href="CHANGELOG.md#510---2026-10-07"><strong>What’s new in 5.1</strong></a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html">▶ the whole morning in three minutes</a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-slack-mcp.html">interactive walkthrough</a> · <a href="docs/SETUP.md">setup guide</a></p>
+<p align="center"><a href="CHANGELOG.md#530---2026-11-30"><strong>What’s new in 5.3</strong></a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html">▶ the whole morning in three minutes</a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-slack-mcp.html">interactive walkthrough</a> · <a href="docs/SETUP.md">setup guide</a></p>
 
 ---
 
@@ -101,7 +103,7 @@ Treat browser-session automation as an acceptable-use decision for you and your 
 
 ## Two ways to connect
 
-The server reads Slack as you. It gets your credential from one of two places, and the browser session is the default.
+**Hand an agent your Slack and keep the pen.** The server reads Slack as you. It gets your credential from one of two places, and the browser session is the default.
 
 | | Browser session (default) | Your own Slack app |
 |---|---|---|
@@ -112,7 +114,7 @@ The server reads Slack as you. It gets your credential from one of two places, a
 | What limits it | Your own access | Your own access and the scopes you gave the app; Slack enforces them |
 | Operating systems | Automatic on macOS; elsewhere you paste a token and a cookie | Any |
 
-Start with the session if you want no setup. Choose your own app when the session keeps dying, when you are on Windows or Linux, or when you want Slack itself to hold the line on what an agent may do: the read-only app has no write scope, so a send fails at Slack whatever a model asks for.
+Start with the session if you want no setup. Choose your own app when the session keeps dying, when you are on Windows or Linux, or when you want Slack itself to hold the line on what an agent may do: the read-only app has no write scope, so a send fails at Slack whatever a model asks for. This was run against a live workspace before 5.3.0 shipped: a reaction attempted with the read-only app came back `missing_scope`, naming `reactions:write`, and 44 conversations were read and counted in about 25 seconds.
 
 ```sh
 npx -y @jtalk22/slack-mcp --setup app            # a read-only app

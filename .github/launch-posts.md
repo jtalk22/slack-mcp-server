@@ -1,5 +1,89 @@
 # Slack MCP — launch and distribution kit
 
+## 5.3.0 — the launch, in posting order
+
+Tuesday 1 December 2026, 9–10 AM US Eastern. The release went out on Monday 30 November, so the package has a day of real installs behind it. The day is yours to move; the copy does not name it.
+
+Recheck before posting: `npm view @jtalk22/slack-mcp version` must say 5.3.0, and every number below was read on 29 November 2026 and should be read again. Post in this order on the same morning: the GitHub release (already out), then Hacker News, then X with the hero GIF, then LinkedIn. Reddit the next morning.
+
+### Hacker News (Show HN)
+
+**Title (78 characters):** Show HN: Slack MCP – an agent reads your Slack via your browser session, no app
+
+**Link:** https://github.com/jtalk22/slack-mcp-server (the repository, never a release tag)
+
+**Body:**
+
+I built this because Slack's AI search, daily recaps and Slackbot start on Business+, and its own pricing page offers a free or Pro workspace "a limited trial experience". It is an MCP server that gives Claude Code, Cursor or any stdio client your Slack (unreads, threads, search, files, catch-up) through the session you already have in Chrome, with no Slack app and no admin approval. It runs locally and talks to Slack and nowhere else.
+
+5.3.0 is out. What changed:
+
+- You can say `#incidents`, `@maria`, or paste a message link, anywhere a channel ID used to be required. A link carries its timestamp, so "reply to this" needs nothing else. On my workspace a channel name resolved in 307 ms, and from a cache after that.
+- It reads files and canvases: text as text, an image as an image, a PDF as its metadata. Your credentials are sent to Slack's file hosts only, checked on the parsed URL at every redirect.
+- `SLACK_MCP_WRITE_CHANNELS` lists the only conversations the agent may write to. Anything else is refused before a request leaves, and the session report counts it.
+- If you already run a Slack MCP server on browser tokens, your `SLACK_MCP_XOXC_TOKEN` and `SLACK_MCP_XOXD_TOKEN` work as they are. There is a migration page with a tool-by-tool table, including what this server does not do.
+- If you would rather not hand over a browser session at all, `--setup app` makes a private Slack app from one link. The read-only one has no write scope, so Slack refuses a post, not my code. I ran it against my own workspace before shipping, which is how I learned that Slack silently ignores JSON arguments on two of its list methods.
+- One click installs it in Cursor or VS Code. The first health check then tells you where your credentials were stored, because a one-click install never asked.
+- A pull request from a fork is now merged with its author's name on it. The file and canvas reads started in someone else's fork.
+
+Limits, stated plainly: this is session-cookie automation, and the credential is your Chrome session, decrypted on your Mac with Chrome's Safe Storage key from your Keychain — the same read infostealers do, except you run it and nothing leaves the host. An author label is advice to the model; the guarantees that do not depend on the model are `--read-only` and the write allowlist. The canvas reader has met test fixtures and not yet a live canvas. The source is plain JavaScript; audit it before handing it a session.
+
+It is one person's project: 51 releases since January, a little over 30,000 downloads, 576 tests. Two repositories have vendored the whole thing, which I am choosing to read as a review.
+
+    npx -y @jtalk22/slack-mcp --setup
+
+**First comment, posted right after:** The thing I expect to be asked about: yes, this is session-cookie automation, and Enterprise Grid's anomaly detection can flag it. Requests are paced to stay under burst thresholds, and on Grid I say use the official Slack MCP instead. The README says so in the same words.
+
+### X — a thread of seven, the hero GIF on the first
+
+1. It's Tuesday, 9:07 AM. A jammed printer. Nobody knows the PIN. The guy who did left five months ago. Your agent finds it in one Slack search — signed in as you, no Slack app, no admin queue. slack-mcp 5.3 is out. 🧵
+
+2. Say `#incidents`. Say `@maria`. Or paste the message link someone sent you. Every tool that wanted a channel ID takes all three now, and a link carries its own timestamp.
+
+3. It reads files and canvases. Text as text, images as images. Your Slack credentials go to Slack's file hosts and nowhere else — checked on the parsed URL, at every redirect.
+
+4. `SLACK_MCP_WRITE_CHANNELS=C0123,D0456`. The agent may write there and nowhere else. A refused write never leaves your machine, and the session report counts it.
+
+5. Want Slack itself to say no? `--setup app` makes a private, read-only Slack app from one link. No write scope. The agent can ask to post all day. Slack refuses, and names the scope it lacks.
+
+6. Already running a Slack MCP server? Your `SLACK_MCP_XOXC_TOKEN`, `SLACK_MCP_XOXD_TOKEN` and `SLACK_MCP_XOXP_TOKEN` work here as they are. Change one line.
+
+7. One maintainer, 51 releases since January, 30,000+ downloads and 576 tests. Two repos copied the whole thing, which I'm choosing to take as a review.
+
+npx -y @jtalk22/slack-mcp --setup · MIT · signed releases · github.com/jtalk22/slack-mcp-server
+
+### LinkedIn
+
+slack-mcp 5.3.0 is out. It gives an agent — Claude Code, Cursor, any MCP client — your Slack through the browser session you already have: unreads, threads, search, files, catch-up. No Slack app, no bot token, no admin approval.
+
+It exists because Slack's AI search, recaps and Slackbot start on Business+, and a free or Pro workspace is offered a limited trial. This runs locally, on the model subscription you already pay for.
+
+What 5.3 adds: you can name a channel the way people do, `#incidents`, or paste a message link. It reads files and canvases, and sends your credentials only to Slack. You can list the only channels the agent may write to. If you would rather Slack held the line, one link now makes a private, read-only Slack app of your own: it has no write scope, so Slack refuses a post whatever a model asks for. And if you already run a Slack MCP server, your existing token names work unchanged.
+
+It is MIT, the releases are signed, and the limits are written down in SECURITY.md. One maintainer, 51 releases and more than 30,000 downloads since January, and I ran the new connection against my own workspace before it shipped.
+
+npx -y @jtalk22/slack-mcp --setup
+github.com/jtalk22/slack-mcp-server
+
+### Reddit — r/ClaudeAI, then r/mcp, then r/selfhosted
+
+**Title:** Slack MCP server that needs no Slack app — 5.3 takes #channel names and message links, reads files and canvases, and can run on a read-only Slack app that cannot post
+
+**Body:** the Hacker News body, with the first line changed to "I built this because Slack's AI search needs a Business+ plan, and the Claude Code I already pay for can do the job."
+
+### Listings, the same week
+
+- **wong2/awesome-mcp-servers** lists one Slack server and not this one. The line for the pull request: `**[Slack (browser session)](https://github.com/jtalk22/slack-mcp-server)** - Slack through your own browser session: unreads, threads, search, files and catch-up, with no Slack app or admin approval. Author labels on every message, a read-only mode and a write allowlist.`
+- **punkpeye/awesome-mcp-servers** already lists this repository. No pull request needed; the description there can be refreshed with the line above.
+- **Docker MCP catalog** (`docker/mcp-registry`): its Slack entry is the archived reference server. Submit `ghcr.io/jtalk22/slack-mcp-server`.
+- **Plugin directories**: submit the `slack-mcp` plugin to Anthropic's directory and to Cursor's marketplace.
+
+### What to measure, against 29 November 2026
+
+33 stars · 24 forks · 33,950 npm downloads since 3 January · a median day of 84 downloads in November · 176 unique cloners in 14 days · 54 public repositories that reference it.
+
+---
+
 ## 5.1.0 — the splash, in posting order
 
 Recheck live numbers before posting: `npm view @jtalk22/slack-mcp version` must say 5.1.0, and the weekly download badge is the figure to quote. Post in this order on the same morning, Tuesday to Thursday, 9–10 AM US Eastern: the GitHub release, then Hacker News, then X with the hero GIF, then LinkedIn. Reddit the next morning. The awesome-list pull request any day.
