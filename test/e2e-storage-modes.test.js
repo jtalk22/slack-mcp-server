@@ -220,3 +220,19 @@ test("e2e: an invalid profile kills the server at startup with a clear error", a
   assert.equal(code, 1);
   assert.match(stderr, /Invalid SLACK_MCP_PROFILE/);
 });
+
+test("e2e: a workspace mismatch keeps MCP health and recovery tools available", async () => {
+  const home = sandboxHome();
+  const mock = join(home, "mock-auth.mjs");
+  writeFileSync(mock, `globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, team_id: "TOTHER" }) });`);
+  writeFileSync(join(home, ".slack-mcp-tokens.json"), JSON.stringify({
+    SLACK_TOKEN: "xoxc-synthetic-wrong-workspace",
+    SLACK_COOKIE: "xoxd-synthetic-cookie",
+  }));
+  const result = await callTool(home, {
+    SLACK_MCP_TEAM_ID: "TWORK",
+    SLACK_MCP_TOKEN_STORAGE: "file",
+    NODE_OPTIONS: `--import=${mock}`,
+  }, "slack_health_check");
+  assert.equal(result.code, "workspace_mismatch");
+});

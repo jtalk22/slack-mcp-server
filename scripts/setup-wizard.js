@@ -32,6 +32,7 @@ import {
   credentialFrom,
   hasUsableCredential,
   ACTIVE_PROFILE,
+  EXPECTED_TEAM_ID,
 } from "../lib/token-store.js";
 import { PUBLIC_METADATA, RELEASE_VERSION } from "../lib/public-metadata.js";
 import { isReadOnlyRun, WRITE_PATH_TOOLS, getActiveToolProfile } from "../lib/tools.js";
@@ -87,11 +88,11 @@ function savedMessage() {
  * into the action that fixes it. The success message only prints after the
  * save (including plaintext removal) fully succeeded.
  */
-function persistTokens(token, cookie) {
+async function persistTokens(token, cookie) {
   print();
   print(`Writing to ${storageDestination()}...`);
   try {
-    saveTokens(token, cookie);
+    await saveTokens(token, cookie);
   } catch (e) {
     error(`Could not save tokens: ${e.message}`);
     if (e.code === 'keychain_write_failed' || e.code === 'keychain_unavailable') {
@@ -172,7 +173,11 @@ async function pressEnterToContinue(rl) {
 // auth.test for either kind of credential: a cookie goes along only when there
 // is one, and an app token's granted scopes come back with the answer.
 async function validateTokens(token, cookie) {
-  return authTest({ token, cookie, url: AUTH_TEST_URL });
+  const result = await authTest({ token, cookie, url: AUTH_TEST_URL });
+  if (result.valid && EXPECTED_TEAM_ID && result.teamId !== EXPECTED_TEAM_ID) {
+    return { valid: false, error: "workspace_mismatch" };
+  }
+  return result;
 }
 
 /**
@@ -278,7 +283,7 @@ async function runMacOSSetup(rl) {
   print("Checking for Chrome...");
 
   // Check if Chrome is running with a Slack tab
-  const tokens = extractFromChrome();
+  const tokens = await extractFromChrome();
 
   if (!tokens) {
     const extractionError = getLastExtractionError();
@@ -431,7 +436,7 @@ async function runManualSetup(rl) {
   if (!cookie && IS_MACOS) {
     print();
     print("Extracting session cookie from Chrome...");
-    const chromeTokens = extractFromChrome();
+    const chromeTokens = await extractFromChrome();
     if (chromeTokens?.cookie) {
       cookie = chromeTokens.cookie;
       success("Cookie extracted from Chrome automatically");
