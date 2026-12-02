@@ -116,6 +116,24 @@ test('rejected legacy file does not hide valid Keychain credentials and leaves t
   assert.equal(store.getStorageInfo().plaintext_file_present, true);
 });
 
+test('rejected legacy file preserves Keychain workspace_validation_failed instead of triggering extraction', async () => {
+  process.env.SLACK_MCP_TOKEN_STORAGE = 'keychain-only';
+  keychain.set('token', A);
+  keychain.set('cookie', COOKIE);
+  stored(B);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    const token = options.headers.Authorization.replace('Bearer ', '');
+    if (token === A && url.endsWith('/auth.test')) {
+      throw new Error('network down');
+    }
+    return originalFetch(url, options);
+  };
+
+  await assert.rejects(store.loadTokens(false, quiet), { code: 'workspace_validation_failed' });
+  assert.equal(store.getLastExtractionError(), null);
+});
+
 test('concurrent saveTokens wins over an in-flight legacy migration', async () => {
   const A2 = 'xoxc-111-222-333-' + 'd'.repeat(40);
   sessions.set(A2, { ok: true, team_id: 'TWORK' });
