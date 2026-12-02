@@ -76,8 +76,10 @@ test("a refresh that lands new credentials clears the identity caches", async ()
   const refresh = source.slice(source.indexOf("export async function handleRefreshTokens"), source.indexOf("export async function handleListConversations"));
   const clearAt = refresh.indexOf("clearIdentityCaches()");
   const saveAt = refresh.indexOf("saveTokens(chromeTokens.token");
+  const clearAfterAt = refresh.lastIndexOf("clearIdentityCaches()");
   assert.ok(clearAt > 0, "the refresh path clears the identity caches");
   assert.ok(clearAt < saveAt, "and does so before the new credential is saved");
+  assert.ok(clearAfterAt > saveAt, "and clears again after saveTokens settles");
 });
 
 test("DM discovery is refused in read-only mode because conversations.open is a write", async () => {

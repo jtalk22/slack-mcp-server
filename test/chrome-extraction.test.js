@@ -143,7 +143,7 @@ test("a Keychain lookup failure is classified, not swallowed", { skip: !HAS_SQLI
 
 // ---------- full pipeline (macOS only: the pipeline is platform-gated) ----------
 
-test("full extraction succeeds end-to-end from a synthetic Chrome estate", { skip: !IS_MACOS || !HAS_SQLITE }, () => {
+test("full extraction succeeds end-to-end from a synthetic Chrome estate", { skip: !IS_MACOS || !HAS_SQLITE }, async () => {
   const base = chromeBase();
   process.env.SLACK_MCP_EXTRACTION_MODE = "leveldb";
   writeFileSync(join(base, "Local State"), JSON.stringify({ profile: { info_cache: { NoToken: {}, Full: {} } } }));
@@ -153,7 +153,7 @@ test("full extraction succeeds end-to-end from a synthetic Chrome estate", { ski
   buildProfile(base, "NoToken", { cookie: true, token: false });
   buildProfile(base, "Full", { cookie: true, token: true });
 
-  const result = extractFromChrome();
+  const result = await extractFromChrome();
   assert.ok(result, `extraction failed: ${JSON.stringify(getLastExtractionError())}`);
   assert.equal(result.token, CACHED_TOKEN);
   assert.equal(result.cookie, COOKIE_VALUE);
@@ -161,7 +161,7 @@ test("full extraction succeeds end-to-end from a synthetic Chrome estate", { ski
   assert.equal(adapter.calls, 1, "one Keychain lookup even when multiple profiles decrypt");
 });
 
-test("a fatal Keychain failure aborts the run — no per-profile prompt storm", { skip: !IS_MACOS || !HAS_SQLITE }, () => {
+test("a fatal Keychain failure aborts the run — no per-profile prompt storm", { skip: !IS_MACOS || !HAS_SQLITE }, async () => {
   const base = chromeBase();
   process.env.SLACK_MCP_EXTRACTION_MODE = "leveldb";
   writeFileSync(join(base, "Local State"), JSON.stringify({ profile: { info_cache: { A: {}, B: {}, C: {} } } }));
@@ -170,14 +170,14 @@ test("a fatal Keychain failure aborts the run — no per-profile prompt storm", 
 
   for (const name of ["A", "B", "C"]) buildProfile(base, name);
 
-  const result = extractFromChrome();
+  const result = await extractFromChrome();
   assert.equal(result, null);
   assert.equal(getLastExtractionError().code, "keychain_timeout");
   assert.match(getLastExtractionError().detail, /SLACK_MCP_KEYCHAIN_TIMEOUT_MS/);
   assert.equal(adapter.calls, 1, "three profiles must not mean three slow Keychain attempts");
 });
 
-test("per-profile failure reasons surface in the final extraction error", { skip: !IS_MACOS || !HAS_SQLITE }, () => {
+test("per-profile failure reasons surface in the final extraction error", { skip: !IS_MACOS || !HAS_SQLITE }, async () => {
   const base = chromeBase();
   process.env.SLACK_MCP_EXTRACTION_MODE = "leveldb";
   writeFileSync(join(base, "Local State"), JSON.stringify({ profile: { info_cache: { OnlyCookie: {} } } }));
@@ -185,7 +185,7 @@ test("per-profile failure reasons surface in the final extraction error", { skip
 
   buildProfile(base, "OnlyCookie", { cookie: true, token: false });
 
-  assert.equal(extractFromChrome(), null);
+  assert.equal((await extractFromChrome()), null);
   const err = getLastExtractionError();
   assert.equal(err.code, "leveldb_no_matching_profile");
   assert.match(err.detail, /OnlyCookie: cookie ok, no cached xoxc token/);

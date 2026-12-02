@@ -282,6 +282,9 @@ Set `SLACK_MCP_EXTRACTION_MODE=leveldb` to skip the AppleScript fallback entirel
 | `keychain_lookup_failed` | The Keychain refused the Safe Storage key | Unlock the macOS Keychain and allow this terminal Keychain access in System Settings → Privacy & Security |
 | `unsupported_platform` | Not macOS | Enter the token manually, or set `SLACK_TOKEN` and `SLACK_COOKIE` in the environment |
 | `chrome_extraction_failed` | Chrome returned an error that fits no case above | Read the `detail` field for the underlying Chrome error, then retry |
+| `workspace_mismatch` | Extracted Chrome session belongs to a different workspace than `SLACK_MCP_TEAM_ID` | Sign in to the workspace matching `SLACK_MCP_TEAM_ID` in Chrome, then retry, or update `SLACK_MCP_TEAM_ID` |
+| `workspace_auth_failed` | Slack rejected the Chrome candidate during workspace verification | Refresh Slack in Chrome and retry |
+| `workspace_validation_failed` | Could not reach Slack to verify `SLACK_MCP_TEAM_ID` | Check network connectivity and retry |
 
 The `detail` field of `extraction_failed_all_paths` and `leveldb_no_matching_profile` breaks the failure down per Chrome profile. Those per-profile reasons are:
 

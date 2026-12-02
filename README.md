@@ -468,18 +468,29 @@ The selected backend is remembered in non-secret metadata and used by the server
     "slack-work": {
       "command": "npx",
       "args": ["-y", "@jtalk22/slack-mcp"],
-      "env": { "SLACK_MCP_PROFILE": "work" }
+      "env": { "SLACK_MCP_PROFILE": "work", "SLACK_MCP_TEAM_ID": "T0123456789" }
     },
     "slack-personal": {
       "command": "npx",
       "args": ["-y", "@jtalk22/slack-mcp"],
-      "env": { "SLACK_MCP_PROFILE": "personal" }
+      "env": { "SLACK_MCP_PROFILE": "personal", "SLACK_MCP_TEAM_ID": "T9876543210" }
     }
   }
 }
 ```
 
-Each profile gets its own token file, Keychain entries, metadata, and lock. Add `SLACK_MCP_CHROME_PROFILE` when the workspaces live in different Chrome profiles.
+Each profile gets its own token file, Keychain entries, metadata, and lock. **`SLACK_MCP_PROFILE` only names storage; it does not select a Slack workspace.** Set `SLACK_MCP_TEAM_ID` to bind each instance to its intended workspace, especially when both workspaces share Chrome's `Default` profile. Replace the example IDs above with the `T…` workspace ID from each workspace's `https://app.slack.com/client/T…/…` URL. Add `SLACK_MCP_CHROME_PROFILE` when the workspaces live in different Chrome profiles.
+
+With a team binding, stored credentials (environment, file, Keychain, or memory) must pass Slack `auth.test` for that team before use. Refresh checks cached candidates and live-tab fallbacks, skipping expired tokens and other workspaces. If no matching session can be verified, it leaves existing credentials untouched. Manual saves and legacy file-to-Keychain migration enforce the same check. Successful identity checks are reused for the same credential pair within a process; extraction rechecks candidates. Network or auth verification failures fail closed. Without `SLACK_MCP_TEAM_ID`, existing unbound behavior is retained.
+
+Use the same `SLACK_MCP_PROFILE` **and** `SLACK_MCP_TEAM_ID` in the MCP client, setup/refresh CLI, and any scheduled refresh job. The team binding is an environment setting, not persisted in the profile. Restart the MCP instance after changing it. For example:
+
+```sh
+SLACK_MCP_PROFILE=work SLACK_MCP_TEAM_ID=T0123456789 \
+  SLACK_MCP_TOKEN_STORAGE=keychain-only npm run tokens:auto
+```
+
+For an existing mixed-up profile, configure its intended team ID and run refresh with that workspace signed into Chrome. A mismatched environment credential override must be corrected or removed explicitly because it takes precedence over stored credentials.
 
 </details>
 
