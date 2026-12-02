@@ -86,18 +86,74 @@ for (const source of ['environment', 'file', 'keychain', 'legacy migration']) {
     if (source === 'file') stored(B);
     if (source === 'keychain' || source === 'legacy migration') {
       process.env.SLACK_MCP_TOKEN_STORAGE = 'keychain-only';
-      keychain.set('token', source === 'keychain' ? B : A);
-      keychain.set('cookie', COOKIE);
-      if (source === 'legacy migration') stored(B);
+      if (source === 'keychain') {
+        keychain.set('token', B);
+        keychain.set('cookie', COOKIE);
+      } else {
+        stored(B);
+      }
     }
     await assert.rejects(store.loadTokensReadOnly(), { code: 'workspace_mismatch' });
     assert.equal(calls.length, 1);
     if (source === 'legacy migration') {
-      assert.equal(keychain.get('token'), A);
+      assert.equal(keychain.get('token'), undefined);
       assert.equal(persistedToken(), B);
     }
   });
 }
+
+test('rejected legacy file does not hide valid Keychain credentials and leaves the file untouched', async () => {
+  process.env.SLACK_MCP_TOKEN_STORAGE = 'keychain-only';
+  keychain.set('token', A);
+  keychain.set('cookie', COOKIE);
+  stored(B);
+
+  const creds = await store.loadTokensReadOnly();
+  assert.equal(creds.source, 'keychain');
+  assert.equal(creds.token, A);
+  assert.equal(keychain.get('token'), A);
+  assert.equal(persistedToken(), B);
+  assert.equal(store.getStorageInfo().plaintext_file_present, true);
+});
+
+test('concurrent saveTokens wins over an in-flight legacy migration', async () => {
+  const A2 = 'xoxc-111-222-333-' + 'd'.repeat(40);
+  sessions.set(A2, { ok: true, team_id: 'TWORK' });
+  process.env.SLACK_MCP_TOKEN_STORAGE = 'keychain-only';
+  stored(A);
+
+  let releaseLegacyValidation;
+  const legacyValidationStarted = new Promise(resolve => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url, options) => {
+      const token = options.headers.Authorization.replace('Bearer ', '');
+      if (token === A && url.endsWith('/auth.test')) {
+        resolve();
+        await new Promise(done => { releaseLegacyValidation = done; });
+      }
+      if (token === A2) {
+        calls.push({ url, token, cookie: options.headers.Cookie, headers: options.headers });
+        return { ok: true, json: async () => ({ ok: true, team_id: 'TWORK' }) };
+      }
+      return originalFetch(url, options);
+    };
+  });
+
+  const loadPromise = store.loadTokensReadOnly();
+  await legacyValidationStarted;
+
+  // A newer valid credential is saved to Keychain while legacy validation is awaiting.
+  await store.saveTokens(A2, COOKIE);
+  const metaAfterSave = JSON.parse(readFileSync(store.META_FILE, 'utf8'));
+  // Even if the plaintext file were left behind (failed unlink), migration must not overwrite A2.
+  stored(A);
+
+  releaseLegacyValidation();
+  const creds = await loadPromise;
+  assert.equal(creds.token, A2);
+  assert.equal(keychain.get('token'), A2);
+  assert.equal(JSON.parse(readFileSync(store.META_FILE, 'utf8')).updated_at, metaAfterSave.updated_at);
+});
 
 test('manual saves reject wrong or expired credentials without changing storage or memory', async () => {
   await store.saveTokens(A, COOKIE);
@@ -235,6 +291,16 @@ test('AppleScript fallback reads the configured team even when it is not the fir
   const result = await store.extractFromChrome();
   assert.equal(result.token, A);
   assert.equal(result.extraction_mode, 'applescript');
+});
+
+test('AppleScript execution failures preserve normalized extraction error instead of apple_events_javascript_disabled', extractionTest, async () => {
+  buildChrome([]);
+  process.env.SLACK_MCP_EXTRACTION_MODE = 'applescript';
+  store._setChromeScriptAdapterForTests(() => {
+    throw new Error('Command failed: osascript timed out after 8000ms');
+  });
+  assert.equal(await store.extractFromChrome(), null);
+  assert.equal(store.getLastExtractionError()?.code, 'chrome_extraction_timeout');
 });
 
 test('AppleScript wrong-workspace fallback cannot overwrite a good store', extractionTest, async () => {
