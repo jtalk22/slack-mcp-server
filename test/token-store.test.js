@@ -117,11 +117,11 @@ test("persisting a storage mode preserves other metadata fields", () => {
 
 // ---------- auto mode (default behavior unchanged) ----------
 
-test("auto mode writes the token file and both keychain entries", () => {
+test("auto mode writes the token file and both keychain entries", async () => {
   const kc = fakeKeychain();
   _setKeychainAdapterForTests(kc);
 
-  saveTokens(TOKEN, COOKIE);
+  await saveTokens(TOKEN, COOKIE);
 
   assert.equal(existsSync(TOKEN_FILE), true);
   const data = JSON.parse(readFileSync(TOKEN_FILE, "utf-8"));
@@ -129,33 +129,33 @@ test("auto mode writes the token file and both keychain entries", () => {
   assert.equal(kc.store.get("token"), TOKEN);
   assert.equal(kc.store.get("cookie"), COOKIE);
 
-  const creds = loadTokensReadOnly();
+  const creds = await loadTokensReadOnly();
   assert.equal(creds.source, "file");
   assert.equal(creds.token, TOKEN);
 });
 
 // ---------- file mode ----------
 
-test("file mode never touches the keychain", () => {
+test("file mode never touches the keychain", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "file";
   const kc = fakeKeychain();
   _setKeychainAdapterForTests(kc);
 
-  saveTokens(TOKEN, COOKIE);
+  await saveTokens(TOKEN, COOKIE);
 
   assert.equal(existsSync(TOKEN_FILE), true);
   assert.equal(kc.store.size, 0);
-  assert.equal(loadTokensReadOnly().source, "file");
+  assert.equal((await loadTokensReadOnly()).source, "file");
 });
 
 // ---------- keychain-only mode ----------
 
-test("keychain-only save writes no plaintext file and loads back from the keychain", () => {
+test("keychain-only save writes no plaintext file and loads back from the keychain", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   const kc = fakeKeychain();
   _setKeychainAdapterForTests(kc);
 
-  saveTokens(TOKEN, COOKIE);
+  await saveTokens(TOKEN, COOKIE);
 
   assert.equal(existsSync(TOKEN_FILE), false, "no plaintext token file may be written");
   assert.equal(kc.store.get("token"), TOKEN);
@@ -165,37 +165,37 @@ test("keychain-only save writes no plaintext file and loads back from the keycha
   assert.ok(meta.updated_at, "timestamp moves to the metadata sidecar");
   assert.equal(JSON.stringify(meta).includes("xox"), false, "sidecar must hold no credentials");
 
-  const creds = loadTokensReadOnly();
+  const creds = await loadTokensReadOnly();
   assert.equal(creds.source, "keychain");
   assert.equal(creds.token, TOKEN);
   assert.equal(creds.updatedAt, meta.updated_at);
 });
 
-test("keychain-only save that cannot be verified throws and writes nothing to disk", () => {
+test("keychain-only save that cannot be verified throws and writes nothing to disk", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   _setKeychainAdapterForTests(fakeKeychain({ lieOnGet: true }));
 
-  assert.throws(() => saveTokens(TOKEN, COOKIE), (e) => e.code === "keychain_write_failed");
+  await assert.rejects(() => saveTokens(TOKEN, COOKIE), (e) => e.code === "keychain_write_failed");
   assert.equal(existsSync(TOKEN_FILE), false);
 });
 
-test("keychain-only refresh removes a lingering plaintext file after the verified write", () => {
+test("keychain-only refresh removes a lingering plaintext file after the verified write", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   _setKeychainAdapterForTests(fakeKeychain());
   writeLegacyTokenFile();
 
-  saveTokens(TOKEN, COOKIE);
+  await saveTokens(TOKEN, COOKIE);
 
   assert.equal(existsSync(TOKEN_FILE), false);
 });
 
-test("migration imports a legacy token file, preserves its timestamp, then removes it", () => {
+test("migration imports a legacy token file, preserves its timestamp, then removes it", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   const kc = fakeKeychain();
   _setKeychainAdapterForTests(kc);
   writeLegacyTokenFile({ last_auto_heal_error: "chrome_not_ready", stuck_since: "2026-07-02T00:00:00.000Z" });
 
-  const creds = loadTokensReadOnly();
+  const creds = await loadTokensReadOnly();
 
   assert.equal(creds.source, "keychain");
   assert.equal(creds.token, TOKEN);
@@ -205,24 +205,24 @@ test("migration imports a legacy token file, preserves its timestamp, then remov
   assert.equal(existsSync(TOKEN_FILE), false, "legacy file is removed after verification");
 });
 
-test("failed migration leaves the legacy file untouched and reports clearly", () => {
+test("failed migration leaves the legacy file untouched and reports clearly", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   _setKeychainAdapterForTests(fakeKeychain({ failSet: true }));
   writeLegacyTokenFile();
 
-  assert.throws(() => loadTokensReadOnly(), (e) => e.code === "keychain_migration_failed");
+  await assert.rejects(() => loadTokensReadOnly(), (e) => e.code === "keychain_migration_failed");
   assert.equal(existsSync(TOKEN_FILE), true, "file must survive a failed migration");
 });
 
-test("keychain-only mode without a usable keychain fails clearly", { skip: platform() === "darwin" }, () => {
+test("keychain-only mode without a usable keychain fails clearly", { skip: platform() === "darwin" }, async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   // Default adapter: available() is false off macOS.
-  assert.throws(() => saveTokens(TOKEN, COOKIE), (e) => e.code === "keychain_unavailable");
+  await assert.rejects(() => saveTokens(TOKEN, COOKIE), (e) => e.code === "keychain_unavailable");
 });
 
 // ---------- fail-loud plaintext removal ----------
 
-test("keychain-only: a plaintext file that cannot be removed after a verified write fails loudly", () => {
+test("keychain-only: a plaintext file that cannot be removed after a verified write fails loudly", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   const kc = fakeKeychain();
   _setKeychainAdapterForTests(kc);
@@ -232,7 +232,7 @@ test("keychain-only: a plaintext file that cannot be removed after a verified wr
   mkdirSync(TOKEN_FILE);
   writeFileSync(join(TOKEN_FILE, "blocker"), "x");
 
-  assert.throws(() => saveTokens(TOKEN, COOKIE), (e) => e.code === "plaintext_removal_failed");
+  await assert.rejects(() => saveTokens(TOKEN, COOKIE), (e) => e.code === "plaintext_removal_failed");
   assert.equal(kc.store.get("token"), TOKEN, "the verified Keychain write itself must survive");
   assert.equal(existsSync(TOKEN_FILE), true, "the leftover path must stay visible, never silently 'gone'");
   assert.equal(getStorageInfo().plaintext_file_present, true);
@@ -248,7 +248,7 @@ test("keychain-only: a migration whose file removal fails throws instead of sile
     : process.getuid?.() === 0
       ? "read-only HOME cannot block unlink when running as root"
       : false,
-}, () => {
+}, async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   _setKeychainAdapterForTests(fakeKeychain());
   writeLegacyTokenFile();
@@ -257,7 +257,7 @@ test("keychain-only: a migration whose file removal fails throws instead of sile
   // parse as a token file), so force the unlink failure with a read-only HOME.
   chmodSync(SANDBOX, 0o500);
   try {
-    assert.throws(() => loadTokensReadOnly(), (e) => e.code === "plaintext_removal_failed");
+    await assert.rejects(() => loadTokensReadOnly(), (e) => e.code === "plaintext_removal_failed");
   } finally {
     chmodSync(SANDBOX, 0o700);
   }
@@ -266,16 +266,16 @@ test("keychain-only: a migration whose file removal fails throws instead of sile
 
 // ---------- in-memory fallback for failed persistence ----------
 
-test("a failed save keeps the fresh tokens available in memory until persistence recovers", () => {
+test("a failed save keeps the fresh tokens available in memory until persistence recovers", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   _setKeychainAdapterForTests(fakeKeychain({ failSet: true }));
 
   const FRESH_TOKEN = "xoxc-9999-8888-7777-bbbbbbbbbbbbbbbbbbbbbbbb";
-  assert.throws(() => saveTokens(FRESH_TOKEN, COOKIE), (e) => e.code === "keychain_write_failed");
+  await assert.rejects(() => saveTokens(FRESH_TOKEN, COOKIE), (e) => e.code === "keychain_write_failed");
 
   // The extraction is not discarded: this process serves the fresh tokens,
   // so an auth-failure retry uses them instead of the stale persisted copy.
-  const creds = loadTokensReadOnly();
+  const creds = await loadTokensReadOnly();
   assert.equal(creds.source, "memory");
   assert.equal(creds.token, FRESH_TOKEN);
   assert.equal(getStorageInfo().unpersisted_fresh_tokens, true);
@@ -283,8 +283,8 @@ test("a failed save keeps the fresh tokens available in memory until persistence
   // Once persistence recovers, the persistent store is authoritative again.
   const kc = fakeKeychain();
   _setKeychainAdapterForTests(kc);
-  saveTokens(FRESH_TOKEN, COOKIE);
-  const persisted = loadTokensReadOnly();
+  await saveTokens(FRESH_TOKEN, COOKIE);
+  const persisted = await loadTokensReadOnly();
   assert.equal(persisted.source, "keychain");
   assert.equal(persisted.token, FRESH_TOKEN);
   assert.equal(getStorageInfo().unpersisted_fresh_tokens, false);
@@ -322,7 +322,7 @@ test("auto-mode telemetry behavior is unchanged: no token file, no write", () =>
 
 // ---------- status surface ----------
 
-test("getStorageInfo reports the mode and whether a plaintext file is present", () => {
+test("getStorageInfo reports the mode and whether a plaintext file is present", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "keychain-only";
   _setKeychainAdapterForTests(fakeKeychain());
 
@@ -331,11 +331,12 @@ test("getStorageInfo reports the mode and whether a plaintext file is present", 
     mode: "keychain-only",
     mode_source: "env",
     profile: null,
+    team_id: null,
     keychain_available: true,
     plaintext_file_present: true,
     unpersisted_fresh_tokens: false,
   });
 
-  loadTokensReadOnly(); // triggers migration
+  await loadTokensReadOnly(); // triggers migration
   assert.equal(getStorageInfo().plaintext_file_present, false);
 });
