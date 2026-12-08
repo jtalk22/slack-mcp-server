@@ -7,5 +7,18 @@ set -euo pipefail
 # whose author email matches the GitHub noreply pattern, while the CI
 # (which DOES set this env) reports the same range as green. Local checks
 # should not be stricter than CI for patterns CI accepts.
+#
+# Git hands this hook the push target: $1 is the remote name, $2 its URL. A
+# push anywhere but this repository lands on someone else's branch, most often
+# a contributor's fork behind their pull request, where their own commits carry
+# their own committer. CI checks that branch as a fork pull request, so this
+# hook does too. A push to this repository stays strict, and an IS_FORK_PR the
+# caller set is left as it is.
 repo_root="$(git rev-parse --show-toplevel)"
+remote_url="${2:-}"
+remote_lower="$(printf '%s' "$remote_url" | tr '[:upper:]' '[:lower:]')"
+if [[ -z "${IS_FORK_PR:-}" && -n "$remote_url" && ! "$remote_lower" =~ [:/]jtalk22/slack-mcp-server(\.git)?/?$ ]]; then
+  export IS_FORK_PR=true
+  echo "pre-push: ${remote_url} is not jtalk22/slack-mcp-server; checking as a fork pull request." >&2
+fi
 ALLOW_GITHUB_WEB_COMMITTER=1 bash "$repo_root/scripts/check-owner-attribution.sh"
