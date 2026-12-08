@@ -48,7 +48,7 @@ test("no profile advertises a hosted upgrade stub — the surface is Slack-only"
       assert.ok(!names.includes(stub), `${profile} must not advertise ${stub}`);
     }
   }
-  assert.equal(TOOLS.length, 22, "22 tools: 15 read + 4 write + 3 local workflow");
+  assert.equal(TOOLS.length, 24, "24 tools: 15 read + 6 write + 3 local workflow");
   for (const tool of TOOLS) {
     assert.ok(!/hosted-only|upgrade to Pro|\$19\/mo|signup/i.test(tool.description), `${tool.name} description must not advertise a paid tier`);
   }
@@ -145,5 +145,47 @@ test("essentials tool names all exist in the canonical surface (no rot)", () => 
   const known = new Set(TOOLS.map((t) => t.name));
   for (const name of ESSENTIALS_TOOLS) {
     assert.ok(known.has(name), `${name} must exist in TOOLS`);
+  }
+});
+
+// SLACK_MCP_EDIT_TOOLS=off: the operator's opt-out for editing and deleting
+// their own messages, which are on by default like the other write tools.
+test("SLACK_MCP_EDIT_TOOLS=off withholds edit and delete from every profile and leaves the other writes", async () => {
+  const { isWritePathTool } = await import("../lib/tools.js");
+  for (const value of ["off", "0", "false", "NO", " off "]) {
+    const r = getActiveToolProfile([], { SLACK_MCP_EDIT_TOOLS: value });
+    const names = r.tools.map((t) => t.name);
+    assert.ok(!names.includes("slack_update_message") && !names.includes("slack_delete_message"), value);
+    assert.ok(names.includes("slack_send_message") && names.includes("slack_add_reaction"), value);
+    assert.deepEqual(r.withheld, ["slack_update_message", "slack_delete_message"]);
+    assert.equal(r.editToolsOff, true);
+  }
+  const custom = getActiveToolProfile([], { SLACK_MCP_EDIT_TOOLS: "off", SLACK_MCP_TOOLS: "slack_delete_message,slack_send_message" });
+  assert.deepEqual(custom.tools.map((t) => t.name), ["slack_send_message"], "a custom list cannot bring them back");
+  const both = getActiveToolProfile(["--read-only"], { SLACK_MCP_EDIT_TOOLS: "off" });
+  assert.ok(!both.tools.some((t) => isWritePathTool(t.name)));
+  assert.equal(new Set(both.withheld).size, both.withheld.length, "each withheld tool is named once");
+});
+
+test("edit and delete are on by default and for any value other than an off word", () => {
+  for (const env of [{}, { SLACK_MCP_EDIT_TOOLS: "" }, { SLACK_MCP_EDIT_TOOLS: "on" }, { SLACK_MCP_EDIT_TOOLS: "1" }]) {
+    const r = getActiveToolProfile([], env);
+    const names = r.tools.map((t) => t.name);
+    assert.ok(names.includes("slack_update_message") && names.includes("slack_delete_message"), JSON.stringify(env));
+    assert.equal(r.editToolsOff, false);
+  }
+});
+
+test("a client calling an edit tool the operator turned off is refused before any handler runs", async () => {
+  const { dispatchToolCall } = await import("../lib/mcp-server.js");
+  process.env.SLACK_MCP_EDIT_TOOLS = "off";
+  try {
+    for (const name of ["slack_update_message", "slack_delete_message"]) {
+      const result = await dispatchToolCall(name, { channel_id: "C123", timestamp: "1712345678.000100", text: "x" });
+      assert.equal(result.isError, true);
+      assert.equal(JSON.parse(result.content[0].text).code, "edit_tools_off");
+    }
+  } finally {
+    delete process.env.SLACK_MCP_EDIT_TOOLS;
   }
 });

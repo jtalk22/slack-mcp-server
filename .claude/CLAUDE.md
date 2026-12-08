@@ -27,7 +27,7 @@ npx -y @jtalk22/slack-mcp      # package entrypoint
 docker pull ghcr.io/jtalk22/slack-mcp-server:latest
 ```
 
-## MCP Tools (22 total)
+## MCP Tools (24 total)
 
 **Slack reads (15):**
 
@@ -49,7 +49,7 @@ docker pull ghcr.io/jtalk22/slack-mcp-server:latest
 | `slack_get_file` | Read a file by ID or link: text as text, images as image blocks, canvas redirected, other binaries as metadata and permalink |
 | `slack_get_canvas` | Read a canvas by ID or link as Markdown, text or HTML, with its images listed and optionally embedded |
 
-**Slack writes (4):** `slack_send_message`, `slack_add_reaction`, `slack_remove_reaction`, `slack_conversations_mark` — all carry MCP `destructive` safety annotation.
+**Slack writes (6):** `slack_send_message`, `slack_update_message`, `slack_delete_message`, `slack_add_reaction`, `slack_remove_reaction`, `slack_conversations_mark` — all carry MCP `destructive` safety annotation.
 
 **Workflow primitives (2):** `slack_workflow_save`, `slack_workflows` — bind a `workflow_kind` (`incident_room`, `exec_brief`, `support_inbox`, `product_launch_watch`, `custom`) to channels + priority people + retention + cadence. Stored locally at `~/.slack-mcp-workflows.json`.
 
@@ -146,7 +146,7 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   package. The SDK is v2 (`@modelcontextprotocol/server` + `/node`; `/client`
   is a devDependency for the era test).
 - **Tool profiles must agree with the README's counts.** `SLACK_MCP_TOOLS`
-  selects `all` (22) / `read` (15) / `essentials` (6) or a custom list.
+  selects `all` (24) / `read` (15) / `essentials` (6) or a custom list.
   `READ_TOOLS` is an explicit list, deliberately NOT derived from the
   `readOnlyHint` annotation — that annotation is a safety signal, and deriving
   the surface from it once shipped tools that made no Slack call to users who
@@ -173,6 +173,22 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   answers `missing_scope` with `needed`. Not seen live: a group DM with unread
   messages, a canvas read, and any write. A new code path that reads or sends a
   credential must send no `Cookie` header when `creds.cookie` is null.
+- **Edit and delete are own-message tools, and the own-message check is here.**
+  `slack_update_message` and `slack_delete_message` (`guardOwnMessageWrite` in
+  `lib/handlers.js`) apply the same guards as a send in the same order (read-only
+  at dispatch, then `SLACK_MCP_WRITE_CHANNELS`, then the strict-provenance hold,
+  shared with the send through `heldWrite`), then read the target
+  (`conversations.history`, or `conversations.replies` when `thread_ts` is
+  given or a reply link carries it) and compare its `user` with the memoized
+  `auth.test` user id before calling `chat.update` / `chat.delete`. Slack's own
+  rule for a user token is "what that user can delete", which for an admin
+  includes other people's messages, so never drop the pre-read and lean on
+  Slack's refusal. An unknown identity refuses (`identity_unavailable`); it never
+  passes. Both are in `WRITE_PATH_TOOLS`, not in `ESSENTIALS_TOOLS` (the
+  essentials profile is read-plus-reply, and the gate pins it at six). Their
+  `TOOL_SCOPES` carry `chat:write` plus the history scopes the pre-read needs.
+  The browser-session behaviour of `chat.update` / `chat.delete` was read from
+  Slack's docs on 2026-12-08 and has not been seen live.
 - **Branch names must not contain "claude"** (or other AI-tool markers). The
   attribution guardrail scans commit messages; `gh pr update-branch` writes
   "Merge branch 'main' into <branch>", so a marker in the branch name fails CI
@@ -181,8 +197,8 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   directly — edit `templates/public-pages/*.tpl` + `lib/public-pages.js`, run
   `node scripts/generate-public-pages.js`, commit templates and outputs together.
 - **README claims are CI-gated.** `check-public-surface-integrity.js` greps for
-  the counts in `lib/public-metadata.js` ("22 tools", "15 read-only",
-  "4 write-path"); `check-public-language.sh` bans hype words, in `skills/`
+  the counts in `lib/public-metadata.js` ("24 tools", "15 read-only",
+  "6 write-path"); `check-public-language.sh` bans hype words, in `skills/`
   too. Run both before pushing copy changes.
 - **File and canvas reads send credentials to a URL, so the URL is checked.**
   `authedFetchBytes` (`lib/slack-client.js`) parses the URL with

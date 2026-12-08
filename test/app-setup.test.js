@@ -156,10 +156,10 @@ test("--write prints the write link and says what it adds", () => {
 
 // ---------- what the scopes mean ----------
 
-test("a read-only grant is described as read-only by design, naming the four write tools", () => {
+test("a read-only grant is described as read-only by design, naming the six write tools", () => {
   const lines = scopeSummaryLines({ scopes: [...READ_SCOPES], toolNames: TOOL_NAMES }).join("\n");
-  assert.match(lines, /18 of 22 tools have their scopes/);
-  for (const tool of ["slack_send_message", "slack_add_reaction", "slack_remove_reaction", "slack_conversations_mark"]) {
+  assert.match(lines, /18 of 24 tools have their scopes/);
+  for (const tool of ["slack_send_message", "slack_update_message", "slack_delete_message", "slack_add_reaction", "slack_remove_reaction", "slack_conversations_mark"]) {
     assert.ok(lines.includes(tool), tool);
   }
   assert.match(lines, /how a read-only app is meant to look/);
@@ -167,7 +167,7 @@ test("a read-only grant is described as read-only by design, naming the four wri
 
 test("a full grant says every tool has its scopes", () => {
   const lines = scopeSummaryLines({ scopes: [...READ_SCOPES, ...WRITE_SCOPES], toolNames: TOOL_NAMES }).join("\n");
-  assert.match(lines, /All 22 tools have their scopes/);
+  assert.match(lines, /All 24 tools have their scopes/);
 });
 
 test("a missing read scope is a scope to add, not a design", () => {
@@ -224,7 +224,7 @@ test("the flow checks the token with Slack, says what it can do, stores it, and 
   assert.match(text, /Workspace: Acme/);
   assert.match(text, /User: jane/);
   assert.match(text, /Granted scopes \(12\)/);
-  assert.match(text, /18 of 22 tools/);
+  assert.match(text, /18 of 24 tools/);
   assert.match(text, /Received \d+ characters/);
 });
 
@@ -350,7 +350,7 @@ test("--setup app --write prints the write link", async () => {
   const result = await run("scripts/setup-wizard.js", ["--setup", "app", "--write"], { env, input: `${APP}\n` });
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.ok(result.stdout.includes(encodeURIComponent('"chat:write"')));
-  assert.match(result.stdout, /All 22 tools have their scopes/);
+  assert.match(result.stdout, /All 24 tools have their scopes/);
 });
 
 test("--setup app with a token Slack rejects exits 1 and writes nothing", async () => {

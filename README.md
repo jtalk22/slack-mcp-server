@@ -86,7 +86,7 @@ Already running another Slack MCP server? [What carries over](docs/MIGRATING.md)
 | Client surface | Slack's supported partner integrations | **Any stdio MCP client** |
 | Authentication | OAuth | **Existing browser session** |
 | Credential lifetime | Managed OAuth | Rotating session with health checks and refresh |
-| Product surface | Broad Slack-native capabilities | **22 tools across read, act, and automate** |
+| Product surface | Broad Slack-native capabilities | **24 tools across read, act, and automate** |
 | Protocol | Slack-managed | **MCP 2026-07-28 and every 2025 revision, from the same binary** |
 | Runtime | Slack-managed | **MIT code on your machine** |
 
@@ -120,7 +120,7 @@ Start with the session if you want no setup. Choose your own app when the sessio
 
 ```sh
 npx -y @jtalk22/slack-mcp --setup app            # a read-only app
-npx -y @jtalk22/slack-mcp --setup app --write    # adds the scopes the four write tools need
+npx -y @jtalk22/slack-mcp --setup app --write    # adds the scopes the six write tools need
 ```
 
 `--setup app` prints one link that creates the app with its scopes filled in, then the clicks (Create and Install, Allow, copy the User OAuth Token). It reads the token without showing it, checks it with Slack, prints which scopes it was granted and which tools lack one, and stores it where `--setup` stores a session. To keep it out of storage, set `SLACK_MCP_XOXP_TOKEN` (or `SLACK_TOKEN` on its own) to the token in your client's environment. A bot token (`xoxb-`) is not supported.
@@ -199,18 +199,18 @@ On macOS, setup can extract from Chrome and persist the selected storage backend
 
 ---
 
-## 22 tools: read, act, automate
+## 24 tools: read, act, automate
 
-Read channels, DMs, threads and search; act with a reply, a reaction or a read-state change; run the catch-up and typed workflows locally. The surface is **22 tools** today: **15 read-only** operations, **4 write-path** tools that each carry an MCP destructive annotation so clients can gate workspace writes, and 3 local workflow tools. One of the reads is `slack_session_report`, which reads nothing from Slack: it returns what this process has done, as counts. Every tool does its work here — reads Slack or local state — and none is a placeholder for something you would have to pay for. Every tool that takes a channel takes it four ways: an ID, `#channel`, `@handle` for the DM with that person, or a Slack message link pasted as it is. A link also carries its timestamp, so "react to this" needs nothing else. Four read tools accept `include_rich_message_fields: true` to surface attachments, blocks, files, reactions, and metadata—complete inputs and response contracts live in [docs/API.md](docs/API.md).
+Read channels, DMs, threads and search; act with a reply, a reaction, a correction or deletion of your own message, or a read-state change; run the catch-up and typed workflows locally. The surface is **24 tools** today: **15 read-only** operations, **6 write-path** tools that each carry an MCP destructive annotation so clients can gate workspace writes, and 3 local workflow tools. One of the reads is `slack_session_report`, which reads nothing from Slack: it returns what this process has done, as counts. Every tool does its work here — reads Slack or local state — and none is a placeholder for something you would have to pay for. Every tool that takes a channel takes it four ways: an ID, `#channel`, `@handle` for the DM with that person, or a Slack message link pasted as it is. A link also carries its timestamp, so "react to this" needs nothing else. Four read tools accept `include_rich_message_fields: true` to surface attachments, blocks, files, reactions, and metadata—complete inputs and response contracts live in [docs/API.md](docs/API.md).
 
 Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-negotiated over stdio, stateless per request over HTTP (no `Mcp-Session-Id`; `GET`/`DELETE` answer 405). The claim is a test, not a sentence: [`test/mcp-era.test.js`](test/mcp-era.test.js) drives the real SDK client at both eras against the real entry points.
 
 <p align="center">
 </p>
 
-**Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 15 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 22. Filtering changes what is advertised, not what is callable.
+**Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 15 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 24. Filtering changes what is advertised, not what is callable.
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,547 tokens or 33 percent, read 15 tools at about 2,945 or 63 percent, all 22 tools at about 4,656 or 100 percent">
+<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,640 tokens or 30 percent, read 15 tools at about 3,107 or 57 percent, all 24 tools at about 5,424 or 100 percent">
 
 <details>
 <summary><strong>The full tool inventory</strong></summary>
@@ -236,14 +236,18 @@ Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-n
 | `slack_get_file` | Read a file by ID or link: text as text, images as images, a canvas redirected, other binaries as metadata and permalink |
 | `slack_get_canvas` | Read a canvas by ID or link as Markdown, text or HTML, with its images listed and optionally embedded |
 
-### Act in the workspace — 4 write-path tools
+### Act in the workspace — 6 write-path tools
 
 | Tool | Purpose | MCP safety |
 |---|---|---|
 | `slack_send_message` | Send to a channel or DM | destructive |
+| `slack_update_message` | Edit one of your own messages; refuses anyone else's, whatever the token could do | destructive |
+| `slack_delete_message` | Delete one of your own messages; refuses anyone else's, whatever the token could do | destructive |
 | `slack_add_reaction` | Add an emoji reaction | destructive |
 | `slack_remove_reaction` | Remove an emoji reaction | destructive |
 | `slack_conversations_mark` | Mark a conversation read | destructive |
+
+`slack_update_message` and `slack_delete_message` read the target first and act only when its author is the signed-in user. A workspace admin's token can delete other people's messages; through this server it cannot. Slack's own limits still apply on top: the workspace's edit window, an archived channel, a message type Slack does not let anyone edit. An edit sent as text replaces the message's blocks. Both obey `--read-only` and `SLACK_MCP_WRITE_CHANNELS`, take a message link in place of conversation and timestamp, and are counted in `slack_session_report`. Both are on by default, like the other write tools; `SLACK_MCP_EDIT_TOOLS=off` withholds them from every profile and refuses them if called, while sending and reactions stay.
 
 ### Automate locally — 3 workflow tools
 
@@ -344,7 +348,7 @@ Two surfaces are still unlabelled, and knowing that is better than assuming othe
 npx -y @jtalk22/slack-mcp --read-only          # or SLACK_MCP_READ_ONLY=1
 ```
 
-The four write-path tools are withheld from `tools/list` *and* refused at dispatch, because a client can call a name it was never offered. The filter is applied after the tool profile resolves, so no profile or custom tool list widens it back. An absent tool needs no trust in the model that would have called it.
+The six write-path tools are withheld from `tools/list` *and* refused at dispatch, because a client can call a name it was never offered. The filter is applied after the tool profile resolves, so no profile or custom tool list widens it back. An absent tool needs no trust in the model that would have called it.
 
 </details>
 
@@ -355,14 +359,14 @@ The four write-path tools are withheld from `tools/list` *and* refused at dispat
 SLACK_MCP_WRITE_CHANNELS=C0123ABCD,D0456EFGH npx -y @jtalk22/slack-mcp
 ```
 
-The four write-path tools act only on the conversations and user IDs listed. A call aimed anywhere else is refused before any request reaches Slack, and `slack_session_report` counts it. Reading is unaffected. An entry that is not a Slack ID refuses every write and names the entry, so a typo cannot widen the list. `--doctor --security` shows the list this shell would run with.
+The six write-path tools act only on the conversations and user IDs listed. A call aimed anywhere else is refused before any request reaches Slack, and `slack_session_report` counts it. Reading is unaffected. An entry that is not a Slack ID refuses every write and names the entry, so a typo cannot widen the list. `--doctor --security` shows the list this shell would run with.
 
 </details>
 
 <details>
 <summary><strong>The receipt</strong></summary>
 
-`slack_session_report` returns what this process actually did: messages read (a file or canvas read counts as one), how many were outside-authored and by which origin, writes attempted, writes held, writes refused by the allowlist. Counts only — no message text, no channel name, no user id. A label is a claim about one message; this is the claim about the session, and it is how you check afterwards whether outside text reached the model and whether anything tried to send on the back of it.
+`slack_session_report` returns what this process actually did: messages read (a file or canvas read counts as one), how many were outside-authored and by which origin, writes attempted, writes held, writes refused (by the allowlist, or because a message to edit or delete was not yours or was not found). Counts only — no message text, no channel name, no user id. A label is a claim about one message; this is the claim about the session, and it is how you check afterwards whether outside text reached the model and whether anything tried to send on the back of it.
 
 </details>
 
