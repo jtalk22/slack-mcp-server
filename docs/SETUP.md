@@ -67,7 +67,7 @@ What to know before you choose it:
 - **Some workspaces need an admin to approve a new app.** If **Allow** is not offered, ask one. On a free workspace the app takes one of the 10 app slots.
 - **The read-only app cannot write.** It has no write scope, so `slack_send_message`, `slack_update_message`, `slack_delete_message`, the two reaction tools and `slack_conversations_mark` fail at Slack with `missing_scope`. `--write` adds `chat:write`, `reactions:write` and the four `:write` conversation scopes.
 - **Unread counts cost more.** Slack gives an app token no unread numbers, so `slack_conversations_unreads` and a catch-up with no named channels count them from `conversations.info` and `conversations.history`: one call for a DM, two for a channel, for at most 40 conversations by default. Pass `max_conversations` (up to 100) to check more. The answer says how many it checked and how many it did not.
-- **Unread thread replies and the mention badges in Slack's sidebar are not available.** Mentions are counted from message text.
+- **Slack's sidebar mention badges and unsubscribed thread badges are not available.** Mentions are counted from message text, and when `search:read` is granted, `search.messages` also checks workspace-wide mentions and replies in threads you participated in.
 - **Nothing is refreshed from Chrome.** `slack_refresh_tokens` and `--refresh-tokens` answer "not applicable" for an app token and change nothing. To go back to a browser session, run `--setup` and answer yes when it offers to replace the stored token.
 
 Check it:

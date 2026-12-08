@@ -128,7 +128,7 @@ npx -y @jtalk22/slack-mcp --setup app --write    # adds the scopes the six write
 What an app token does differently, and cannot do:
 
 - **Unread counts are rebuilt, and capped.** Slack gives an app token no unread numbers, so `slack_conversations_unreads` counts them from `conversations.info` and `conversations.history`: one call for a DM, two for a channel, for at most 40 conversations by default (`max_conversations`, up to 100). The answer says how many it checked and how many it did not, and never calls an inbox empty while conversations are unchecked.
-- **Unread thread replies and the mention badges in Slack's sidebar are not available.** Mentions are counted from message text instead.
+- **Slack's sidebar mention badges and unsubscribed thread badges are not available.** Mentions are counted from message text instead, and when `search:read` is granted, `search.messages` also checks workspace-wide mentions and replies in threads you participated in.
 - **A scope the app lacks is named.** Slack answers `missing_scope` and this server returns the scope to add and reminds you to reinstall the app. `slack_health_check` lists the tools your token's scopes leave out.
 - **Nothing is refreshed from Chrome.** `slack_refresh_tokens` answers "not applicable", and a browser session never replaces a stored app token unless you choose that in `--setup`.
 - **One app slot is used.** On a free workspace that is one of the 10.
