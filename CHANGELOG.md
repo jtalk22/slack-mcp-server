@@ -120,8 +120,39 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.4.0] - 2026-12-08
+
+### Read to the end, fix what you sent, stay in the right workspace
+
+Five reads now page to the end instead of stopping at one bounded page. Two new
+tools correct or remove a message the signed-in user sent, and only theirs. A
+server can be bound to one Slack workspace, and told to leave Chrome alone. Two
+of these came from people who run this server: @mkaput's workspace binding and
+@michaelyoussef396's fix to the export tool's annotation. The surface goes from
+22 tools to 24.
+
 ### Added
 
+- **Cursors on five reads.** `slack_conversations_history`, `slack_get_thread`,
+  `slack_search_messages`, `slack_list_conversations` and `slack_list_users` take
+  `cursor` and return `next_cursor`, null on the last page. A call without `cursor`
+  sends the same request as before, and a cursor never raises a `limit` or
+  `count`. Slack pages a search by number, so its cursor is made here from the
+  page and the page size and bound to the query; a cursor from another search is
+  refused with `invalid_cursor`. These are the MCP tools; the REST routes of
+  `npm run web` do not pass `cursor` on yet (#324, #350).
+- **`slack_update_message` and `slack_delete_message`** edit or delete one of the
+  signed-in user's own messages and refuse any other with `not_your_message`.
+  Each reads the message and compares its author with `auth.test` before
+  `chat.update` or `chat.delete` is called, because a workspace admin's token can
+  delete other people's messages at Slack. They carry the guards a send carries:
+  `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, the strict hold and the session
+  receipt. A message link supplies the conversation, the timestamp and, for a
+  reply, its thread. On by default, like the other write tools;
+  `SLACK_MCP_EDIT_TOOLS=off` withholds both and refuses them if called. Seen live
+  on 2026-12-08 with an app token: a message in a DM to self was edited, then
+  deleted. 24 tools, 6 of them write-path; the read profile stays at 15
+  (#325, #351).
 - **`SLACK_MCP_TEAM_ID`** binds a server to one Slack workspace. A credential from
   the environment, the token file, the Keychain or memory is checked with
   `auth.test` before it is used, saved or migrated, and a refresh from Chrome
@@ -130,6 +161,46 @@ credentials carry the same effective access as the signed-in browser user.
   in storage, and this makes sure each holds the right one. Unset, nothing
   changes. Thanks to @mkaput, who built it in their fork in September and
   brought it here (#340).
+
+### Fixed
+
+- **`SLACK_NO_AUTO_REFRESH` is read.** Smithery sets it when a user turns
+  auto-refresh off, and nothing in `lib/` or `src/` read it, so a server with
+  nothing stored read the browser session anyway. It is now checked where every
+  Chrome read starts: no extraction, no proactive or auth-retry refresh, no
+  background timer, and `slack_refresh_tokens` answers `auto_refresh_disabled`.
+  `--setup` and `npm run tokens:auto` still read Chrome, because a person asked
+  for it by name (#322, #349).
+- **A tool call with no credentials answers `missing_credentials`** and names the
+  setup command. It answered `tool_call_failed` and advised a retry (#349).
+- **`slack_get_full_conversation` no longer claims to be read-only.** It writes a
+  file when `output_file` is given. Thanks to @michaelyoussef396, whose commit
+  from their fork is on `main` under their name (#332, #348).
+- **Two refreshes at once share one read of Chrome.** The second came back empty
+  (#340).
+- **`slack_health_check` reports a credential-store failure with its code**, such
+  as `keychain_migration_failed`, where it failed the call (#340).
+
+### For contributors
+
+- A pull request from a fork runs its checks when it opens, unless the GitHub
+  account is brand new. Until 8 December every first-time contributor waited for
+  a maintainer to approve them; #340 waited six days.
+- `.githooks/pre-push` checks a push to a contributor's branch the way CI checks
+  a fork pull request (#346).
+- Six test suites written on 18 November reached `main`, and
+  `check-version-parity.js` takes `--root` and `--offline`, so its test runs the
+  real script in place (#347).
+
+### Maintenance
+
+- The browser Worker kept in `workers/browser-ops/` (not part of the npm package)
+  runs `@cloudflare/puppeteer` 2.0.1, which drops `ws`, `extract-zip` and
+  `basic-ftp` from its tree. It was deployed on 2026-12-08 (#305, #343).
+- `cross-spawn` 7.1.2 in the development dependencies (#342), and three pinned
+  Actions moved (#341).
+- `loadTokens`, `loadTokensReadOnly`, `saveTokens` and `extractFromChrome` in
+  `lib/token-store.js` return promises (#340).
 
 ## [5.3.0] - 2026-11-30
 
@@ -1630,7 +1701,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.3.0...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.4.0...HEAD
+[5.4.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.3.0...v5.4.0
 [5.3.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.1...v5.3.0
 [5.2.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.0...v5.2.1
 [5.2.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.1.0...v5.2.0
