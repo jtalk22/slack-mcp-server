@@ -280,6 +280,7 @@ Set `SLACK_MCP_EXTRACTION_MODE=leveldb` to skip the AppleScript fallback entirel
 | `keychain_access_denied` | Chrome's Safe Storage key was refused | Grant this terminal Full Disk Access in System Settings → Privacy & Security, then retry |
 | `keychain_timeout` | The Safe Storage key lookup exceeded the timeout | Unlock the macOS Keychain and retry, or raise `SLACK_MCP_KEYCHAIN_TIMEOUT_MS` (default 15000) |
 | `keychain_lookup_failed` | The Keychain refused the Safe Storage key | Unlock the macOS Keychain and allow this terminal Keychain access in System Settings → Privacy & Security |
+| `auto_refresh_disabled` | `SLACK_NO_AUTO_REFRESH` is set, so the server does not read Chrome | Store credentials with `npx -y @jtalk22/slack-mcp --setup`, or unset `SLACK_NO_AUTO_REFRESH` |
 | `unsupported_platform` | Not macOS | Enter the token manually, or set `SLACK_TOKEN` and `SLACK_COOKIE` in the environment |
 | `chrome_extraction_failed` | Chrome returned an error that fits no case above | Read the `detail` field for the underlying Chrome error, then retry |
 | `workspace_mismatch` | Extracted Chrome session belongs to a different workspace than `SLACK_MCP_TEAM_ID` | Sign in to the workspace matching `SLACK_MCP_TEAM_ID` in Chrome, then retry, or update `SLACK_MCP_TEAM_ID` |
