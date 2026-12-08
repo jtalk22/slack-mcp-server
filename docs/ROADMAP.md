@@ -19,6 +19,8 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 - One-click install for Cursor and VS Code, and a plugin for Claude Code.
 - A second way to connect: a private Slack app of your own (`--setup app`),
   read-only unless you add the write scopes, and it does not expire.
+- `SLACK_MCP_TEAM_ID`, which binds a server to one workspace, and `SLACK_NO_AUTO_REFRESH`,
+  which keeps it out of Chrome.
 - Source-linked catch-up evidence gathered locally for your calling agent.
 - Three bundled playbooks for catch-up, workflow profiles and safe sending,
   served as MCP skills, resources and prompts. Add your own with

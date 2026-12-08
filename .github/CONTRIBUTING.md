@@ -76,6 +76,10 @@ author, and this list keeps growing beside the contributors graph.
   canvas reads, from a July 2026 commit in their fork
   ([#316](https://github.com/jtalk22/slack-mcp-server/pull/316)).
 
+- **[@michaelyoussef396](https://github.com/michaelyoussef396)** — `slack_get_full_conversation` marked
+  as not read-only, because it writes an export file, with a schema test for every tool
+  ([#348](https://github.com/jtalk22/slack-mcp-server/pull/348)).
+
 - **[@mkaput](https://github.com/mkaput)** — `SLACK_MCP_TEAM_ID`, which binds a server's credentials
   and its refreshes from Chrome to one Slack workspace, checked with `auth.test` before a credential
   is used, saved or migrated ([#340](https://github.com/jtalk22/slack-mcp-server/pull/340)).
