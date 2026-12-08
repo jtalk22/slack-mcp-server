@@ -10,8 +10,8 @@
 import express from "express";
 import { randomBytes } from "crypto";
 import { fileURLToPath } from "url";
-import { dirname, join } from "path";
-import { readFileSync, writeFileSync } from "fs";
+import { dirname, join, resolve } from "path";
+import { readFileSync, realpathSync, writeFileSync } from "fs";
 import { homedir } from "os";
 import { loadTokensReadOnly } from "../lib/token-store.js";
 import { PUBLIC_METADATA, RELEASE_VERSION } from "../lib/public-metadata.js";
@@ -159,6 +159,18 @@ function extractContent(result) {
   return result;
 }
 
+function sendHandlerResult(res, result) {
+  const payload = extractContent(result);
+  if (result?.isError) {
+    return res.status(400).json(payload);
+  }
+  return res.json(payload);
+}
+
+function queryCursor(req) {
+  return typeof req.query.cursor === "string" ? { cursor: req.query.cursor } : {};
+}
+
 // Root endpoint (no auth required)
 app.get("/", (req, res) => {
   res.json({
@@ -231,9 +243,10 @@ app.get("/conversations", authenticate, async (req, res) => {
   try {
     const result = await handleListConversations({
       types: req.query.types || "im,mpim",
-      limit: safeParseInt(req.query.limit, 100)
+      limit: safeParseInt(req.query.limit, 100),
+      ...queryCursor(req),
     });
-    res.json(extractContent(result));
+    sendHandlerResult(res, result);
   } catch (e) {
     sendStructuredError(res, 500, "list_conversations_failed", String(e?.message || e));
   }
@@ -260,9 +273,10 @@ app.get("/conversations/:id/history", authenticate, async (req, res) => {
       limit: safeParseInt(req.query.limit, 50),
       oldest: req.query.oldest,
       latest: req.query.latest,
-      resolve_users: req.query.resolve_users !== "false"
+      resolve_users: req.query.resolve_users !== "false",
+      ...queryCursor(req),
     });
-    res.json(extractContent(result));
+    sendHandlerResult(res, result);
   } catch (e) {
     sendStructuredError(res, 500, "history_failed", String(e?.message || e));
   }
@@ -290,9 +304,11 @@ app.get("/conversations/:id/thread/:ts", authenticate, async (req, res) => {
   try {
     const result = await handleGetThread({
       channel_id: req.params.id,
-      thread_ts: req.params.ts
+      thread_ts: req.params.ts,
+      ...(req.query.limit !== undefined ? { limit: safeParseInt(req.query.limit, 200) } : {}),
+      ...queryCursor(req),
     });
-    res.json(extractContent(result));
+    sendHandlerResult(res, result);
   } catch (e) {
     sendStructuredError(res, 500, "thread_fetch_failed", String(e?.message || e));
   }
@@ -334,9 +350,10 @@ app.get("/search", authenticate, async (req, res) => {
     }
     const result = await handleSearchMessages({
       query: req.query.q,
-      count: safeParseInt(req.query.count, 20)
+      count: safeParseInt(req.query.count, 20),
+      ...queryCursor(req),
     });
-    res.json(extractContent(result));
+    sendHandlerResult(res, result);
   } catch (e) {
     sendStructuredError(res, 500, "search_failed", String(e?.message || e));
   }
@@ -369,9 +386,10 @@ app.post("/messages", authenticate, async (req, res) => {
 app.get("/users", authenticate, async (req, res) => {
   try {
     const result = await handleListUsers({
-      limit: safeParseInt(req.query.limit, 100)
+      limit: safeParseInt(req.query.limit, 100),
+      ...queryCursor(req),
     });
-    res.json(extractContent(result));
+    sendHandlerResult(res, result);
   } catch (e) {
     sendStructuredError(res, 500, "list_users_failed", String(e?.message || e));
   }
@@ -486,7 +504,20 @@ async function main() {
   });
 }
 
-main().catch(e => {
-  console.error("Fatal error:", e);
-  process.exit(1);
-});
+export { app };
+
+function isDirectEntrypoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  }
+}
+
+if (isDirectEntrypoint()) {
+  main().catch(e => {
+    console.error("Fatal error:", e);
+    process.exit(1);
+  });
+}

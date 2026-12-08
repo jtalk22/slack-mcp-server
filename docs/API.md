@@ -2,7 +2,7 @@
 
 <!-- Generated from lib/tools.js by scripts/generate-api-docs.js. -->
 
-The local package exposes 24 tools. Parameter names, required fields, and descriptions below are generated from the same schemas your MCP client receives.
+The local package exposes 25 tools. Parameter names, required fields, and descriptions below are generated from the same schemas your MCP client receives.
 
 ## Reading results
 
@@ -14,7 +14,7 @@ History, thread, search, conversation-list and user-list reads return `next_curs
 
 ## Choosing a tool profile
 
-`SLACK_MCP_TOOLS=all` advertises all 24 tools. `essentials` advertises 6 common tools; `read` advertises the 15 read-only tools. Run `npm run measure:tools` to compare estimated schema tokens. These profiles narrow discovery; use your client's approval controls to govern writes.
+`SLACK_MCP_TOOLS=all` advertises all 25 tools. `essentials` advertises 6 common tools; `read` advertises the 15 read-only tools. Run `npm run measure:tools` to compare estimated schema tokens. These profiles narrow discovery; use your client's approval controls to govern writes.
 
 ## First useful workflow
 
@@ -184,6 +184,30 @@ Delete one of your own messages. Refuses a message someone else wrote, even when
 | `confirm_untrusted_context` | boolean | no | Release a delete that strict provenance held, only after the operator confirms it. |
 
 Acts only on a message the signed-in user wrote, checked the same way as `slack_update_message`, even where Slack would let the token delete other people's messages (an admin's can). A deleted message cannot be restored. The write allowlist and `--read-only` apply, and strict provenance holds the delete like a send. Slack's refusals come back as named codes: `cant_delete_message`, `message_not_found`, `is_inactive`. Needs the `chat:write` scope.
+
+---
+
+### slack_upload_file
+
+Upload a local file (up to 20 MB; non-empty) and share it to a channel, DM, or thread via Slack's external-upload flow
+
+**Writes to Slack.** Ask your client to require approval before executing this tool.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `channel_id` | string | yes | Where to share the file: ID, #channel, @handle (their DM) or Slack message link, or a user ID. A message link shares it in that message's thread. |
+| `file_path` | string | no | Path to the local file to upload (max 20 MB; required unless complete_file_id is finalizing a partial upload) |
+| `filename` | string | no | Filename shown in Slack (defaults to the local file's basename) |
+| `title` | string | no | Optional display title for the uploaded file |
+| `initial_comment` | string | no | Optional message text posted alongside the file |
+| `thread_ts` | string | no | Optional parent message timestamp to share the file inside a thread |
+| `alt_text` | string | no | Optional alt-text description for images |
+| `snippet_type` | string | no | Optional syntax identifier for text or code files (e.g. python, javascript) |
+| `complete_file_id` | string | no | Finalize a partial upload (F…) whose bytes already reached Slack's upload URL when files.completeUploadExternal failed |
+| `provenance` | string | no | strict holds this upload once outside-authored text has been read. Can only tighten SLACK_MCP_PROVENANCE. Values: `off`, `label`, `strict`. |
+| `confirm_untrusted_context` | boolean | no | Release an upload that strict provenance held, only after the operator confirms it. |
+
+Uploads a local non-empty file up to 20 MB via `files.getUploadURLExternal` and `files.completeUploadExternal`, validating the returned upload URL with `assertSlackUrl` before transferring bytes. Carries `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, strict-provenance hold, and session-receipt counting. If bytes reach Slack's upload URL and completion fails, returns `partial_upload_incomplete` naming `file_id` so the caller can finalize with `complete_file_id` without re-uploading. Needs `files:write` (and `im:write` when opening a new DM by user ID).
 
 ---
 

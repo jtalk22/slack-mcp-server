@@ -6,6 +6,7 @@
 import { credentialKind, loadTokensReadOnly, saveTokens, extractFromChrome, getLastExtractionError, fixForExtractionCode, getFromFile, getStorageInfo, TOKEN_FILE, META_FILE, KEYCHAIN_SERVICE } from "../lib/token-store.js";
 import { slackAPI } from "../lib/slack-client.js";
 import { SETUP_APP_COMMAND, describeCredentialKind } from "../lib/slack-app.js";
+import { OAUTH_GRANT_FILE, clearOAuthRefreshGrant } from "../lib/oauth-refresh.js";
 import * as readline from "readline";
 
 const command = process.argv[2];
@@ -208,6 +209,8 @@ async function clearTokens() {
 
   removeFile(TOKEN_FILE, "token file");
   removeFile(META_FILE, "metadata file");
+  removeFile(OAUTH_GRANT_FILE, "OAuth grant file");
+  clearOAuthRefreshGrant();
 
   const securityArgs = (account) => ["delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account];
   const tokenResult = spawnSync("security", securityArgs("token"), { stdio: "ignore" });

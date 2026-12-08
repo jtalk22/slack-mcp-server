@@ -38,6 +38,7 @@ import { PUBLIC_METADATA, RELEASE_VERSION } from "../lib/public-metadata.js";
 import { isReadOnlyRun, WRITE_PATH_TOOLS, getActiveToolProfile } from "../lib/tools.js";
 import { isAppToken, describeCredentialKind, SETUP_APP_COMMAND, WRITE_SCOPES } from "../lib/slack-app.js";
 import { authTest, readSecret, runAppSetup, scopeSummaryLines } from "../lib/app-setup.js";
+import { saveOAuthRefreshGrant } from "../lib/oauth-refresh.js";
 import { readWriteAllowlist, WRITE_CHANNELS_ENV } from "../lib/write-allowlist.js";
 import { hostedPitch } from "../lib/hosted-pitch.js";
 import { resolveGateMode } from "../lib/message-provenance.js";
@@ -236,6 +237,7 @@ async function runAppFlow() {
     ask: (prompt) => readSecret({ prompt }),
     validate: (token) => validateTokens(token, null),
     save: (token) => persistTokens(token, null),
+    saveOAuthGrant: (grant) => saveOAuthRefreshGrant(grant),
     print,
     toolNames: getActiveToolProfile().tools.map((tool) => tool.name),
   });

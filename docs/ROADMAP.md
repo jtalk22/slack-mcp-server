@@ -7,7 +7,8 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 
 ## Available now
 
-- 24 local tools across Slack reads (files and canvases included), writes, workflow profiles, and catch-up.
+- 25 local tools across Slack reads (files and canvases included), writes, workflow profiles, and catch-up.
+- Guarded local file upload (`slack_upload_file`, up to 20 MB) using Slack's external-upload flow (`files.getUploadURLExternal` + `files.completeUploadExternal`), host-checked before local bytes leave the machine, with partial-upload recovery via `complete_file_id` and full `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, and strict-provenance guards.
 - Edit and delete your own messages (`slack_update_message`, `slack_delete_message`): the
   message is read first and changed only when the signed-in user wrote it. Both
   obey `--read-only` and `SLACK_MCP_WRITE_CHANNELS` and are counted in the session
@@ -18,7 +19,10 @@ and [changelog](../CHANGELOG.md) describe what is available now.
   may touch, beside `--read-only`.
 - One-click install for Cursor and VS Code, and a plugin for Claude Code.
 - A second way to connect: a private Slack app of your own (`--setup app`),
-  read-only unless you add the write scopes, and it does not expire.
+  read-only unless you add the write scopes, supporting both non-expiring `xoxp-`
+  tokens and rotating `xoxe.xoxp-` OAuth user tokens (auto-refreshed via
+  `oauth.v2.access`), with concurrent OAuth unread counting and search-backed
+  thread/mention recovery.
 - `SLACK_MCP_TEAM_ID`, which binds a server to one workspace, and `SLACK_NO_AUTO_REFRESH`,
   which keeps it out of Chrome.
 - Source-linked catch-up evidence gathered locally for your calling agent.
@@ -29,13 +33,12 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 - Automatic macOS Chrome extraction, isolated workspace profiles, and selectable
   credential storage; manual credentials on Windows and Linux.
 - stdio and self-hosted HTTP with shared handlers and protocol conformance tests.
-- Cursors on history, threads, search and the conversation and user lists: each returns `next_cursor` (null at the end), and passing it as `cursor` reads the next page within the same limits.
+- Cursors on history, threads, search and the conversation and user lists across both MCP tools and the local web REST endpoints: each returns `next_cursor` (null at the end), and passing it as `cursor` reads the next page within the same limits.
 
 ## Next improvements
 
 | Improvement | User benefit | Delivery requirement |
 |---|---|---|
-| File upload using Slack's current upload flow | Send the report or artifact alongside the explanation | Use the external-upload API and test partial-upload recovery |
 | Automatic setup beyond Chrome on macOS | Set up from the Slack desktop app, or on Windows, without pasting credentials | Keep the named failure codes, keep everything on the machine, and test against a synthetic estate |
 | Drafts before sends | Have the agent write a reply that you send yourself from Slack | A Slack-native draft, under the same guards as the write tools |
 

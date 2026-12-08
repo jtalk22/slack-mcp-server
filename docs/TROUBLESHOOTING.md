@@ -308,7 +308,7 @@ The Safe Storage key is looked up once per run and cached, so a failing Keychain
 
 ## App token errors
 
-These come from a user token (`xoxp-`) made by [your own Slack app](SETUP.md#your-own-slack-app). A browser session never produces them.
+These come from a user token (`xoxp-`, or rotating `xoxe.xoxp-`) made by [your own Slack app](SETUP.md#your-own-slack-app). A browser session never produces them.
 
 ### `missing_scope`
 
@@ -325,6 +325,14 @@ These come from a user token (`xoxp-`) made by [your own Slack app](SETUP.md#you
 **Cause:** Slack no longer accepts the token. It does not expire, so the usual causes are that the app was uninstalled or deleted, its token was revoked, or the account was deactivated.
 
 **Fix:** reinstall the app (**Install App**, then **Reinstall**), copy the User OAuth Token again, and run `npx -y @jtalk22/slack-mcp --setup app`. Nothing is refreshed from Chrome for an app token, by design: a browser session saved over it would change who this server acts as.
+
+### `oauth_refresh_failed`
+
+**Symptom:** a tool returns `code: "oauth_refresh_failed"` when using a rotating app token (`xoxe.xoxp-`).
+
+**Cause:** Slack rejected the `oauth.v2.access` refresh grant (for example `invalid_refresh_token` if the single-use `xoxe-` refresh token was already spent outside this server, or `invalid_client_id`).
+
+**Fix:** copy a fresh `xoxe.xoxp-` access token and `xoxe-` refresh token from your app's **OAuth & Permissions** page and run `npx -y @jtalk22/slack-mcp --setup app`, or update `SLACK_MCP_XOXP_TOKEN`, `SLACK_MCP_REFRESH_TOKEN`, and `SLACK_MCP_CLIENT_ID`.
 
 ### Unread counts look short
 
