@@ -12,7 +12,7 @@
 
 <p>Unreads, threads, and search — in your agent’s context, from the session you already have.<br>No Slack app. No admin queue. No Business+ invoice.</p>
 
-<p><a href="https://github.com/jtalk22/slack-mcp-server/releases"><img src="https://img.shields.io/badge/50%2B-releases_in_11_months-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 50 releases in 11 months"></a> <a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img src="https://img.shields.io/badge/30%2C000%2B-downloads-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 30,000 downloads"></a> <a href="https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/570%2B-tests_on_every_change-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 570 tests on every change"></a></p>
+<p><a href="https://github.com/jtalk22/slack-mcp-server/releases"><img src="https://img.shields.io/badge/50%2B-releases_in_11_months-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 50 releases in 11 months"></a> <a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img src="https://img.shields.io/badge/36%2C000%2B-downloads-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 36,000 downloads"></a> <a href="https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/730%2B-tests_on_every_change-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="More than 730 tests on every change"></a></p>
 
 <p><strong>Copied whole by two projects. Republished on npm by a third.</strong><br>That is what the MIT licence is for.</p>
 
@@ -80,12 +80,12 @@ Already running another Slack MCP server? [What carries over](docs/MIGRATING.md)
 
 | | Slack official MCP | **Slack MCP Server — local** |
 |---|---|---|
-| Starting point | A Slack-managed remote integration | The Slack session already in Chrome |
-| Workspace control | Governed by workspace integration settings | **No Slack app or admin request for the local path** |
-| Transport | Streamable HTTP | **Local stdio** |
+| Starting point | A Slack-managed remote integration | The Slack session already in Chrome, or a private app you create |
+| Workspace control | Governed by workspace integration settings | **No Slack app or admin request for the browser-session path** |
+| Transport | Streamable HTTP | **Local stdio (plus stateless self-hosted HTTP)** |
 | Client surface | Slack's supported partner integrations | **Any stdio MCP client** |
-| Authentication | OAuth | **Existing browser session** |
-| Credential lifetime | Managed OAuth | Rotating session with health checks and refresh |
+| Authentication | OAuth | **Existing browser session, or your own Slack app (`xoxp-` / `xoxe.xoxp-`)** |
+| Credential lifetime | Managed OAuth | Session health checks + macOS refresh, or non-expiring / `oauth.v2.access` auto-rotated app token |
 | Product surface | Broad Slack-native capabilities | **25 tools across read, act, and automate** |
 | Protocol | Slack-managed | **MCP 2026-07-28 and every 2025 revision, from the same binary** |
 | Runtime | Slack-managed | **MIT code on your machine** |
@@ -116,7 +116,7 @@ Treat browser-session automation as an acceptable-use decision for you and your 
 | What limits it | Your own access | Your own access and the scopes you gave the app; Slack enforces them |
 | Operating systems | Automatic on macOS; elsewhere you paste a token and a cookie | Any |
 
-Start with the session if you want no setup. Choose your own app when the session keeps dying, when you are on Windows or Linux, or when you want Slack itself to hold the line on what an agent may do: the read-only app has no write scope, so a send fails at Slack whatever a model asks for. This was run against a live workspace before 5.3.0 shipped (and re-measured with concurrent OAuth pacing): a reaction attempted with the read-only app came back `missing_scope`, naming `reactions:write`, and 44 conversations were read and counted in under five seconds.
+Start with the session if you want no setup. Choose your own app when the session keeps dying (since 16 November 2026, fresh desktop Chrome and Edge sign-ins bind to an in-browser key whose `dbd` cookie expires about 30 minutes after Chrome closes), when you are on Windows or Linux, or when you want Slack itself to hold the line on what an agent may do: the read-only app has no write scope, so a send fails at Slack whatever a model asks for. This was run against a live workspace before 5.3 shipped and re-measured in 5.5 with concurrent OAuth pacing and search-backed thread recovery: a reaction attempted with the read-only app came back `missing_scope`, naming `reactions:write`, and 44 conversations were read and counted in 4.58 seconds (down from about 25 seconds), surfacing unread thread replies alongside channel and DM unreads.
 
 ```sh
 npx -y @jtalk22/slack-mcp --setup app            # a read-only app
@@ -312,10 +312,11 @@ Add your team's own with `SLACK_MCP_SKILLS_DIR=/path/to/skills`, a folder of pla
 
 Every message this server returns becomes text in a model's context, next to your own instructions. Slack is a shared bus: a channel can hold Slack Connect participants from another workspace, guests, and apps relaying content from outside Slack entirely — and the same toolset that reads also writes. That adjacency is the risk worth naming.
 
-- Credential files are owner-only; Keychain-only mode keeps plaintext credentials off disk.
-- Configuration fails closed for unknown storage modes and invalid profiles.
-- Writes are atomic and shared credential state is process-locked.
-- The local web server binds to localhost; workspace write tools carry destructive annotations.
+- Credential files are owner-only; Keychain-only mode keeps plaintext credentials and OAuth refresh grants off disk.
+- Configuration fails closed for unknown storage modes, workspace-team mismatches, and invalid profiles.
+- Writes are atomic, local file uploads read from a single opened file descriptor, and shared credential state is process-locked.
+- Inbound file downloads and outbound external-upload URLs are parsed and checked against Slack's hosts (`assertSlackUrl`) before any credential or local file byte leaves the machine; upload transfers never send bearer or cookie headers to pre-signed URLs.
+- The local web server binds to localhost; workspace write tools carry destructive annotations, and edit/delete tools pre-read the target message so even an admin token cannot alter someone else's post.
 - Every release publishes from CI with npm provenance.
 
 <p align="center">
@@ -338,7 +339,7 @@ It fails closed: an author this server cannot positively place inside your works
 
 A label is advice to the model reading it. It is unsigned, it can be stripped by anything downstream, and it raises the cost of an injected instruction without making one impossible.
 
-`strict` mode additionally holds `slack_send_message` once the session has read outside-authored text. The hold is released by `confirm_untrusted_context`, which the caller sets — so it interrupts the send and puts it on the record, but it cannot prove a human approved it.
+`strict` mode additionally holds `slack_send_message`, `slack_update_message`, `slack_delete_message`, and `slack_upload_file` once the session has read outside-authored text (messages, files, or canvases). The hold is released by `confirm_untrusted_context`, which the caller sets — so it interrupts the write and puts it on the record in `slack_session_report`, but it cannot prove a human approved it.
 
 Two surfaces are still unlabelled, and knowing that is better than assuming otherwise: user display names, real names and titles from the user tools, and channel topics and purposes from `slack_list_conversations`, are attacker-settable free text that reaches the model without an origin stamp.
 
