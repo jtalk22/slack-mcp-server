@@ -52,6 +52,7 @@ const result = [
   "## Reading results", "",
   "Tools return MCP text content containing JSON. Parse `result.content[0].text` to read the payload; tool errors may set `isError`. The protocol layer adds the metadata required by the negotiated MCP revision.", "",
   "Slack timestamps such as `oldest`, `latest`, and `thread_ts` are Unix seconds in string form. The catch-up tool's `since` accepts ISO 8601. Opt into `include_rich_message_fields` to retain attachments, blocks, metadata, files, and reactions on supported reads.", "",
+  "History, thread, search, conversation-list and user-list reads return `next_cursor`, which is null on the last page. Pass it back as `cursor` to continue; a cursor never raises the `limit` or `count` that bounds a page.", "",
   "## Choosing a tool profile", "",
   `\`SLACK_MCP_TOOLS=all\` advertises all ${TOOLS.length} tools. \`essentials\` advertises ${ESSENTIALS_TOOLS.length} common tools; \`read\` advertises the ${READ_TOOLS.length} read-only tools. Run \`npm run measure:tools\` to compare estimated schema tokens. These profiles narrow discovery; use your client's approval controls to govern writes.`, "",
   "## First useful workflow", "",
