@@ -350,7 +350,7 @@ test("uploads file bytes via getUploadURLExternal -> raw POST (no auth leak) -> 
   assert.equal(body.channel, CHANNEL);
   assert.equal(body.thread_ts, "1712345678.000100");
   assert.equal(body.size_bytes, 36);
-  assert.match(body.permalink, /revasser\.slack\.com\/files/);
+  assert.match(body.permalink, /^https:\/\/revasser\.slack\.com\/files\//);
 
   assert.deepEqual(rig.apiCalls.map((c) => c.method), [
     "files.getUploadURLExternal",
