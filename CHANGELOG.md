@@ -120,6 +120,19 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.5.0] - 2026-12-08
+
+### Upload a file, count OAuth unreads fast, rotate app tokens, page the REST routes
+
+An agent can now upload a local file alongside its answer through Slack's external-upload flow, under the same write guards and host checks as the other tools. Connecting through a private Slack app gets faster unread catch-up, search-backed thread and mention recovery, and automatic token rotation when a workspace turns OAuth rotation on. The local web server's five paged REST routes now take `cursor` and return `next_cursor` to match the MCP tools. The surface goes from 24 tools to 25 (15 read-only, 7 write-path, 3 local workflow), with 738 tests on every change.
+
+### Added
+
+- **`slack_upload_file`** uploads a local file (up to 20 MB) to a channel, DM or thread using Slack's external-upload flow (`files.getUploadURLExternal` followed by a raw byte POST and `files.completeUploadExternal`). The file is opened once and checked and read from that descriptor, the upload URL is checked with `assertSlackUrl` before any local bytes leave the machine, and neither the bearer token nor any cookie is sent to the pre-signed upload URL. If the bytes upload and finalization fails transiently, completion is retried once without re-uploading; if finalization still fails, `partial_upload_incomplete` returns the uploaded `file_id` and `shared: false`, and calling `slack_upload_file` with `complete_file_id` finishes sharing without uploading the bytes again. Carries MCP's destructive annotation and obeys `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, the strict-provenance hold, four-way conversation addressing (ID, `#channel`, `@handle`, message link), and `slack_session_report`. `--setup app --write` adds `files:write` (#327, #354).
+- **Concurrent OAuth unread counting and search-backed thread/mention recovery** (`lib/app-unreads.js`, `lib/slack-client.js`). Official OAuth user tokens use dedicated pacing (`SLACK_MCP_APP_MIN_REQUEST_INTERVAL_MS`, default 50 ms; `SLACK_MCP_APP_MAX_CONCURRENCY`, default 6) while browser sessions keep conservative pacing (350 ms / 3) for Enterprise Grid anomaly safety, and `readUnreadsForAppToken` checks conversations through a bounded worker pool (`SLACK_MCP_APP_UNREAD_CONCURRENCY`, default 6). When `search:read` is granted, `search.messages` also queries workspace-wide `@mentions` and replies in threads the signed-in user participated in after the unread cutoff, recovering thread activity across conversations outside the 40-conversation scan cap while keeping honest reporting about Slack's unsubscribed sidebar badges. Measured live on 2026-12-08 against a 44-conversation workspace (39 checked): unread scan dropped from ~25 seconds to 4.58 seconds and surfaced live unread thread replies (#353).
+- **Rotating OAuth user-token (`xoxe.xoxp-`) auto-refresh** (`lib/oauth-refresh.js`). Workspaces that turn on Slack OAuth token rotation issue 12-hour `xoxe.xoxp-` user tokens paired with single-use `xoxe-1-` refresh tokens. `isAppToken` now accepts `xoxe.xoxp-`, `--setup app` prompts for the optional refresh grant (`refresh_token`, `client_id`, optional `client_secret`), and `SLACK_MCP_REFRESH_TOKEN`, `SLACK_MCP_CLIENT_ID`, and `SLACK_MCP_CLIENT_SECRET` supply it from the environment. Concurrent callers share a single-flight `oauth.v2.access` (`grant_type=refresh_token`) redemption so a single-use refresh token is never spent twice; `checkTokenHealth` rotates proactively within five minutes of expiry; `keychain-only` mode keeps refresh grants off disk; and failed rotations surface `oauth_refresh_failed` rather than Chrome extraction advice (#354).
+- **Cursors on the local web server's five paged REST routes** (`src/web-server.js`). `GET /conversations`, `GET /conversations/:id/history`, `GET /conversations/:id/thread/:ts` (along with `limit`), `GET /search`, and `GET /users` forward `cursor` to the shared handlers and return HTTP 400 when a handler reports `isError` (such as `invalid_cursor` on a mismatched search cursor), closing the gap noted in 5.4.0 (#354).
+
 ## [5.4.0] - 2026-12-08
 
 ### Read to the end, fix what you sent, stay in the right workspace
@@ -1701,7 +1714,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.4.0...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.0...HEAD
+[5.5.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.4.0...v5.5.0
 [5.4.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.3.0...v5.4.0
 [5.3.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.1...v5.3.0
 [5.2.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.2.0...v5.2.1
