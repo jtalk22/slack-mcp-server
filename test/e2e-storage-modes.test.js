@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir, platform } from "node:os";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // End-to-end coverage of the storage backends: each test boots the real MCP
 // server (src/server.js) over stdio in a sandboxed HOME and drives it with
@@ -219,4 +219,21 @@ test("e2e: an invalid profile kills the server at startup with a clear error", a
   const { code, stderr } = await expectStartupFailure(sandboxHome(), { SLACK_MCP_PROFILE: "Bad Name!" });
   assert.equal(code, 1);
   assert.match(stderr, /Invalid SLACK_MCP_PROFILE/);
+});
+
+test("e2e: a workspace mismatch keeps MCP health and recovery tools available", async () => {
+  const home = sandboxHome();
+  const mock = join(home, "mock-auth.mjs");
+  writeFileSync(mock, `globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, team_id: "TOTHER" }) });`);
+  writeFileSync(join(home, ".slack-mcp-tokens.json"), JSON.stringify({
+    SLACK_TOKEN: "xoxc-synthetic-wrong-workspace",
+    SLACK_COOKIE: "xoxd-synthetic-cookie",
+  }));
+  const result = await callTool(home, {
+    SLACK_MCP_TEAM_ID: "TWORK",
+    SLACK_MCP_TOKEN_STORAGE: "file",
+    // A file URL, not a path: on Windows the ESM loader reads "C:" as a URL scheme.
+    NODE_OPTIONS: `--import=${pathToFileURL(mock).href}`,
+  }, "slack_health_check");
+  assert.equal(result.code, "workspace_mismatch");
 });

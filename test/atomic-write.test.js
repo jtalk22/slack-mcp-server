@@ -104,10 +104,10 @@ test("a lock that never clears is rethrown after the last attempt", () => {
   assert.deepEqual(readdirSync(dir), ["store.json"], "the temp file is removed");
 });
 
-test("saved credentials survive a transient rename lock on the token file", () => {
+test("saved credentials survive a transient rename lock on the token file", async () => {
   const rename = failRename("EPERM", (n) => n === 1);
   try {
-    saveTokens("xoxc-atomic-write-test", "xoxd-atomic-write-test");
+    await saveTokens("xoxc-atomic-write-test", "xoxd-atomic-write-test");
   } finally {
     rename.restore();
   }

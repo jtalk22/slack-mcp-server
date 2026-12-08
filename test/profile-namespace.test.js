@@ -43,10 +43,10 @@ test("a profile namespaces the token file, sidecar, and Keychain service", () =>
   assert.equal(getStorageInfo().profile, "work");
 });
 
-test("saves land in the profile's namespace, not the default one", () => {
+test("saves land in the profile's namespace, not the default one", async () => {
   process.env.SLACK_MCP_TOKEN_STORAGE = "file";
   try {
-    saveTokens(TOKEN, COOKIE);
+    await saveTokens(TOKEN, COOKIE);
   } finally {
     delete process.env.SLACK_MCP_TOKEN_STORAGE;
   }
@@ -56,7 +56,7 @@ test("saves land in the profile's namespace, not the default one", () => {
     "the default namespace must stay untouched");
   const data = JSON.parse(readFileSync(TOKEN_FILE, "utf-8"));
   assert.equal(data.SLACK_TOKEN, TOKEN);
-  assert.equal(loadTokensReadOnly().token, TOKEN);
+  assert.equal((await loadTokensReadOnly()).token, TOKEN);
 });
 
 test("an invalid profile name fails closed at load, naming the rule", () => {

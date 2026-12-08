@@ -460,7 +460,11 @@ app.delete("/reactions", authenticate, async (req, res) => {
 // Start server
 async function main() {
   // Check for credentials
-  const credentials = loadTokensReadOnly();
+  const credentials = await loadTokensReadOnly().catch(error => {
+    if (!error.code?.startsWith("workspace_")) throw error;
+    console.error(error.message);
+    return null; // Keep recovery tools available for a mismatched/expired store.
+  });
   if (!credentials) {
     console.error("WARNING: No Slack credentials found");
     console.error("Run: npx -y @jtalk22/slack-mcp --setup");
