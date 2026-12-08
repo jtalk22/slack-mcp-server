@@ -158,7 +158,7 @@ async function autoExtract() {
   console.log("Requires: signed into Slack at app.slack.com in Chrome at least once.");
   console.log("");
 
-  const tokens = await extractFromChrome();
+  const tokens = await extractFromChrome({ userInitiated: true });
   if (!tokens) {
     const extractionError = getLastExtractionError();
     console.log("Failed to extract tokens from Chrome.");

@@ -340,3 +340,36 @@ test("getStorageInfo reports the mode and whether a plaintext file is present", 
   await loadTokensReadOnly(); // triggers migration
   assert.equal(getStorageInfo().plaintext_file_present, false);
 });
+
+// #322: SLACK_NO_AUTO_REFRESH leaves Chrome alone. Smithery sets this name when
+// a user turns auto-refresh off; until 5.4.0 nothing read it.
+test("SLACK_NO_AUTO_REFRESH is read as on for 1, true, yes and on, in any case, and off otherwise", async () => {
+  const { autoRefreshDisabled } = await import("../lib/token-store.js");
+  for (const value of ["1", "true", "TRUE", "yes", "on", " true "]) assert.equal(autoRefreshDisabled({ SLACK_NO_AUTO_REFRESH: value }), true, value);
+  for (const value of [undefined, "", "0", "false", "no", "off"]) assert.equal(autoRefreshDisabled({ SLACK_NO_AUTO_REFRESH: value }), false, String(value));
+});
+
+test("with SLACK_NO_AUTO_REFRESH set and nothing stored, a load returns no credential and Chrome is never read", async () => {
+  const store = await import("../lib/token-store.js");
+  process.env.SLACK_MCP_TOKEN_STORAGE = "file";
+  rmSync(TOKEN_FILE, { force: true });
+  let chromeReads = 0;
+  store._setChromeScriptAdapterForTests(() => { chromeReads++; return "[]"; });
+  process.env.SLACK_NO_AUTO_REFRESH = "true";
+  const quiet = { error() {} };
+  try {
+    assert.equal(await store.loadTokens(false, quiet), null);
+    assert.equal(await store.loadTokens(true, quiet), null, "a forced refresh does not read Chrome either");
+    assert.equal(await store.extractFromChrome(), null);
+    assert.equal(store.getLastExtractionError()?.code, "auto_refresh_disabled");
+    assert.match(store.fixForExtractionCode("auto_refresh_disabled"), /SLACK_NO_AUTO_REFRESH/);
+    assert.equal(chromeReads, 0);
+    // A person running --setup or tokens:auto asks for the read by name.
+    await store.extractFromChrome({ userInitiated: true });
+    assert.notEqual(store.getLastExtractionError()?.code, "auto_refresh_disabled");
+  } finally {
+    delete process.env.SLACK_NO_AUTO_REFRESH;
+    store._setChromeScriptAdapterForTests(null);
+    store._resetExtractionErrorForTests?.();
+  }
+});
