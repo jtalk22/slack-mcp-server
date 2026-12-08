@@ -76,6 +76,10 @@ author, and this list keeps growing beside the contributors graph.
   canvas reads, from a July 2026 commit in their fork
   ([#316](https://github.com/jtalk22/slack-mcp-server/pull/316)).
 
+- **[@mkaput](https://github.com/mkaput)** — `SLACK_MCP_TEAM_ID`, which binds a server's credentials
+  and its refreshes from Chrome to one Slack workspace, checked with `auth.test` before a credential
+  is used, saved or migrated ([#340](https://github.com/jtalk22/slack-mcp-server/pull/340)).
+
 - **[@rvandam](https://github.com/rvandam)** — rich Slack message fields: surfacing the
   `attachments`, `blocks`, `metadata`, `files`, and `reactions` that Slack stores outside the
   plain message `text` ([#143](https://github.com/jtalk22/slack-mcp-server/pull/143)).

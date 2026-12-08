@@ -192,6 +192,8 @@ test("a wrong kind of token is named for what it is", () => {
   assert.match(wrongTokenMessage(""), /Nothing was entered/);
   assert.match(rejectedTokenMessage("invalid_auth"), /Copy the User OAuth Token again/);
   assert.match(rejectedTokenMessage("token_revoked"), /Reinstall/);
+  assert.match(rejectedTokenMessage("workspace_mismatch"), /SLACK_MCP_TEAM_ID/);
+  assert.doesNotMatch(rejectedTokenMessage("workspace_mismatch"), /network/i);
   assert.match(rejectedTokenMessage("fetch failed"), /network/);
 });
 

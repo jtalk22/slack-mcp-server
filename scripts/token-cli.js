@@ -3,7 +3,7 @@
  * Token CLI - Manage Slack tokens
  */
 
-import { loadTokensReadOnly, saveTokens, extractFromChrome, getLastExtractionError, fixForExtractionCode, getFromFile, getStorageInfo, TOKEN_FILE, META_FILE, KEYCHAIN_SERVICE } from "../lib/token-store.js";
+import { credentialKind, loadTokensReadOnly, saveTokens, extractFromChrome, getLastExtractionError, fixForExtractionCode, getFromFile, getStorageInfo, TOKEN_FILE, META_FILE, KEYCHAIN_SERVICE } from "../lib/token-store.js";
 import { slackAPI } from "../lib/slack-client.js";
 import { SETUP_APP_COMMAND, describeCredentialKind } from "../lib/slack-app.js";
 import * as readline from "readline";
@@ -45,7 +45,7 @@ async function main() {
  * setup wizard, where it is asked for by name.
  */
 function refusedForAppToken() {
-  if (loadTokensReadOnly()?.kind !== "app") return false;
+  if (credentialKind() !== "app") return false;
   console.log("Not applicable: an app token does not rotate. Nothing was changed.");
   console.log(`If Slack rejects the token, reinstall the app and run: ${SETUP_APP_COMMAND}`);
   console.log("To go back to a browser session, run: npx -y @jtalk22/slack-mcp --setup");
@@ -64,7 +64,7 @@ function storageModeLine() {
 }
 
 async function showStatus() {
-  const creds = loadTokensReadOnly();
+  const creds = await loadTokensReadOnly();
   // Storage info is read AFTER the load so it reflects a migration the load
   // may have just performed (plaintext_file_present would otherwise be stale).
   const { storage, line } = storageModeLine();
@@ -137,7 +137,7 @@ async function manualRefresh() {
     process.exit(1);
   }
 
-  saveTokens(token, cookie);
+  await saveTokens(token, cookie);
   console.log("");
   console.log("Tokens saved!");
 
@@ -158,7 +158,7 @@ async function autoExtract() {
   console.log("Requires: signed into Slack at app.slack.com in Chrome at least once.");
   console.log("");
 
-  const tokens = extractFromChrome();
+  const tokens = await extractFromChrome();
   if (!tokens) {
     const extractionError = getLastExtractionError();
     console.log("Failed to extract tokens from Chrome.");
@@ -173,7 +173,7 @@ async function autoExtract() {
     process.exit(1);
   }
 
-  saveTokens(tokens.token, tokens.cookie);
+  await saveTokens(tokens.token, tokens.cookie);
   console.log("Tokens extracted and saved!");
 
   try {
