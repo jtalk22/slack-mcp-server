@@ -19,7 +19,7 @@
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { pathToFileURL } from "node:url";
 
-import { loadTokensReadOnly } from "../lib/token-store.js";
+import { loadTokensReadOnly, autoRefreshDisabled } from "../lib/token-store.js";
 import { checkTokenHealth } from "../lib/slack-client.js";
 import { getActiveToolProfile } from "../lib/tools.js";
 import { RELEASE_VERSION } from "../lib/public-metadata.js";
@@ -62,11 +62,17 @@ async function main() {
     }
   }
 
+  // SLACK_NO_AUTO_REFRESH: no background refresh, and the log says so once.
+  const autoRefreshOff = autoRefreshDisabled();
+  if (autoRefreshOff) {
+    console.error("Chrome auto-refresh is off (SLACK_NO_AUTO_REFRESH): this server will not read Chrome.");
+  }
+
   // Background token health check (every 4 hours)
   // unref() alone doesn't prevent the stdio transport from keeping the event
   // loop alive after the MCP client disconnects — we add explicit shutdown
   // handlers below to kill zombie processes on stdin EOF and signals.
-  const backgroundTimer = setInterval(async () => {
+  const backgroundTimer = autoRefreshOff ? null : setInterval(async () => {
     try {
       const health = await checkTokenHealth(console);
       if (health.refreshed) {
@@ -78,7 +84,7 @@ async function main() {
       console.error(`Background health check failed: ${err.message}`);
     }
   }, BACKGROUND_REFRESH_INTERVAL);
-  backgroundTimer.unref();
+  backgroundTimer?.unref();
 
   // Explicit shutdown path prevents the zombie-process pileup we were seeing
   // when Claude Code or another MCP client disconnected without signalling.

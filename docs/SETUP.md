@@ -372,6 +372,14 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.yourname.slack-token
 
 The refresh process follows the storage mode selected during setup. Users of Homebrew Node can replace the `nvm` wrapper with explicit `/opt/homebrew/bin/node` and `/opt/homebrew/bin/npx` paths.
 
+## Leave Chrome alone
+
+Set `SLACK_NO_AUTO_REFRESH=true` in the client's environment (`1`, `yes` and `on` work too) and the server does not read Chrome on its own: not when nothing is stored, not to refresh an old session, not after Slack rejects one, and not when an agent calls `slack_refresh_tokens`. With nothing stored, a tool call answers `missing_credentials`. A read you ask for by name still runs: `npx -y @jtalk22/slack-mcp --setup` and `npm run tokens:auto`. Smithery sets this name when auto-refresh is turned off.
+
+```json
+"env": { "SLACK_NO_AUTO_REFRESH": "true" }
+```
+
 ## Manual credentials
 
 Where automatic macOS extraction is not available, the simplest route is [your own Slack app](#your-own-slack-app): one token, no cookie. The browser-session route stays available:

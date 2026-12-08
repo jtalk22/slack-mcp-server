@@ -10,6 +10,8 @@ Tools return MCP text content containing JSON. Parse `result.content[0].text` to
 
 Slack timestamps such as `oldest`, `latest`, and `thread_ts` are Unix seconds in string form. The catch-up tool's `since` accepts ISO 8601. Opt into `include_rich_message_fields` to retain attachments, blocks, metadata, files, and reactions on supported reads.
 
+History, thread, search, conversation-list and user-list reads return `next_cursor`, which is null on the last page. Pass it back as `cursor` to continue; a cursor never raises the `limit` or `count` that bounds a page.
+
 ## Choosing a tool profile
 
 `SLACK_MCP_TOOLS=all` advertises all 24 tools. `essentials` advertises 6 common tools; `read` advertises the 15 read-only tools. Run `npm run measure:tools` to compare estimated schema tokens. These profiles narrow discovery; use your client's approval controls to govern writes.
@@ -55,13 +57,14 @@ Automatic extraction uses Slack credentials already stored in a macOS Chrome pro
 
 ### slack_list_conversations
 
-List all DMs and channels with user names resolved. Uses cached DMs by default for speed.
+List all DMs and channels with user names resolved. Uses cached DMs by default for speed. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `types` | string | no | Comma-separated types: im, mpim, public_channel, private_channel |
 | `limit` | number | no | Maximum results (default 100) |
 | `discover_dms` | boolean | no | If true, actively discover all DMs (slower, may hit rate limits on large workspaces). Default false uses cached DMs. |
+| `cursor` | string | no | next_cursor from the previous page |
 
 DM discovery is opt-in with `discover_dms`. Leave it off for the fastest listing; enable it when you need to find DM conversations not already cached.
 
@@ -69,7 +72,7 @@ DM discovery is opt-in with `discover_dms`. Leave it off for the fastest listing
 
 ### slack_conversations_history
 
-Get messages from a channel or DM with user names resolved
+Get messages from a channel or DM with user names resolved. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -81,6 +84,7 @@ Get messages from a channel or DM with user names resolved
 | `include_rich_message_fields` | boolean | no | Include Slack message attachments, blocks, metadata, files, and reactions when present |
 | `provenance` | string | no | Author labelling for returned messages. label (default) stamps origin and author_trusted on every message; strict also holds slack_send_message after outside-authored text has been read. Defaults to SLACK_MCP_PROVENANCE, else label. This argument can only tighten labelling, never loosen it: to drop the labels entirely and get the pre-5.1 output shape, set SLACK_MCP_PROVENANCE=off on the server. Values: `off`, `label`, `strict`. |
 | `include_all_metadata` | boolean | no | Pass Slack's include_all_metadata option to conversations.history |
+| `cursor` | string | no | next_cursor from the previous page |
 
 For larger exports, use `slack_get_full_conversation`. Set `resolve_users=false` when user IDs are enough and you want to avoid name-lookup requests.
 
@@ -108,12 +112,13 @@ The export reads history up to `max_messages` and can include thread replies. `o
 
 ### slack_search_messages
 
-Search messages across the Slack workspace
+Search messages across the Slack workspace. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `query` | string | yes | Search query (supports Slack syntax like from:@user, in:#channel) |
 | `count` | number | no | Number of results (max 100, default 20) |
+| `cursor` | string | no | next_cursor from the previous page |
 | `include_rich_message_fields` | boolean | no | Include Slack message attachments, blocks, metadata, files, and reactions when present |
 | `provenance` | string | no | Author labelling for returned messages. label (default) stamps origin and author_trusted on every message; strict also holds slack_send_message after outside-authored text has been read. Defaults to SLACK_MCP_PROVENANCE, else label. This argument can only tighten labelling, never loosen it: to drop the labels entirely and get the pre-5.1 output shape, set SLACK_MCP_PROVENANCE=off on the server. Values: `off`, `label`, `strict`. |
 
@@ -184,7 +189,7 @@ Acts only on a message the signed-in user wrote, checked the same way as `slack_
 
 ### slack_get_thread
 
-Get all replies in a message thread
+Get all replies in a message thread. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -193,6 +198,7 @@ Get all replies in a message thread
 | `include_rich_message_fields` | boolean | no | Include Slack message attachments, blocks, metadata, files, and reactions when present |
 | `provenance` | string | no | Author labelling for returned messages. label (default) stamps origin and author_trusted on every message; strict also holds slack_send_message after outside-authored text has been read. Defaults to SLACK_MCP_PROVENANCE, else label. This argument can only tighten labelling, never loosen it: to drop the labels entirely and get the pre-5.1 output shape, set SLACK_MCP_PROVENANCE=off on the server. Values: `off`, `label`, `strict`. |
 | `include_all_metadata` | boolean | no | Pass Slack's include_all_metadata option to conversations.replies |
+| `cursor` | string | no | next_cursor from the previous page |
 
 ---
 
@@ -227,11 +233,12 @@ Slack has no API method for a canvas body, so this reads the HTML its file URL s
 
 ### slack_list_users
 
-List all users in the workspace
+List all users in the workspace. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `limit` | number | no | Maximum users to return (default 500, supports pagination) |
+| `cursor` | string | no | next_cursor from the previous page |
 
 ---
 

@@ -27,12 +27,12 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 - Automatic macOS Chrome extraction, isolated workspace profiles, and selectable
   credential storage; manual credentials on Windows and Linux.
 - stdio and self-hosted HTTP with shared handlers and protocol conformance tests.
+- Cursors on history, threads, search and the conversation and user lists: each returns `next_cursor` (null at the end), and passing it as `cursor` reads the next page within the same limits.
 
 ## Next improvements
 
 | Improvement | User benefit | Delivery requirement |
 |---|---|---|
-| Cursor support across history, threads, search, and listings | Continue a long conversation without starting over or losing the next page | Return continuation information, keep reads bounded, and test multi-page fixtures |
 | File upload using Slack's current upload flow | Send the report or artifact alongside the explanation | Use the external-upload API and test partial-upload recovery |
 | Automatic setup beyond Chrome on macOS | Set up from the Slack desktop app, or on Windows, without pasting credentials | Keep the named failure codes, keep everything on the machine, and test against a synthetic estate |
 | Drafts before sends | Have the agent write a reply that you send yourself from Slack | A Slack-native draft, under the same guards as the write tools |
