@@ -283,7 +283,7 @@ async function runMacOSSetup(rl) {
   print("Checking for Chrome...");
 
   // Check if Chrome is running with a Slack tab
-  const tokens = await extractFromChrome();
+  const tokens = await extractFromChrome({ userInitiated: true });
 
   if (!tokens) {
     const extractionError = getLastExtractionError();
@@ -436,7 +436,7 @@ async function runManualSetup(rl) {
   if (!cookie && IS_MACOS) {
     print();
     print("Extracting session cookie from Chrome...");
-    const chromeTokens = await extractFromChrome();
+    const chromeTokens = await extractFromChrome({ userInitiated: true });
     if (chromeTokens?.cookie) {
       cookie = chromeTokens.cookie;
       success("Cookie extracted from Chrome automatically");

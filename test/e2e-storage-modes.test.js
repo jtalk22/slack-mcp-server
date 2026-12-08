@@ -237,3 +237,12 @@ test("e2e: a workspace mismatch keeps MCP health and recovery tools available", 
   }, "slack_health_check");
   assert.equal(result.code, "workspace_mismatch");
 });
+
+test("e2e: with SLACK_NO_AUTO_REFRESH set and nothing stored, a read answers missing_credentials and the refresh tool refuses", async () => {
+  const env = { SLACK_MCP_TOKEN_STORAGE: "file", SLACK_NO_AUTO_REFRESH: "true", SLACK_MCP_CHROME_USER_DATA_DIR: join(sandboxHome(), "no-chrome") };
+  const read = await callTool(sandboxHome(), env, "slack_list_conversations");
+  assert.equal(read.code, "missing_credentials");
+  assert.match(read.next_action, /--setup/);
+  const refresh = await callTool(sandboxHome(), env, "slack_refresh_tokens");
+  assert.equal(refresh.code, "auto_refresh_disabled");
+});
