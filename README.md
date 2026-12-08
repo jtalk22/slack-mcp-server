@@ -210,7 +210,7 @@ Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-n
 
 **Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 15 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 24. Filtering changes what is advertised, not what is callable.
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,547 tokens or 29 percent, read 15 tools at about 2,945 or 56 percent, all 24 tools at about 5,262 or 100 percent">
+<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,640 tokens or 30 percent, read 15 tools at about 3,107 or 57 percent, all 24 tools at about 5,424 or 100 percent">
 
 <details>
 <summary><strong>The full tool inventory</strong></summary>
@@ -247,7 +247,7 @@ Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-n
 | `slack_remove_reaction` | Remove an emoji reaction | destructive |
 | `slack_conversations_mark` | Mark a conversation read | destructive |
 
-`slack_update_message` and `slack_delete_message` read the target first and act only when its author is the signed-in user. A workspace admin's token can delete other people's messages; through this server it cannot. Slack's own limits still apply on top: the workspace's edit window, an archived channel, a message type Slack does not let anyone edit. An edit sent as text replaces the message's blocks. Both obey `--read-only` and `SLACK_MCP_WRITE_CHANNELS`, take a message link in place of conversation and timestamp, and are counted in `slack_session_report`.
+`slack_update_message` and `slack_delete_message` read the target first and act only when its author is the signed-in user. A workspace admin's token can delete other people's messages; through this server it cannot. Slack's own limits still apply on top: the workspace's edit window, an archived channel, a message type Slack does not let anyone edit. An edit sent as text replaces the message's blocks. Both obey `--read-only` and `SLACK_MCP_WRITE_CHANNELS`, take a message link in place of conversation and timestamp, and are counted in `slack_session_report`. Both are on by default, like the other write tools; `SLACK_MCP_EDIT_TOOLS=off` withholds them from every profile and refuses them if called, while sending and reactions stay.
 
 ### Automate locally — 3 workflow tools
 

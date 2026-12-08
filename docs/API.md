@@ -181,7 +181,7 @@ Delete one of your own messages. Refuses a message someone else wrote, even when
 | `timestamp` | string | no | Timestamp (ts) of the message to delete. Optional when channel_id is a message link. |
 | `thread_ts` | string | no | Parent timestamp, only when the message is a reply inside a thread. Filled from a link that carries it. |
 | `provenance` | string | no | strict holds this delete once outside-authored text has been read. Can only tighten SLACK_MCP_PROVENANCE. Values: `off`, `label`, `strict`. |
-| `confirm_untrusted_context` | boolean | no | Release an delete that strict provenance held, only after the operator confirms it. |
+| `confirm_untrusted_context` | boolean | no | Release a delete that strict provenance held, only after the operator confirms it. |
 
 Acts only on a message the signed-in user wrote, checked the same way as `slack_update_message`, even where Slack would let the token delete other people's messages (an admin's can). A deleted message cannot be restored. The write allowlist and `--read-only` apply, and strict provenance holds the delete like a send. Slack's refusals come back as named codes: `cant_delete_message`, `message_not_found`, `is_inactive`. Needs the `chat:write` scope.
 
