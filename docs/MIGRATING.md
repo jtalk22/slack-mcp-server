@@ -67,7 +67,7 @@ prompt or an allowlist that names a tool does.
   a reply, a reaction or a thread read needs nothing else. A name is looked up
   in Slack's conversation list and kept for ten minutes.
 - **Write tools are on by default.** There, posting, reactions and marking read
-  stay off until an environment variable turns each on. Here the four write
+  stay off until an environment variable turns each on. Here the six write
   tools are advertised with MCP's destructive annotation, so a client asks
   before running one. To have none of them, start the server with `--read-only`
   or `SLACK_MCP_READ_ONLY=1`. To allow them in named conversations only, set

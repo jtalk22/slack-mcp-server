@@ -26,7 +26,7 @@ const handlers = await import("../lib/handlers.js");
 const { dispatchToolCall } = await import("../lib/mcp-server.js");
 const { getLastExtractionError, _resetExtractionErrorForTests, TOKEN_FILE } = await import("../lib/token-store.js");
 const { READ_SCOPES, WRITE_SCOPES } = await import("../lib/slack-app.js");
-const { TOOLS, READ_TOOLS } = await import("../lib/tools.js");
+const { TOOLS, READ_TOOLS, WRITE_PATH_TOOLS } = await import("../lib/tools.js");
 const { resetLifeboatThrottle } = await import("../lib/lifeboat.js");
 
 const APP = "xoxp-1111-2222-3333-aaaaaaaaaaaaaaaaaaaaaaaa";
@@ -94,9 +94,9 @@ test("health check in app mode reports the kind, no expiry, the scopes, and the 
   assert.equal(body.credential_kind, "app");
   assert.equal(body.token_expires, false);
   assert.deepEqual(body.granted_scopes, READ_SCOPES);
-  assert.equal(body.tools_ready, TOOLS.length - 4);
+  assert.equal(body.tools_ready, TOOLS.length - WRITE_PATH_TOOLS.length);
   assert.deepEqual(Object.keys(body.tools_missing_scopes).sort(), [
-    "slack_add_reaction", "slack_conversations_mark", "slack_remove_reaction", "slack_send_message",
+    "slack_add_reaction", "slack_conversations_mark", "slack_delete_message", "slack_remove_reaction", "slack_send_message", "slack_update_message",
   ]);
   assert.deepEqual(body.tools_missing_scopes.slack_send_message, ["chat:write", "im:write"]);
   assert.equal(log.length, 1, "one auth.test supplies all of it");
@@ -117,7 +117,7 @@ test("a read-only run advertises no write tool, so none is listed as short of a 
   slack({ "auth.test": AUTH_OK });
   const body = text(await handlers.handleHealthCheck());
   assert.deepEqual(body.tools_missing_scopes, {});
-  assert.equal(body.tools_ready, TOOLS.length - 4);
+  assert.equal(body.tools_ready, TOOLS.length - WRITE_PATH_TOOLS.length);
 });
 
 test("when Slack sends no scope header, health check says so and marks no tool", async () => {
@@ -164,7 +164,7 @@ test("token status in app mode: kind, no expiry, scopes, tool report, nothing to
   assert.equal(body.credential_kind, "app");
   assert.equal(body.token_expires, false);
   assert.deepEqual(body.granted_scopes, READ_SCOPES);
-  assert.equal(body.tools_ready, TOOLS.length - 4);
+  assert.equal(body.tools_ready, TOOLS.length - WRITE_PATH_TOOLS.length);
   assert.ok(body.tools_missing_scopes.slack_send_message);
   assert.equal(body.auto_refresh.enabled, false);
   assert.match(body.auto_refresh.requires, /Not applicable: an app token does not rotate/);

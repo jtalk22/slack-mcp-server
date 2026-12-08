@@ -102,12 +102,12 @@ requests, cancelling oversized streams before parsing.
 
 ## Tool surface
 
-22 tools: 15 read-only, 4 write-path, and 3 local workflow tools. Every tool
+24 tools: 15 read-only, 6 write-path, and 3 local workflow tools. Every tool
 advertised does its work on your machine; there are no placeholder tools that
-return an upgrade payload. The four write-path tools carry the MCP
+return an upgrade payload. The six write-path tools carry the MCP
 `destructive` annotation.
 
-`SLACK_MCP_TOOLS` (or `--tools=`) narrows what is advertised to `all` (22),
+`SLACK_MCP_TOOLS` (or `--tools=`) narrows what is advertised to `all` (24),
 `read` (15), `essentials` (6), or an explicit comma-separated list, which cuts
 the schema cost the client pays every turn. Handlers stay fully wired whatever
 is advertised, and the active profile is printed at startup so a narrowed

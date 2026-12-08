@@ -7,7 +7,11 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 
 ## Available now
 
-- 22 local tools across Slack reads (files and canvases included), writes, workflow profiles, and catch-up.
+- 24 local tools across Slack reads (files and canvases included), writes, workflow profiles, and catch-up.
+- Edit and delete your own messages (`slack_update_message`, `slack_delete_message`): the
+  message is read first and changed only when the signed-in user wrote it. Both
+  obey `--read-only` and `SLACK_MCP_WRITE_CHANNELS` and are counted in the session
+  report.
 - A conversation named four ways: an ID, `#channel`, `@handle`, or a pasted
   Slack message link.
 - `SLACK_MCP_WRITE_CHANNELS`, a list of the only conversations the write tools
@@ -29,7 +33,6 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 | Improvement | User benefit | Delivery requirement |
 |---|---|---|
 | Cursor support across history, threads, search, and listings | Continue a long conversation without starting over or losing the next page | Return continuation information, keep reads bounded, and test multi-page fixtures |
-| Edit and delete your own messages | Correct an agent-written reply from the same conversation | Verify session-token behavior, preserve destructive annotations, and test refused writes |
 | File upload using Slack's current upload flow | Send the report or artifact alongside the explanation | Use the external-upload API and test partial-upload recovery |
 | Automatic setup beyond Chrome on macOS | Set up from the Slack desktop app, or on Windows, without pasting credentials | Keep the named failure codes, keep everything on the machine, and test against a synthetic estate |
 | Drafts before sends | Have the agent write a reply that you send yourself from Slack | A Slack-native draft, under the same guards as the write tools |

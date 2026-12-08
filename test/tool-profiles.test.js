@@ -48,7 +48,7 @@ test("no profile advertises a hosted upgrade stub — the surface is Slack-only"
       assert.ok(!names.includes(stub), `${profile} must not advertise ${stub}`);
     }
   }
-  assert.equal(TOOLS.length, 22, "22 tools: 15 read + 4 write + 3 local workflow");
+  assert.equal(TOOLS.length, 24, "24 tools: 15 read + 6 write + 3 local workflow");
   for (const tool of TOOLS) {
     assert.ok(!/hosted-only|upgrade to Pro|\$19\/mo|signup/i.test(tool.description), `${tool.name} description must not advertise a paid tier`);
   }
