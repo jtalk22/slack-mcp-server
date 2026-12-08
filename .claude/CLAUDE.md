@@ -27,7 +27,7 @@ npx -y @jtalk22/slack-mcp      # package entrypoint
 docker pull ghcr.io/jtalk22/slack-mcp-server:latest
 ```
 
-## MCP Tools (24 total)
+## MCP Tools (25 total)
 
 **Slack reads (15):**
 
@@ -49,7 +49,7 @@ docker pull ghcr.io/jtalk22/slack-mcp-server:latest
 | `slack_get_file` | Read a file by ID or link: text as text, images as image blocks, canvas redirected, other binaries as metadata and permalink |
 | `slack_get_canvas` | Read a canvas by ID or link as Markdown, text or HTML, with its images listed and optionally embedded |
 
-**Slack writes (6):** `slack_send_message`, `slack_update_message`, `slack_delete_message`, `slack_add_reaction`, `slack_remove_reaction`, `slack_conversations_mark` — all carry MCP `destructive` safety annotation.
+**Slack writes (7):** `slack_send_message`, `slack_update_message`, `slack_delete_message`, `slack_upload_file`, `slack_add_reaction`, `slack_remove_reaction`, `slack_conversations_mark` — all carry MCP `destructive` safety annotation.
 
 **Workflow primitives (2):** `slack_workflow_save`, `slack_workflows` — bind a `workflow_kind` (`incident_room`, `exec_brief`, `support_inbox`, `product_launch_watch`, `custom`) to channels + priority people + retention + cadence. Stored locally at `~/.slack-mcp-workflows.json`.
 
@@ -146,7 +146,7 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   package. The SDK is v2 (`@modelcontextprotocol/server` + `/node`; `/client`
   is a devDependency for the era test).
 - **Tool profiles must agree with the README's counts.** `SLACK_MCP_TOOLS`
-  selects `all` (24) / `read` (15) / `essentials` (6) or a custom list.
+  selects `all` (25) / `read` (15) / `essentials` (6) or a custom list.
   `READ_TOOLS` is an explicit list, deliberately NOT derived from the
   `readOnlyHint` annotation — that annotation is a safety signal, and deriving
   the surface from it once shipped tools that made no Slack call to users who
@@ -197,8 +197,8 @@ Tokens load from `~/.slack-mcp-tokens.json` or `SLACK_TOKEN`/`SLACK_COOKIE` env 
   directly — edit `templates/public-pages/*.tpl` + `lib/public-pages.js`, run
   `node scripts/generate-public-pages.js`, commit templates and outputs together.
 - **README claims are CI-gated.** `check-public-surface-integrity.js` greps for
-  the counts in `lib/public-metadata.js` ("24 tools", "15 read-only",
-  "6 write-path"); `check-public-language.sh` bans hype words, in `skills/`
+  the counts in `lib/public-metadata.js` ("25 tools", "15 read-only",
+  "7 write-path"); `check-public-language.sh` bans hype words, in `skills/`
   too. Run both before pushing copy changes.
 - **File and canvas reads send credentials to a URL, so the URL is checked.**
   `authedFetchBytes` (`lib/slack-client.js`) parses the URL with

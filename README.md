@@ -86,7 +86,7 @@ Already running another Slack MCP server? [What carries over](docs/MIGRATING.md)
 | Client surface | Slack's supported partner integrations | **Any stdio MCP client** |
 | Authentication | OAuth | **Existing browser session** |
 | Credential lifetime | Managed OAuth | Rotating session with health checks and refresh |
-| Product surface | Broad Slack-native capabilities | **24 tools across read, act, and automate** |
+| Product surface | Broad Slack-native capabilities | **25 tools across read, act, and automate** |
 | Protocol | Slack-managed | **MCP 2026-07-28 and every 2025 revision, from the same binary** |
 | Runtime | Slack-managed | **MIT code on your machine** |
 
@@ -109,21 +109,21 @@ Treat browser-session automation as an acceptable-use decision for you and your 
 
 | | Browser session (default) | Your own Slack app |
 |---|---|---|
-| What it is | The Slack session already in Chrome | A user token (`xoxp-`) from a private app you create in your own workspace |
+| What it is | The Slack session already in Chrome | A user token (`xoxp-`, or rotating `xoxe.xoxp-`) from a private app you create in your own workspace |
 | Setup | `--setup`, or nothing at all on macOS | `--setup app`: about two minutes of clicks in Slack |
 | Admin approval | None | Some workspaces need an admin to approve a new app |
-| Lifetime | Slack rotates it; the server refreshes it on macOS | Does not expire |
+| Lifetime | Slack rotates it; the server refreshes it on macOS | Does not expire (or rotates via `oauth.v2.access` when token rotation is enabled) |
 | What limits it | Your own access | Your own access and the scopes you gave the app; Slack enforces them |
 | Operating systems | Automatic on macOS; elsewhere you paste a token and a cookie | Any |
 
-Start with the session if you want no setup. Choose your own app when the session keeps dying, when you are on Windows or Linux, or when you want Slack itself to hold the line on what an agent may do: the read-only app has no write scope, so a send fails at Slack whatever a model asks for. This was run against a live workspace before 5.3.0 shipped: a reaction attempted with the read-only app came back `missing_scope`, naming `reactions:write`, and 44 conversations were read and counted in about 25 seconds.
+Start with the session if you want no setup. Choose your own app when the session keeps dying, when you are on Windows or Linux, or when you want Slack itself to hold the line on what an agent may do: the read-only app has no write scope, so a send fails at Slack whatever a model asks for. This was run against a live workspace before 5.3.0 shipped (and re-measured with concurrent OAuth pacing): a reaction attempted with the read-only app came back `missing_scope`, naming `reactions:write`, and 44 conversations were read and counted in under five seconds.
 
 ```sh
 npx -y @jtalk22/slack-mcp --setup app            # a read-only app
-npx -y @jtalk22/slack-mcp --setup app --write    # adds the scopes the six write tools need
+npx -y @jtalk22/slack-mcp --setup app --write    # adds the scopes the seven write tools need
 ```
 
-`--setup app` prints one link that creates the app with its scopes filled in, then the clicks (Create and Install, Allow, copy the User OAuth Token). It reads the token without showing it, checks it with Slack, prints which scopes it was granted and which tools lack one, and stores it where `--setup` stores a session. To keep it out of storage, set `SLACK_MCP_XOXP_TOKEN` (or `SLACK_TOKEN` on its own) to the token in your client's environment. A bot token (`xoxb-`) is not supported.
+`--setup app` prints one link that creates the app with its scopes filled in, then the clicks (Create and Install, Allow, copy the User OAuth Token). It reads the token without showing it, checks it with Slack, prints which scopes it was granted and which tools lack one, and stores it where `--setup` stores a session. If you turned on OAuth token rotation in Slack (`xoxe.xoxp-`), the wizard also stores the `xoxe-` refresh token and Client ID so the server rotates automatically through `oauth.v2.access` (or pass `SLACK_MCP_REFRESH_TOKEN` and `SLACK_MCP_CLIENT_ID` in the environment). To keep credentials out of storage, set `SLACK_MCP_XOXP_TOKEN` (or `SLACK_TOKEN` on its own) to the token in your client's environment. A bot token (`xoxb-`) is not supported.
 
 What an app token does differently, and cannot do:
 
@@ -199,18 +199,18 @@ On macOS, setup can extract from Chrome and persist the selected storage backend
 
 ---
 
-## 24 tools: read, act, automate
+## 25 tools: read, act, automate
 
-Read channels, DMs, threads and search; act with a reply, a reaction, a correction or deletion of your own message, or a read-state change; run the catch-up and typed workflows locally. The surface is **24 tools** today: **15 read-only** operations, **6 write-path** tools that each carry an MCP destructive annotation so clients can gate workspace writes, and 3 local workflow tools. One of the reads is `slack_session_report`, which reads nothing from Slack: it returns what this process has done, as counts. Every tool does its work here — reads Slack or local state — and none is a placeholder for something you would have to pay for. Every tool that takes a channel takes it four ways: an ID, `#channel`, `@handle` for the DM with that person, or a Slack message link pasted as it is. A link also carries its timestamp, so "react to this" needs nothing else. Four read tools accept `include_rich_message_fields: true` to surface attachments, blocks, files, reactions, and metadata—complete inputs and response contracts live in [docs/API.md](docs/API.md).
+Read channels, DMs, threads and search; act with a reply, a file upload, a reaction, a correction or deletion of your own message, or a read-state change; run the catch-up and typed workflows locally. The surface is **25 tools** today: **15 read-only** operations, **7 write-path** tools that each carry an MCP destructive annotation so clients can gate workspace writes, and 3 local workflow tools. One of the reads is `slack_session_report`, which reads nothing from Slack: it returns what this process has done, as counts. Every tool does its work here — reads Slack or local state — and none is a placeholder for something you would have to pay for. Every tool that takes a channel takes it four ways: an ID, `#channel`, `@handle` for the DM with that person, or a Slack message link pasted as it is. A link also carries its timestamp, so "react to this" needs nothing else. Four read tools accept `include_rich_message_fields: true` to surface attachments, blocks, files, reactions, and metadata—complete inputs and response contracts live in [docs/API.md](docs/API.md).
 
 Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-negotiated over stdio, stateless per request over HTTP (no `Mcp-Session-Id`; `GET`/`DELETE` answer 405). The claim is a test, not a sentence: [`test/mcp-era.test.js`](test/mcp-era.test.js) drives the real SDK client at both eras against the real entry points.
 
 <p align="center">
 </p>
 
-**Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 15 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 24. Filtering changes what is advertised, not what is callable.
+**Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 15 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 25. Filtering changes what is advertised, not what is callable.
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,640 tokens or 30 percent, read 15 tools at about 3,107 or 57 percent, all 24 tools at about 5,424 or 100 percent">
+<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,640 tokens or 28 percent, read 15 tools at about 3,107 or 53 percent, all 25 tools at about 5,883 or 100 percent">
 
 <details>
 <summary><strong>The full tool inventory</strong></summary>
@@ -236,18 +236,21 @@ Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-n
 | `slack_get_file` | Read a file by ID or link: text as text, images as images, a canvas redirected, other binaries as metadata and permalink |
 | `slack_get_canvas` | Read a canvas by ID or link as Markdown, text or HTML, with its images listed and optionally embedded |
 
-### Act in the workspace — 6 write-path tools
+### Act in the workspace — 7 write-path tools
 
 | Tool | Purpose | MCP safety |
 |---|---|---|
 | `slack_send_message` | Send to a channel or DM | destructive |
 | `slack_update_message` | Edit one of your own messages; refuses anyone else's, whatever the token could do | destructive |
 | `slack_delete_message` | Delete one of your own messages; refuses anyone else's, whatever the token could do | destructive |
+| `slack_upload_file` | Upload a local file (up to 20 MB) to a channel, DM or thread via Slack's external-upload flow | destructive |
 | `slack_add_reaction` | Add an emoji reaction | destructive |
 | `slack_remove_reaction` | Remove an emoji reaction | destructive |
 | `slack_conversations_mark` | Mark a conversation read | destructive |
 
 `slack_update_message` and `slack_delete_message` read the target first and act only when its author is the signed-in user. A workspace admin's token can delete other people's messages; through this server it cannot. Slack's own limits still apply on top: the workspace's edit window, an archived channel, a message type Slack does not let anyone edit. An edit sent as text replaces the message's blocks. Both obey `--read-only` and `SLACK_MCP_WRITE_CHANNELS`, take a message link in place of conversation and timestamp, and are counted in `slack_session_report`. Both are on by default, like the other write tools; `SLACK_MCP_EDIT_TOOLS=off` withholds them from every profile and refuses them if called, while sending and reactions stay.
+
+`slack_upload_file` uses Slack's external-upload flow (`files.getUploadURLExternal` followed by `files.completeUploadExternal`), checks the upload URL against Slack's hosts before sending any local bytes, caps files at 20 MB, and obeys `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, and the strict-provenance hold. If the bytes upload and finalization fails transiently, it retries completion once and otherwise returns `partial_upload_incomplete` with `file_id`, so calling `slack_upload_file` with `complete_file_id` finishes sharing without re-uploading.
 
 ### Automate locally — 3 workflow tools
 
@@ -348,7 +351,7 @@ Two surfaces are still unlabelled, and knowing that is better than assuming othe
 npx -y @jtalk22/slack-mcp --read-only          # or SLACK_MCP_READ_ONLY=1
 ```
 
-The six write-path tools are withheld from `tools/list` *and* refused at dispatch, because a client can call a name it was never offered. The filter is applied after the tool profile resolves, so no profile or custom tool list widens it back. An absent tool needs no trust in the model that would have called it.
+The seven write-path tools are withheld from `tools/list` *and* refused at dispatch, because a client can call a name it was never offered. The filter is applied after the tool profile resolves, so no profile or custom tool list widens it back. An absent tool needs no trust in the model that would have called it.
 
 </details>
 
@@ -359,7 +362,7 @@ The six write-path tools are withheld from `tools/list` *and* refused at dispatc
 SLACK_MCP_WRITE_CHANNELS=C0123ABCD,D0456EFGH npx -y @jtalk22/slack-mcp
 ```
 
-The six write-path tools act only on the conversations and user IDs listed. A call aimed anywhere else is refused before any request reaches Slack, and `slack_session_report` counts it. Reading is unaffected. An entry that is not a Slack ID refuses every write and names the entry, so a typo cannot widen the list. `--doctor --security` shows the list this shell would run with.
+The seven write-path tools act only on the conversations and user IDs listed. A call aimed anywhere else is refused before any request reaches Slack, and `slack_session_report` counts it. Reading is unaffected. An entry that is not a Slack ID refuses every write and names the entry, so a typo cannot widen the list. `--doctor --security` shows the list this shell would run with.
 
 </details>
 
@@ -417,7 +420,7 @@ Read DMs and channels, search the workspace, export complete histories with thre
 
 ### 4. Writes
 
-Send a reply, add or remove a reaction, and mark a conversation read. Every write tool carries MCP's destructive annotation, so compatible clients ask before running it.
+Send a reply, edit or delete one of your own messages, upload a local file, add or remove a reaction, and mark a conversation read. Every write tool carries MCP's destructive annotation, so compatible clients ask before running it.
 
 ### 5. Typed workflow output
 
@@ -433,7 +436,7 @@ The server checks these in order and uses the first it finds.
 
 | | Source | Where it comes from |
 |---|---|---|
-| 1 | `SLACK_TOKEN` + `SLACK_COOKIE`; or an app token (`xoxp-`) in `SLACK_TOKEN` or `SLACK_MCP_XOXP_TOKEN` on its own | your client's environment configuration |
+| 1 | `SLACK_TOKEN` + `SLACK_COOKIE`; or an app token (`xoxp-` / `xoxe.xoxp-`) in `SLACK_TOKEN` or `SLACK_MCP_XOXP_TOKEN` on its own | your client's environment configuration |
 | 2 | Token file | written by `--setup`, `chmod 600` |
 | 3 | macOS Keychain | written by `--setup` |
 | 4 | Chrome extraction | macOS only, run on demand |

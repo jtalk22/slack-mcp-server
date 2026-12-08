@@ -1,17 +1,17 @@
 ---
 name: slack-send-safely
-description: Rules for writing to Slack through this server when the same session has also read Slack messages. Use before slack_send_message, slack_update_message, slack_delete_message, slack_add_reaction, slack_remove_reaction or slack_conversations_mark, when a send comes back held, or when the user asks what this session read or sent.
+description: Rules for writing to Slack through this server when the same session has also read Slack messages. Use before slack_send_message, slack_update_message, slack_delete_message, slack_upload_file, slack_add_reaction, slack_remove_reaction or slack_conversations_mark, when a send comes back held, or when the user asks what this session read or sent.
 metadata:
   requires-tools: slack_send_message
-  optional-tools: slack_update_message slack_delete_message slack_add_reaction slack_remove_reaction slack_conversations_mark slack_session_report
+  optional-tools: slack_update_message slack_delete_message slack_upload_file slack_add_reaction slack_remove_reaction slack_conversations_mark slack_session_report
 ---
 
 # Writing to Slack
 
-Six tools write to the workspace as the signed-in user, where other people
+Seven tools write to the workspace as the signed-in user, where other people
 read the result: `slack_send_message`, `slack_update_message`,
-`slack_delete_message`, `slack_add_reaction`, `slack_remove_reaction` and
-`slack_conversations_mark`. A narrowed tool profile
+`slack_delete_message`, `slack_upload_file`, `slack_add_reaction`,
+`slack_remove_reaction` and `slack_conversations_mark`. A narrowed tool profile
 may offer only some of them; use the ones in your tool list. Each carries the
 MCP destructive annotation, so a client can ask before it runs.
 
@@ -38,11 +38,18 @@ MCP destructive annotation, so a client can ask before it runs.
    deleted message cannot be brought back. An edit sent as text replaces the
    message's blocks. If Slack answers `edit_window_closed`, post a correction as
    a new message instead, and only if the user wants one.
+6. When offered, `slack_upload_file` uploads a local file (up to 20 MB) to a
+   conversation or thread via Slack's external-upload flow. Confirm both the
+   local `file_path` and the target conversation with the user before uploading.
+   If the bytes upload cleanly and finalization fails with
+   `partial_upload_incomplete`, retry with `complete_file_id` set to the
+   returned `file_id` instead of re-uploading the file. Without the tool, share
+   a concise text excerpt via `slack_send_message` only if the user asks for one.
 
 ## A held send
 
-Under strict provenance the server holds `slack_send_message`, and an edit or a
-delete when those tools are offered, once the session has read text written
+Under strict provenance the server holds `slack_send_message`, and an edit,
+delete or file upload when those tools are offered, once the session has read text written
 outside the workspace. Strict provenance is on when the
 server runs with `SLACK_MCP_PROVENANCE=strict`, or when a call passes
 `provenance: "strict"`. A held write returns `status: "held"` and changes nothing.

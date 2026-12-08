@@ -1,6 +1,6 @@
 # Setup Guide
 
-Turn the Slack browser session you already have into 24 tools for any stdio MCP client.
+Turn the Slack browser session you already have into 25 tools for any stdio MCP client.
 
 ## Fast path
 
@@ -35,7 +35,7 @@ The other way to connect, beside the browser session. You create a private Slack
 
 ```bash
 npx -y @jtalk22/slack-mcp --setup app           # read-only
-npx -y @jtalk22/slack-mcp --setup app --write   # also the six write tools
+npx -y @jtalk22/slack-mcp --setup app --write   # also the seven write tools
 ```
 
 The command prints one link that opens Slack's "create an app" page with the app already described, then these clicks:
@@ -62,10 +62,12 @@ To keep the token out of storage, set it in your client's environment instead:
 
 `SLACK_TOKEN` set to an `xoxp-` token with no cookie works the same way. An app token is read before the `SLACK_MCP_XOXC_TOKEN` and `SLACK_MCP_XOXD_TOKEN` pair, because it is the one that does not expire. A bot token (`xoxb-`) is not read.
 
+If you enabled OAuth token rotation in your Slack app, Slack issues a rotating user token (`xoxe.xoxp-...`) paired with a single-use `xoxe-1-...` refresh token. `--setup app` detects the `xoxe.xoxp-` prefix and prompts for the refresh token, Client ID, and optional Client Secret so the server rotates automatically through `oauth.v2.access` before expiry and on `token_expired`. You can also supply `SLACK_MCP_REFRESH_TOKEN`, `SLACK_MCP_CLIENT_ID`, and optional `SLACK_MCP_CLIENT_SECRET` in the environment.
+
 What to know before you choose it:
 
 - **Some workspaces need an admin to approve a new app.** If **Allow** is not offered, ask one. On a free workspace the app takes one of the 10 app slots.
-- **The read-only app cannot write.** It has no write scope, so `slack_send_message`, `slack_update_message`, `slack_delete_message`, the two reaction tools and `slack_conversations_mark` fail at Slack with `missing_scope`. `--write` adds `chat:write`, `reactions:write` and the four `:write` conversation scopes.
+- **The read-only app cannot write.** It has no write scope, so `slack_send_message`, `slack_update_message`, `slack_delete_message`, `slack_upload_file`, the two reaction tools and `slack_conversations_mark` fail at Slack with `missing_scope`. `--write` adds `chat:write`, `reactions:write`, `files:write` and the four `:write` conversation scopes.
 - **Unread counts cost more.** Slack gives an app token no unread numbers, so `slack_conversations_unreads` and a catch-up with no named channels count them from `conversations.info` and `conversations.history`: one call for a DM, two for a channel, for at most 40 conversations by default. Pass `max_conversations` (up to 100) to check more. The answer says how many it checked and how many it did not.
 - **Slack's sidebar mention badges and unsubscribed thread badges are not available.** Mentions are counted from message text, and when `search:read` is granted, `search.messages` also checks workspace-wide mentions and replies in threads you participated in.
 - **Nothing is refreshed from Chrome.** `slack_refresh_tokens` and `--refresh-tokens` answer "not applicable" for an app token and change nothing. To go back to a browser session, run `--setup` and answer yes when it offers to replace the stored token.

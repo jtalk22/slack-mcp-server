@@ -96,7 +96,7 @@ test("health check in app mode reports the kind, no expiry, the scopes, and the 
   assert.deepEqual(body.granted_scopes, READ_SCOPES);
   assert.equal(body.tools_ready, TOOLS.length - WRITE_PATH_TOOLS.length);
   assert.deepEqual(Object.keys(body.tools_missing_scopes).sort(), [
-    "slack_add_reaction", "slack_conversations_mark", "slack_delete_message", "slack_remove_reaction", "slack_send_message", "slack_update_message",
+    "slack_add_reaction", "slack_conversations_mark", "slack_delete_message", "slack_remove_reaction", "slack_send_message", "slack_update_message", "slack_upload_file",
   ]);
   assert.deepEqual(body.tools_missing_scopes.slack_send_message, ["chat:write", "im:write"]);
   assert.equal(log.length, 1, "one auth.test supplies all of it");
