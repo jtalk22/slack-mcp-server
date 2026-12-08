@@ -1,11 +1,18 @@
 #!/usr/bin/env node
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const repoRoot = join(__dirname, "..");
+// --root <dir> reads the version files from another directory and writes the
+// report there; the script and the modules it imports stay where they are, so
+// a test can point it at a fixture without copying it. --offline reads no
+// network surface (npm, the MCP Registry, the hosted status), so only local
+// parity is judged. Both default to the plain run the release uses.
+const argValue = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
+const repoRoot = argValue("--root") ? resolve(argValue("--root")) : join(__dirname, "..");
+const offline = process.argv.includes("--offline");
 
 import { PUBLIC_METADATA } from "../lib/public-metadata.js";
 import { hostedFlagVerdict } from "../lib/hosted-pitch.js";
@@ -25,6 +32,7 @@ const expectedWebsiteUrl = serverMeta.websiteUrl;
 const expectedDescriptionPrefix = serverMeta.description;
 
 async function fetchJson(url) {
+  if (offline) throw new Error("--offline");
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} for ${url}`);
@@ -33,6 +41,7 @@ async function fetchJson(url) {
 }
 
 async function fetchStatus(url) {
+  if (offline) throw new Error("--offline");
   const res = await fetch(url);
   const text = await res.text().catch(() => "");
   return { ok: res.ok, status: res.status, text };
@@ -126,7 +135,7 @@ async function main() {
   ]);
   const registryDescriptionDrift =
     !(typeof mcpRegistryDescription === "string" && mcpRegistryDescription.startsWith(expectedDescriptionPrefix));
-  const externalMismatches = parityChecks
+  const externalMismatches = offline ? [] : parityChecks
     .filter((check) => !check.ok && externalMismatchNames.has(check.name));
   const hardFailures = parityChecks
     .filter((check) => !check.ok && !externalMismatchNames.has(check.name));
@@ -178,25 +187,25 @@ async function main() {
     row(
       "npm dist-tag latest",
       npmVersion,
-      npmVersion === localVersion ? "ok" : "mismatch",
+      offline ? "not read" : npmVersion === localVersion ? "ok" : "mismatch",
       npmError ? `fetch_error: ${npmError}` : ""
     ),
     row(
       "MCP Registry latest",
       mcpRegistryVersion,
-      mcpRegistryVersion === localVersion ? "ok" : "mismatch",
+      offline ? "not read" : mcpRegistryVersion === localVersion ? "ok" : "mismatch",
       mcpError ? `fetch_error: ${mcpError}` : ""
     ),
     row(
       "MCP Registry websiteUrl",
       mcpRegistryWebsiteUrl,
-      mcpRegistryWebsiteUrl === expectedWebsiteUrl ? "ok" : "mismatch",
+      offline ? "not read" : mcpRegistryWebsiteUrl === expectedWebsiteUrl ? "ok" : "mismatch",
       `expected: ${expectedWebsiteUrl}`
     ),
     row(
       "MCP Registry description",
       mcpRegistryDescription,
-      typeof mcpRegistryDescription === "string" && mcpRegistryDescription.startsWith(expectedDescriptionPrefix)
+      offline ? "not read" : typeof mcpRegistryDescription === "string" && mcpRegistryDescription.startsWith(expectedDescriptionPrefix)
         ? "ok"
         : "mismatch",
       `expected_prefix: ${expectedDescriptionPrefix}`
@@ -207,12 +216,15 @@ async function main() {
     hardFailures.length === 0
       ? "- Local metadata parity: pass."
       : `- Local metadata parity: fail (${hardFailures.map((f) => f.name).join(", ")}).`,
-    externalMismatches.length === 0
+    offline
+      ? "- External parity: not checked (--offline)."
+      : externalMismatches.length === 0
       ? "- External parity: pass."
       : `- External parity mismatch: ${externalMismatches.map((f) => f.name).join(", ")}.`,
     "",
     "## Actionable Drift Notes",
     "",
+    ...(offline ? ["- External surfaces were not read (--offline)."] : [
     mcpRegistryWebsiteUrl === expectedWebsiteUrl
       ? "- MCP registry `websiteUrl` matches local metadata."
       : "- MCP registry `websiteUrl` drift detected. Re-publish metadata-bearing release info with `bash scripts/publish-mcp-registry.sh` after `mcp-publisher login`.",
@@ -226,6 +238,7 @@ async function main() {
       : (allowPropagation
           ? "- Propagation mode enabled: external mismatch accepted temporarily."
           : "- Propagation mode disabled: external mismatch is a release gate failure."),
+    ]),
   ];
 
   const outPath = join(repoRoot, outputArg);
