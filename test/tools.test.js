@@ -135,7 +135,9 @@ test('specific tool schemas match expectations', () => {
   assert.equal(send.annotations.idempotentHint, false);
 
   const thread = byName.get('slack_get_thread');
-  assert.deepEqual(thread.inputSchema.required, ['channel_id', 'thread_ts']);
+  // Since 5.3.0 a message link carries its timestamp, so thread_ts is optional.
+  assert.deepEqual(thread.inputSchema.required, ['channel_id']);
+  assert.equal(thread.inputSchema.properties.thread_ts.type, 'string');
 
   const userInfo = byName.get('slack_users_info');
   assert.deepEqual(userInfo.inputSchema.required, ['user_id']);
