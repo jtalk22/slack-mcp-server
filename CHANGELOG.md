@@ -120,6 +120,17 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+### Added
+
+- **`SLACK_MCP_TEAM_ID`** binds a server to one Slack workspace. A credential from
+  the environment, the token file, the Keychain or memory is checked with
+  `auth.test` before it is used, saved or migrated, and a refresh from Chrome
+  takes only a session from that workspace; when none is found, the stored
+  credentials stay as they were. `SLACK_MCP_PROFILE` keeps two workspaces apart
+  in storage, and this makes sure each holds the right one. Unset, nothing
+  changes. Thanks to @mkaput, who built it in their fork in September and
+  brought it here (#340).
+
 ## [5.3.0] - 2026-11-30
 
 ### Bring the tokens you have, name a channel, read a file, keep the pen
