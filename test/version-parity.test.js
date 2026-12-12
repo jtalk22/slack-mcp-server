@@ -15,17 +15,21 @@ import { fileURLToPath } from "node:url";
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "check-version-parity.js");
 const REPORT = join("output", "release-health", "version-parity.md");
 
-function fixture({ pkg = "5.3.0", server = pkg, serverPackage = pkg, worker = pkg, plugin = pkg } = {}) {
+function fixture({ pkg = "5.3.0", server = pkg, serverPackage = pkg, ociIdentifier = null, worker = pkg, plugin = pkg } = {}) {
   const root = mkdtempSync(join(tmpdir(), "version-parity-"));
   mkdirSync(join(root, "workers"), { recursive: true });
   mkdirSync(join(root, "plugins", "slack-mcp", ".claude-plugin"), { recursive: true });
   writeFileSync(join(root, "package.json"), JSON.stringify({ name: "@jtalk22/slack-mcp", version: pkg }));
+  const packages = [{ version: serverPackage }];
+  if (ociIdentifier !== null) {
+    packages.push({ registryType: "oci", identifier: ociIdentifier });
+  }
   writeFileSync(join(root, "server.json"), JSON.stringify({
     name: "io.github.jtalk22/slack-mcp-server",
     version: server,
     websiteUrl: "https://example.com",
     description: "A fixture",
-    packages: [{ version: serverPackage }],
+    packages,
   }));
   writeFileSync(join(root, "workers", "mcp-worker.js"), `const WORKER_VERSION = "${worker}";\n`);
   writeFileSync(join(root, "plugins", "slack-mcp", ".claude-plugin", "plugin.json"), JSON.stringify({ name: "slack-mcp", version: plugin }));
@@ -52,6 +56,7 @@ for (const [label, versions, name] of [
   ["the plugin manifest", { plugin: "5.2.1" }, "package.json vs plugins/slack-mcp plugin.json"],
   ["server.json", { server: "5.2.1" }, "package.json vs server.json"],
   ["the server.json package entry", { serverPackage: "5.2.1" }, "package.json vs server.json package"],
+  ["the server.json OCI package tag", { ociIdentifier: "ghcr.io/jtalk22/slack-mcp-server:5.2.1" }, "package.json vs server.json oci package"],
 ]) {
   test(`${label} behind package.json is a hard failure naming it`, () => {
     const { status, report } = run(fixture(versions));

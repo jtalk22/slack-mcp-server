@@ -539,11 +539,17 @@ function main() {
     packageLock.version === RELEASE_VERSION && packageLock.packages?.[""]?.version === RELEASE_VERSION,
     `root=${packageLock.version}, package=${packageLock.packages?.[""]?.version ?? "n/a"}`
   );
+  const npmPkg = (serverMeta.packages || []).find((p) => p?.registryType === "npm") || serverMeta.packages?.[0];
+  const ociPkg = (serverMeta.packages || []).find((p) => p?.registryType === "oci");
+  const expectedOciId = `ghcr.io/jtalk22/slack-mcp-server:${RELEASE_VERSION}`;
   check(
     results,
     "server.json version parity",
-    serverMeta.version === RELEASE_VERSION && serverMeta.packages?.[0]?.version === RELEASE_VERSION,
-    `root=${serverMeta.version}, package=${serverMeta.packages?.[0]?.version ?? "n/a"}`
+    serverMeta.version === RELEASE_VERSION &&
+      npmPkg?.version === RELEASE_VERSION &&
+      Boolean(ociPkg) &&
+      ociPkg?.identifier === expectedOciId,
+    `root=${serverMeta.version}, npm=${npmPkg?.version ?? "n/a"}, oci=${ociPkg?.identifier ?? "missing"}`
   );
   check(
     results,
@@ -568,6 +574,12 @@ function main() {
     "Dockerfile LABEL description parity",
     dockerfile.includes(`LABEL org.opencontainers.image.description="${PUBLIC_METADATA.canonicalShortDescription}"`),
     "OCI image description label must carry the canonical short description"
+  );
+  check(
+    results,
+    "Dockerfile MCP registry server-name label",
+    dockerfile.includes(`LABEL io.modelcontextprotocol.server.name="${serverMeta.name}"`),
+    `Dockerfile must declare LABEL io.modelcontextprotocol.server.name="${serverMeta.name}" for MCP Registry OCI verification`
   );
   const uncopiedPackageFiles = findUncoveredPackageFiles({
     rootDir: ROOT,

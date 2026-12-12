@@ -17,6 +17,7 @@ LABEL org.opencontainers.image.documentation="https://github.com/jtalk22/slack-m
 LABEL org.opencontainers.image.vendor="jtalk22"
 LABEL org.opencontainers.image.licenses="MIT"
 LABEL org.opencontainers.image.authors="jtalk22"
+LABEL io.modelcontextprotocol.server.name="io.github.jtalk22/slack-mcp-server"
 
 WORKDIR /app
 

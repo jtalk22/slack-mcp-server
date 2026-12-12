@@ -58,6 +58,7 @@ jobs:
             org.opencontainers.image.title=Slack MCP Server
             org.opencontainers.image.description=${{ steps.pkg.outputs.description }}
             org.opencontainers.image.vendor=jtalk22
+            io.modelcontextprotocol.server.name=io.github.jtalk22/slack-mcp-server
 
       - name: Smoke test image version and MCP stdio introspection (single-arch)
         shell: bash
