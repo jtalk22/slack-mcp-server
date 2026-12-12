@@ -28,7 +28,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src
 COPY lib ./lib
 COPY skills ./skills
-COPY scripts ./scripts
+COPY scripts/setup-wizard.js scripts/token-cli.js scripts/apply-template.js scripts/measure-tool-schema.js ./scripts/
+COPY templates/workflow-profiles ./templates/workflow-profiles
 COPY public ./public
 COPY docs ./docs
 COPY server.json ./server.json

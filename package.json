@@ -131,6 +131,7 @@
     "skills/",
     "public/index.html",
     "public/share.html",
+    "public/fonts/",
     "scripts/setup-wizard.js",
     "scripts/token-cli.js",
     "scripts/apply-template.js",

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, posix, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { PUBLIC_METADATA, RELEASE_VERSION } from "../lib/public-metadata.js";
 import { DESIGN_TOKENS } from "../lib/public-pages.js";
@@ -39,6 +39,466 @@ function runNode(args) {
 
 function check(results, name, ok, details) {
   results.push({ name, ok, details });
+}
+
+function normalizeRelPath(p) {
+  const raw = String(p || "").trim().replace(/^(?:\.\/|\/)+/, "").replace(/\/+$/, "");
+  if (!raw || raw === ".") return "";
+  const cleaned = posix.normalize(raw).replace(/^(?:\.\/|\/)+/, "").replace(/\/+$/, "");
+  return cleaned === "." ? "" : cleaned;
+}
+
+function dockerignorePatternToRegExp(pattern) {
+  let out = "^";
+  for (let i = 0; i < pattern.length; i += 1) {
+    const ch = pattern[i];
+    if (ch === "*") {
+      if (pattern[i + 1] === "*") {
+        if (pattern[i + 2] === "/") {
+          out += "(?:.+/)?";
+          i += 2;
+        } else {
+          out += ".*";
+          i += 1;
+        }
+      } else {
+        out += "[^/]*";
+      }
+    } else if (ch === "?") {
+      out += "[^/]";
+    } else if ("\\^$+?.()|{}[]".includes(ch)) {
+      out += `\\${ch}`;
+    } else {
+      out += ch;
+    }
+  }
+  out += "$";
+  return new RegExp(out);
+}
+
+export function isDockerIgnored(relPath, dockerignoreText = "") {
+  const target = normalizeRelPath(relPath);
+  if (!target) return false;
+  const parts = target.split("/");
+  const prefixes = parts.map((_, idx) => parts.slice(0, idx + 1).join("/"));
+
+  let ignored = false;
+  let excludedParent = null;
+
+  for (const rawLine of String(dockerignoreText || "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const negated = line.startsWith("!");
+    const pat = normalizeRelPath(negated ? line.slice(1) : line);
+    if (!pat) continue;
+    const re = dockerignorePatternToRegExp(pat);
+
+    if (!negated) {
+      for (const prefix of prefixes) {
+        if (re.test(prefix)) {
+          ignored = true;
+          if (prefix !== target && (excludedParent === null || prefix.length < excludedParent.length)) {
+            excludedParent = prefix;
+          }
+          break;
+        }
+      }
+    } else {
+      if (excludedParent && !re.test(excludedParent)) {
+        // Docker's filepath.Walk skips an excluded parent directory unless the directory itself is un-ignored.
+        continue;
+      }
+      if (prefixes.some((prefix) => re.test(prefix))) {
+        ignored = false;
+        if (excludedParent && re.test(excludedParent)) excludedParent = null;
+      }
+    }
+  }
+
+  return ignored;
+}
+
+function expandPackageFilesOnDisk(rootDir, packageFiles) {
+  const out = [];
+  const walk = (relDir) => {
+    for (const entry of readdirSync(join(rootDir, relDir), { withFileTypes: true })) {
+      const childRel = `${relDir}/${entry.name}`;
+      if (entry.isDirectory()) walk(childRel);
+      else if (entry.isFile()) out.push(childRel);
+    }
+  };
+  for (const rawEntry of packageFiles) {
+    const entry = normalizeRelPath(rawEntry);
+    if (!entry) continue;
+    const abs = join(rootDir, entry);
+    if (!existsSync(abs)) {
+      out.push(entry);
+      continue;
+    }
+    const st = statSync(abs);
+    if (st.isDirectory()) walk(entry);
+    else out.push(entry);
+  }
+  return Array.from(new Set(out));
+}
+
+function expandDockerVars(input, vars) {
+  return String(input || "").replace(
+    /\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:[-+])([^}]*))?\}|\$([A-Za-z_][A-Za-z0-9_]*)/g,
+    (_full, bracedName, op, opVal, bareName) => {
+      const name = bracedName || bareName;
+      const val = vars.get(name) ?? "";
+      if (op === ":-") return val !== "" ? val : (opVal ?? "");
+      if (op === ":+") return val !== "" ? (opVal ?? "") : "";
+      return val;
+    }
+  );
+}
+
+function tokenizeDockerfileWords(text) {
+  const tokens = [];
+  let cur = "";
+  let quote = null;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === "\\" && quote === '"' && i + 1 < text.length) {
+        cur += text[i + 1];
+        i += 1;
+      } else if (ch === quote) {
+        quote = null;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (/\s/.test(ch)) {
+      if (cur) {
+        tokens.push(cur);
+        cur = "";
+      }
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur) tokens.push(cur);
+  return tokens;
+}
+
+function parseEnvAssignments(rest, targetMap) {
+  const trimmed = rest.trim();
+  if (!trimmed) return;
+  const firstTokenEnd = trimmed.search(/\s/);
+  const firstToken = firstTokenEnd === -1 ? trimmed : trimmed.slice(0, firstTokenEnd);
+  if (!firstToken.includes("=")) {
+    if (firstTokenEnd === -1) return;
+    const rawVal = trimmed.slice(firstTokenEnd).trim().replace(/^["']|["']$/g, "");
+    targetMap.set(firstToken, expandDockerVars(rawVal, targetMap));
+    return;
+  }
+  for (const tok of tokenizeDockerfileWords(trimmed)) {
+    const eq = tok.indexOf("=");
+    if (eq <= 0) continue;
+    const key = tok.slice(0, eq);
+    const val = expandDockerVars(tok.slice(eq + 1), targetMap);
+    targetMap.set(key, val);
+  }
+}
+
+export function parseDockerfileRepoCopies(
+  dockerfileText,
+  { isDirectory = () => false, candidateFiles = null } = {}
+) {
+  const logicalLines = [];
+  let pending = "";
+  for (const rawLine of String(dockerfileText || "").split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      if (pending) {
+        logicalLines.push(pending.trim());
+        pending = "";
+      }
+      continue;
+    }
+    if (trimmed.startsWith("#")) continue;
+    if (/\\\s*$/.test(rawLine)) {
+      pending += ` ${rawLine.replace(/\\\s*$/, "").trim()}`;
+    } else {
+      pending += ` ${trimmed}`;
+      logicalLines.push(pending.trim());
+      pending = "";
+    }
+  }
+  if (pending) logicalLines.push(pending.trim());
+
+  let seenFrom = false;
+  let currentAlias = null;
+  const globalArgs = new Map();
+  const namedStages = new Map();
+
+  let workdir = "/";
+  let createdAbsDirs = new Set(["/"]);
+  let absMappings = [];
+  let vars = new Map();
+
+  const snapshotCurrentStage = () => {
+    if (seenFrom && currentAlias) {
+      namedStages.set(currentAlias, {
+        workdir,
+        createdAbsDirs: new Set(createdAbsDirs),
+        absMappings: [...absMappings],
+        vars: new Map(vars),
+      });
+    }
+  };
+
+  const markAbsDir = (absDir) => {
+    let cur = posix.normalize(absDir);
+    while (true) {
+      createdAbsDirs.add(cur);
+      const parent = posix.dirname(cur);
+      if (parent === cur) break;
+      cur = parent;
+    }
+  };
+
+  const normalizedCandidates = Array.isArray(candidateFiles)
+    ? Array.from(new Set(candidateFiles.map(normalizeRelPath).filter(Boolean)))
+    : [];
+
+  for (const line of logicalLines) {
+    const fromMatch = line.match(/^FROM\s+(.+)$/i);
+    if (fromMatch) {
+      snapshotCurrentStage();
+      seenFrom = true;
+      let fromRest = fromMatch[1].trim();
+      while (fromRest.startsWith("--")) {
+        const fm = fromRest.match(/^--[^\s]+\s+([\s\S]*)$/);
+        if (!fm) break;
+        fromRest = fm[1].trim();
+      }
+      const parts = fromRest.split(/\s+/);
+      const baseRef = expandDockerVars(parts[0] || "", globalArgs).toLowerCase();
+      currentAlias = parts.length >= 3 && /^as$/i.test(parts[1]) ? parts[2].toLowerCase() : null;
+
+      const parentStage = namedStages.get(baseRef);
+      if (parentStage) {
+        workdir = parentStage.workdir;
+        createdAbsDirs = new Set(parentStage.createdAbsDirs);
+        absMappings = [...parentStage.absMappings];
+        vars = new Map(parentStage.vars);
+      } else {
+        workdir = "/";
+        createdAbsDirs = new Set(["/"]);
+        absMappings = [];
+        vars = new Map();
+      }
+      continue;
+    }
+
+    const argMatch = line.match(/^ARG\s+(.+)$/i);
+    if (argMatch) {
+      const targetMap = seenFrom ? vars : globalArgs;
+      for (const tok of tokenizeDockerfileWords(argMatch[1])) {
+        const eq = tok.indexOf("=");
+        if (eq === -1) {
+          if (seenFrom && !vars.has(tok) && globalArgs.has(tok)) {
+            vars.set(tok, globalArgs.get(tok));
+          }
+        } else if (eq > 0) {
+          const key = tok.slice(0, eq);
+          const val = expandDockerVars(tok.slice(eq + 1), seenFrom ? vars : globalArgs);
+          targetMap.set(key, val);
+        }
+      }
+      continue;
+    }
+
+    const envMatch = line.match(/^ENV\s+(.+)$/i);
+    if (envMatch) {
+      parseEnvAssignments(envMatch[1], vars);
+      continue;
+    }
+
+    const workdirMatch = line.match(/^WORKDIR\s+(.+)$/i);
+    if (workdirMatch) {
+      const arg = expandDockerVars(workdirMatch[1].trim().replace(/^["']|["']$/g, ""), vars);
+      if (arg) {
+        workdir = posix.resolve(workdir, arg);
+        markAbsDir(workdir);
+      }
+      continue;
+    }
+
+    const copyMatch = line.match(/^COPY\s+(.+)$/i);
+    if (!copyMatch) continue;
+
+    let rest = copyMatch[1].trim();
+    let fromOtherStage = false;
+    while (rest.startsWith("--")) {
+      const flagMatch = rest.match(/^(--[^\s]+)\s+([\s\S]*)$/);
+      if (!flagMatch) break;
+      if (flagMatch[1].toLowerCase().startsWith("--from")) {
+        fromOtherStage = true;
+      }
+      rest = flagMatch[2].trim();
+    }
+    if (fromOtherStage) continue;
+
+    let tokens;
+    if (rest.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(rest);
+        if (!Array.isArray(parsed)) continue;
+        tokens = parsed.map((t) => expandDockerVars(String(t), vars));
+      } catch {
+        continue;
+      }
+    } else {
+      tokens = tokenizeDockerfileWords(rest).map((t) => expandDockerVars(t, vars)).filter(Boolean);
+    }
+    if (tokens.length < 2) continue;
+
+    const rawSources = tokens.slice(0, -1);
+    const rawDest = tokens[tokens.length - 1];
+    const absDest = posix.resolve(workdir, rawDest);
+    const explicitDirDest =
+      rawDest === "." ||
+      rawDest === ".." ||
+      rawDest.endsWith("/") ||
+      rawDest.endsWith("/.") ||
+      rawDest.endsWith("/..") ||
+      rawSources.length > 1;
+    if (explicitDirDest) markAbsDir(absDest);
+
+    for (const rawSrc of rawSources) {
+      const src = normalizeRelPath(rawSrc);
+      if (/[*?]/.test(src)) {
+        const globRe = dockerignorePatternToRegExp(src);
+        const matchedFiles = normalizedCandidates.filter((cand) => globRe.test(cand));
+        const destIsDir = explicitDirDest || createdAbsDirs.has(absDest);
+        if (!destIsDir) continue;
+        markAbsDir(absDest);
+        for (const matched of matchedFiles) {
+          const absDestFile = posix.join(absDest, posix.basename(matched));
+          absMappings.push({ kind: "file", srcFile: matched, absDestFile });
+          markAbsDir(posix.dirname(absDestFile));
+        }
+        continue;
+      }
+      if (src === "" || isDirectory(src)) {
+        absMappings.push({ kind: "dir", srcPrefix: src, absDestDir: absDest });
+        markAbsDir(absDest);
+      } else {
+        const destIsDir = explicitDirDest || createdAbsDirs.has(absDest);
+        const absDestFile = destIsDir
+          ? posix.join(absDest, posix.basename(src))
+          : absDest;
+        absMappings.push({ kind: "file", srcFile: src, absDestFile });
+        markAbsDir(posix.dirname(absDestFile));
+      }
+    }
+  }
+
+  const finalWorkdir = workdir;
+  const isInsideFinalWorkdir = (absPath) =>
+    finalWorkdir === "/"
+      ? absPath.startsWith("/")
+      : absPath === finalWorkdir || absPath.startsWith(`${finalWorkdir}/`);
+  const toFinalWorkdirRel = (absPath) => {
+    if (absPath === finalWorkdir) return "";
+    return finalWorkdir === "/" ? absPath.slice(1) : absPath.slice(finalWorkdir.length + 1);
+  };
+
+  const mappings = [];
+  for (const m of absMappings) {
+    if (m.kind === "dir") {
+      if (!isInsideFinalWorkdir(m.absDestDir)) continue;
+      mappings.push({
+        kind: "dir",
+        srcPrefix: m.srcPrefix,
+        destPrefix: toFinalWorkdirRel(m.absDestDir),
+      });
+    } else {
+      if (!isInsideFinalWorkdir(m.absDestFile)) continue;
+      const destFile = toFinalWorkdirRel(m.absDestFile);
+      if (!destFile) continue;
+      mappings.push({
+        kind: "file",
+        srcFile: m.srcFile,
+        destFile,
+      });
+    }
+  }
+
+  return mappings;
+}
+
+export function findUncoveredPackageFiles({
+  rootDir = null,
+  packageFiles = [],
+  concreteFiles = null,
+  dockerfileText = "",
+  dockerignoreText = "",
+  isDirectory = null,
+} = {}) {
+  const dirCheck =
+    isDirectory ||
+    ((rel) => {
+      if (!rootDir) return false;
+      const abs = join(rootDir, rel);
+      return existsSync(abs) && statSync(abs).isDirectory();
+    });
+
+  const filesToCheck =
+    concreteFiles ||
+    (rootDir
+      ? expandPackageFilesOnDisk(rootDir, packageFiles)
+      : packageFiles.map(normalizeRelPath).filter(Boolean));
+
+  const mappings = parseDockerfileRepoCopies(dockerfileText, {
+    isDirectory: dirCheck,
+    candidateFiles: filesToCheck,
+  });
+  const uncovered = [];
+
+  for (const rawFile of filesToCheck) {
+    const relFile = normalizeRelPath(rawFile);
+    if (!relFile) continue;
+    if (isDockerIgnored(relFile, dockerignoreText)) {
+      uncovered.push(relFile);
+      continue;
+    }
+    let landsAtExactPath = false;
+    for (const m of mappings) {
+      if (m.kind === "file") {
+        if (m.destFile === relFile) {
+          landsAtExactPath = m.srcFile === relFile;
+        }
+        continue;
+      }
+      if (m.srcPrefix === "") {
+        const landed = m.destPrefix ? `${m.destPrefix}/${relFile}` : relFile;
+        if (landed === relFile) landsAtExactPath = true;
+        continue;
+      }
+      if (relFile !== m.srcPrefix && !relFile.startsWith(`${m.srcPrefix}/`)) {
+        continue;
+      }
+      const suffix = relFile === m.srcPrefix ? "" : relFile.slice(m.srcPrefix.length + 1);
+      const landed = suffix
+        ? (m.destPrefix ? `${m.destPrefix}/${suffix}` : suffix)
+        : m.destPrefix;
+      if (landed === relFile) {
+        landsAtExactPath = true;
+      }
+    }
+    if (!landsAtExactPath) {
+      uncovered.push(relFile);
+    }
+  }
+
+  return uncovered;
 }
 
 function buildReport(results) {
@@ -102,11 +562,26 @@ function main() {
   );
 
   const dockerfile = read("Dockerfile");
+  const dockerignore = existsSync(join(ROOT, ".dockerignore")) ? read(".dockerignore") : "";
   check(
     results,
     "Dockerfile LABEL description parity",
     dockerfile.includes(`LABEL org.opencontainers.image.description="${PUBLIC_METADATA.canonicalShortDescription}"`),
     "OCI image description label must carry the canonical short description"
+  );
+  const uncopiedPackageFiles = findUncoveredPackageFiles({
+    rootDir: ROOT,
+    packageFiles: packageJson.files || [],
+    dockerfileText: dockerfile,
+    dockerignoreText: dockerignore,
+  });
+  check(
+    results,
+    "Dockerfile copies every package.json files[] runtime path",
+    uncopiedPackageFiles.length === 0,
+    uncopiedPackageFiles.length === 0
+      ? `${(packageJson.files || []).length} package entries covered by COPY and not excluded by .dockerignore`
+      : `missing or excluded from Docker image: ${uncopiedPackageFiles.join(", ")}`
   );
 
   const cliVersionResult = runNode(["src/cli.js", "--version"]);
@@ -265,15 +740,39 @@ function main() {
     .map((tool) => tool.name);
   const handlersSource = read("lib/handlers.js");
   const upgradePayloadMarkers = ["tool_requires_hosted", "signup_url", "pro_value_prop"].filter((m) => handlersSource.includes(m));
+  const shippedScriptAndTemplatePaths = [
+    ...(packageJson.files || []).filter((entry) => entry.startsWith("scripts/") && existsSync(join(ROOT, entry))),
+    ...readdirSync(join(ROOT, "templates", "workflow-profiles"))
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => `templates/workflow-profiles/${f}`),
+  ];
+  const shippedRuntimeAndWorkerPaths = [
+    ...readdirSync(join(ROOT, "src")).filter((f) => f.endsWith(".js")).map((f) => `src/${f}`),
+    ...readdirSync(join(ROOT, "lib")).filter((f) => f.endsWith(".js")).map((f) => `lib/${f}`),
+    ...shippedScriptAndTemplatePaths,
+    ...(existsSync(join(ROOT, "workers", "mcp-worker.js")) ? ["workers/mcp-worker.js"] : []),
+  ];
+  const shippedPlanPriceLeaks = Array.from(
+    new Set([
+      ...shippedRuntimeAndWorkerPaths.filter((relPath) =>
+        /\$\d+\/mo\b|\bPro or Team\b|\d+\s+AI tool calls|tool_requires_hosted|slack_smart_search|slack_triage/i.test(read(relPath))
+      ),
+      ...shippedScriptAndTemplatePaths.filter((relPath) => /free tier/i.test(read(relPath))),
+    ])
+  );
   check(
     results,
     "no hosted upgrade stub in any profile",
-    stubLeaks.length === 0 && paidTierDescriptions.length === 0 && upgradePayloadMarkers.length === 0,
+    stubLeaks.length === 0 &&
+      paidTierDescriptions.length === 0 &&
+      upgradePayloadMarkers.length === 0 &&
+      shippedPlanPriceLeaks.length === 0,
     [
       stubLeaks.length ? `advertised: ${stubLeaks.join(", ")}` : "",
       paidTierDescriptions.length ? `paid-tier copy in: ${paidTierDescriptions.join(", ")}` : "",
       upgradePayloadMarkers.length ? `upgrade payload markers in lib/handlers.js: ${upgradePayloadMarkers.join(", ")}` : "",
-    ].filter(Boolean).join("; ") || "every advertised tool does its own work"
+      shippedPlanPriceLeaks.length ? `price/plan/quota copy in shipped assets: ${shippedPlanPriceLeaks.join(", ")}` : "",
+    ].filter(Boolean).join("; ") || "every advertised tool and shipped template/script does its own work"
   );
 
   // The protocol claim is a test, not a sentence. The README may say
@@ -340,6 +839,8 @@ function main() {
     "CLI client-neutral help",
     cliHelpResult.status === 0 &&
       cliHelpResult.stdout.includes(`${PUBLIC_METADATA.selfHostedToolCount} tools for any stdio MCP client`) &&
+      cliHelpResult.stdout.includes(`'read' advertises the ${PUBLIC_METADATA.readOnlyToolCount}`) &&
+      cliHelpResult.stdout.includes(`'all' is the default (${PUBLIC_METADATA.selfHostedToolCount})`) &&
       !cliHelpResult.stdout.includes("Full Slack access for Claude"),
     cliHelpResult.stdout || cliHelpResult.stderr || "no output"
   );
@@ -470,4 +971,15 @@ function main() {
   }
 }
 
-main();
+function isDirectExecution() {
+  if (!process.argv[1]) return false;
+  try {
+    return import.meta.url === pathToFileURL(process.argv[1]).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectExecution()) {
+  main();
+}

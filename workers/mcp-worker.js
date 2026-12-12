@@ -11,7 +11,7 @@ const WORKER_VERSION = "5.5.0";
 
 // 2025-era revisions this hand-rolled JSON-RPC endpoint speaks. A client's
 // requested revision is echoed when supported; otherwise the oldest common one.
-const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const DEFAULT_PROTOCOL_VERSION = "2025-03-26";
 
 // MCP Prompts
@@ -226,7 +226,8 @@ const TOOLS = [
       type: "object",
       properties: {
         types: { type: "string", description: "Comma-separated types: im, mpim, public_channel, private_channel (default all)", default: "im,mpim,public_channel,private_channel" },
-        limit: { type: "number", description: "Maximum conversations to return (default 50)" }
+        limit: { type: "number", description: "Maximum conversations to return (default 50)" },
+        max_conversations: { type: "number", description: "App tokens (xoxp-) only: maximum conversations to inspect within Worker subrequest limits, 1 to 20 (default 16)" }
       }
     },
     annotations: { title: "Unreads", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true }
@@ -243,65 +244,17 @@ const TOOLS = [
       required: ["query"]
     },
     annotations: { title: "Search Users", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true }
-  },
-  {
-    name: "slack_smart_search",
-    description: "Semantic + lexical hybrid search across your indexed Slack history. Returns ranked results with relevance scores, channel context, thread context, and matched terms. Hosted-only (requires Vectorize + Workers AI). Free tier ships 25 AI tool calls/month (shared across the hosted AI tools); upgrade to Pro $19/mo for unlimited at mcp.revasserlabs.com/pricing.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "Natural language or keyword query (semantic + lexical hybrid)" },
-        channel_ids: { type: "array", items: { type: "string" }, description: "Optional — restrict search to these channel IDs" },
-        days_back: { type: "number", description: "Optional — restrict search to the last N days (max 90 on Pro+, 7 on Free)" },
-        limit: { type: "number", description: "Maximum results to return (default 10, max 50)" }
-      },
-      required: ["query"]
-    },
-    annotations: { title: "Smart Search (hosted)", readOnlyHint: true, idempotentHint: true, openWorldHint: true }
-  },
-  {
-    name: "slack_catch_me_up",
-    description: "Run a structured catch-up against a saved workflow profile. Returns structured JSON per the profile's workflow_kind: support_inbox returns {open_threads, ack_lag, owner_gaps, escalations, next_actions}; incident_room returns {incident_summary, timeline, open_risks, owner_gaps, next_actions}; exec_brief returns {summary, decisions, risks, asks, action_items}; product_launch_watch returns {launch_signals, feedback_themes, blockers, metrics, next_actions}; custom returns {summary, highlights, open_questions, next_actions}. Hosted-only. Free tier ships 25 AI tool calls/month (shared across the hosted AI tools); Pro $19/mo unlocks unlimited.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        profile_name: { type: "string", description: "Name of a workflow profile saved via slack_workflow_save" },
-        since: { type: "string", description: "Optional ISO8601 timestamp — only consider Slack messages newer than this. Default: 24 hours ago for daily-cadence profiles, 7 days for weekly." }
-      },
-      required: ["profile_name"]
-    },
-    annotations: { title: "Catch Me Up (hosted)", readOnlyHint: true, idempotentHint: false, openWorldHint: true }
-  },
-  {
-    name: "slack_triage",
-    description: "Classify and route Slack threads against a workflow profile. Returns triage decisions per thread: priority (low|medium|high|urgent), suggested owner, escalation flag, time-sensitivity, and a routing recommendation. Hosted-only. Free tier ships 25 AI tool calls/month (shared across the hosted AI tools); Pro $19/mo unlocks unlimited.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        profile_name: { type: "string", description: "Name of a workflow profile saved via slack_workflow_save" },
-        channel_ids: { type: "array", items: { type: "string" }, description: "Optional — restrict triage to these channels (defaults to profile's channels)" },
-        thread_ts: { type: "string", description: "Optional — triage a specific thread instead of the full inbox" }
-      },
-      required: ["profile_name"]
-    },
-    annotations: { title: "Triage (hosted)", readOnlyHint: true, idempotentHint: false, openWorldHint: true }
   }
 ];
 
-// Mirrors HOSTED_UPGRADE_PAYLOAD in lib/handlers.js — the worker is a
-// standalone file with no lib/ imports, so the payload is inlined.
-const HOSTED_UPGRADE_PAYLOAD = {
-  error: "tool_requires_hosted",
-  message: "This tool needs hosted mode (Vectorize + Workers AI). Get free monthly credits at mcp.revasserlabs.com — no card required.",
-  signup_url: "https://mcp.revasserlabs.com/signup",
-  upgrade_url: "https://mcp.revasserlabs.com/pricing",
-  free_tier_quota: "2,000 requests/mo + 25 AI tool calls/mo (no card)",
-  pro_value_prop: "Pro $19/mo unlocks unlimited requests and AI tool calls, permanent OAuth (no token rotation).",
-};
+function isAppToken(token) {
+  return typeof token === "string" && /^(?:xoxp-|xoxe\.xoxp-)/.test(token);
+}
 
 // Slack API methods that require form-encoded params instead of JSON.
 const FORM_ENCODED_METHODS = new Set([
   "conversations.replies",
+  "conversations.info",
   "search.messages",
   "search.all",
   "search.files",
@@ -311,20 +264,61 @@ const FORM_ENCODED_METHODS = new Set([
   "conversations.mark",
 ]);
 
+// Cloudflare Workers Free tier caps outbound subrequests at 50 per invocation.
+// Keep slack_conversations_unreads safely below that ceiling in both credential modes.
+const WORKER_SUBREQUEST_BUDGET = 45;
+const WORKER_APP_UNREAD_DEFAULT_CAP = 16;
+const WORKER_APP_UNREAD_MAX_CAP = 20;
+const WORKER_APP_UNREAD_CONCURRENCY = 4;
+const WORKER_APP_UNREAD_LISTING_MAX_PAGES = 2;
+const WORKER_APP_UNREAD_HISTORY_LIMIT = 100;
+const WORKER_APP_UNREAD_SEARCH_COUNT = 40;
+const WORKER_APP_UNREAD_POST_SCAN_RESERVE = 8;
+
+const APP_FATAL_AUTH_ERRORS = new Set([
+  "not_authed",
+  "invalid_auth",
+  "account_inactive",
+  "token_revoked",
+  "token_expired",
+  "no_permission",
+  "org_login_required",
+  "ekm_access_denied",
+  "team_access_not_granted",
+]);
+
+const UNREAD_TYPE_ORDER = ["dm", "group_dm", "private_channel", "public_channel"];
+const UNREAD_API_TYPES = {
+  dm: "im",
+  group_dm: "mpim",
+  private_channel: "private_channel",
+  public_channel: "public_channel",
+};
+const VALID_UNREAD_API_TYPES = ["im", "mpim", "private_channel", "public_channel"];
+const VALID_UNREAD_API_TYPE_SET = new Set(VALID_UNREAD_API_TYPES);
+
 // Slack API wrapper
 async function slackApi(method, params, token, cookie) {
   const url = `https://slack.com/api/${method}`;
-  const useForm = FORM_ENCODED_METHODS.has(method);
+  const appMode = isAppToken(token);
+  // App tokens send every method form-encoded (Slack silently drops JSON args on conversations.list/users.conversations for xoxp-) and send no Cookie header.
+  const useForm = appMode || FORM_ENCODED_METHODS.has(method);
   const headers = {
     "Authorization": `Bearer ${token}`,
-    "Cookie": `d=${cookie}`,
+    ...(cookie && !appMode ? { "Cookie": `d=${cookie}` } : {}),
   };
+
+  const cleanParams = {};
+  for (const [key, value] of Object.entries(params || {})) {
+    if (value === undefined || value === null) continue;
+    cleanParams[key] = value;
+  }
 
   let body;
   if (useForm) {
     const safeParams = {};
-    for (const [key, value] of Object.entries(params || {})) {
-      safeParams[key] = (typeof value === "object" && value !== null)
+    for (const [key, value] of Object.entries(cleanParams)) {
+      safeParams[key] = typeof value === "object"
         ? JSON.stringify(value)
         : String(value);
     }
@@ -332,7 +326,7 @@ async function slackApi(method, params, token, cookie) {
     body = new URLSearchParams(safeParams).toString();
   } else {
     headers["Content-Type"] = "application/json; charset=utf-8";
-    body = JSON.stringify(params || {});
+    body = JSON.stringify(cleanParams);
   }
 
   const response = await fetch(url, {
@@ -340,24 +334,611 @@ async function slackApi(method, params, token, cookie) {
     headers,
     body,
   });
-  return response.json();
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {
+      ok: false,
+      error: response.status === 429 ? "ratelimited" : `http_${response.status}`,
+      status: response.status,
+    };
+  }
+}
+
+function classifyWorkerConversation(c) {
+  if (c?.is_im) return "dm";
+  if (c?.is_mpim) return "group_dm";
+  if (c?.is_private) return "private_channel";
+  return "public_channel";
+}
+
+function extractWorkerThreadTs(match) {
+  if (typeof match?.thread_ts === "string" && match.thread_ts) return match.thread_ts;
+  if (typeof match?.permalink === "string") {
+    try {
+      const ts = new URL(match.permalink).searchParams.get("thread_ts");
+      if (ts) return ts;
+    } catch {
+      // Ignore malformed permalinks
+    }
+  }
+  return null;
+}
+
+function isAfterSlackTs(ts, baseline) {
+  if (!ts || !baseline) return false;
+  const a = Number(ts);
+  const b = Number(baseline);
+  return Number.isFinite(a) && Number.isFinite(b) && a > b;
+}
+
+function maxSlackTs(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  return Number(b) > Number(a) ? b : a;
+}
+
+/**
+ * App-token unread scanner for Cloudflare Workers.
+ *
+ * Slack omits `unread_count` and `unread_count_display` on `conversations.list`
+ * for `xoxp-` / `xoxe.xoxp-` tokens. Rebuilds unread state from documented
+ * methods (`auth.test`, `users.conversations`, `conversations.info`,
+ * `conversations.history`, and opportunistic `search.messages`) while strictly
+ * enforcing `WORKER_SUBREQUEST_BUDGET` (45 < 50 Cloudflare Workers Free limit).
+ */
+async function handleWorkerAppUnreads(args, token) {
+  let subrequests = 0;
+  const canFetch = (needed = 1) => subrequests + needed <= WORKER_SUBREQUEST_BUDGET;
+  const budgetedApi = async (method, params) => {
+    if (!canFetch(1)) return { ok: false, error: "subrequest_budget_exhausted" };
+    subrequests += 1;
+    return slackApi(method, params, token, null);
+  };
+
+  const parsedLimit = Math.floor(Number(args.limit));
+  const limit = Number.isFinite(parsedLimit) && parsedLimit >= 1 ? parsedLimit : 50;
+  const parsedCap = Math.floor(Number(args.max_conversations));
+  const cap = (!Number.isFinite(parsedCap) || parsedCap < 1)
+    ? WORKER_APP_UNREAD_DEFAULT_CAP
+    : Math.min(parsedCap, WORKER_APP_UNREAD_MAX_CAP);
+
+  const askedTypes = String(args.types || "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => VALID_UNREAD_API_TYPE_SET.has(t));
+  const apiTypes = askedTypes.length > 0 ? askedTypes : VALID_UNREAD_API_TYPES;
+  const allowedApiTypes = new Set(apiTypes);
+
+  const authRes = await budgetedApi("auth.test", {});
+  if (!authRes.ok) {
+    return { content: [{ type: "text", text: JSON.stringify(authRes, null, 2) }], isError: true };
+  }
+  const selfUserId = authRes.user_id || null;
+
+  const listedChannels = [];
+  let cursor;
+  let listingPages = 0;
+  do {
+    const page = await budgetedApi("users.conversations", {
+      types: apiTypes.join(","),
+      exclude_archived: true,
+      limit: 200,
+      cursor: cursor || undefined,
+    });
+    if (!page.ok) {
+      if (listingPages === 0 || APP_FATAL_AUTH_ERRORS.has(page.error) || page.error === "missing_scope") {
+        return { content: [{ type: "text", text: JSON.stringify(page, null, 2) }], isError: true };
+      }
+      break;
+    }
+    listingPages += 1;
+    listedChannels.push(...(page.channels || []));
+    cursor = page.response_metadata?.next_cursor || "";
+  } while (cursor && listingPages < WORKER_APP_UNREAD_LISTING_MAX_PAGES && canFetch(1));
+  const listingComplete = !cursor;
+
+  const ranked = listedChannels
+    .map((c, order) => ({
+      id: c.id,
+      type: classifyWorkerConversation(c),
+      user: c.user || null,
+      name: c.name || null,
+      order,
+    }))
+    .sort((a, b) => (UNREAD_TYPE_ORDER.indexOf(a.type) - UNREAD_TYPE_ORDER.indexOf(b.type)) || (a.order - b.order));
+  const rankedById = new Map(ranked.map((r) => [r.id, r]));
+  const toCheck = ranked.slice(0, cap);
+  const beyondCap = ranked.slice(cap);
+
+  const scanBudgetLimit = WORKER_SUBREQUEST_BUDGET - WORKER_APP_UNREAD_POST_SCAN_RESERVE;
+  const waitingById = new Map();
+  const checkedById = new Map();
+  const couldNotCheck = [];
+  const settledIndices = new Set();
+  let checked = 0;
+  let stoppedBecause = null;
+  let fatalError = null;
+  let nextIndex = 0;
+  let inFlightReserve = 0;
+
+  const workerCount = Math.min(WORKER_APP_UNREAD_CONCURRENCY, Math.max(1, toCheck.length));
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (!stoppedBecause && !fatalError) {
+      if (nextIndex >= toCheck.length) break;
+      const entry = toCheck[nextIndex];
+      const entryReserve = entry.type === "dm" ? 1 : 2;
+      if (subrequests + inFlightReserve + entryReserve > scanBudgetLimit) {
+        stoppedBecause ||= "subrequest_budget";
+        break;
+      }
+      const idx = nextIndex;
+      nextIndex += 1;
+      let heldReserve = entryReserve;
+      inFlightReserve += heldReserve;
+
+      try {
+        inFlightReserve -= 1;
+        heldReserve -= 1;
+        const infoRes = await budgetedApi("conversations.info", { channel: entry.id });
+        if (!infoRes.ok) {
+          if (APP_FATAL_AUTH_ERRORS.has(infoRes.error) || infoRes.error === "missing_scope") {
+            fatalError ||= infoRes;
+            break;
+          }
+          if (infoRes.error === "ratelimited") {
+            if (!stoppedBecause) {
+              stoppedBecause = "ratelimited";
+              settledIndices.add(idx);
+              couldNotCheck.push({ id: entry.id, type: entry.type, error: "ratelimited" });
+            }
+            break;
+          }
+          settledIndices.add(idx);
+          couldNotCheck.push({ id: entry.id, type: entry.type, error: infoRes.error || "conversations_info_failed" });
+          continue;
+        }
+
+        const info = infoRes.channel || {};
+        const lastRead = info.last_read || null;
+
+        if (entry.type === "dm" && typeof info.unread_count_display === "number") {
+          settledIndices.add(idx);
+          checked += 1;
+          checkedById.set(entry.id, { info, lastRead });
+          if (info.unread_count_display > 0) {
+            const dmUser = info.user || entry.user || null;
+            waitingById.set(entry.id, {
+              id: entry.id,
+              name: info.name || entry.name || entry.id,
+              _dmUser: dmUser,
+              type: "dm",
+              unread_count: info.unread_count_display,
+              unread_count_is_lower_bound: false,
+              mention_count: null,
+              has_unreads: true,
+              last_read_ts: lastRead,
+              latest_ts: info.latest?.ts || null,
+              counted_by: "unread_count_display",
+            });
+          }
+          continue;
+        }
+
+        if (!lastRead) {
+          settledIndices.add(idx);
+          couldNotCheck.push({ id: entry.id, type: entry.type, error: "no_last_read" });
+          continue;
+        }
+
+        if (heldReserve > 0) {
+          inFlightReserve -= 1;
+          heldReserve -= 1;
+        } else if (subrequests + inFlightReserve + 1 > scanBudgetLimit) {
+          stoppedBecause ||= "subrequest_budget";
+          break;
+        }
+
+        const historyRes = await budgetedApi("conversations.history", {
+          channel: entry.id,
+          oldest: lastRead,
+          limit: WORKER_APP_UNREAD_HISTORY_LIMIT,
+        });
+        if (!historyRes.ok) {
+          if (APP_FATAL_AUTH_ERRORS.has(historyRes.error) || historyRes.error === "missing_scope") {
+            fatalError ||= historyRes;
+            break;
+          }
+          if (historyRes.error === "ratelimited") {
+            if (!stoppedBecause) {
+              stoppedBecause = "ratelimited";
+              settledIndices.add(idx);
+              couldNotCheck.push({ id: entry.id, type: entry.type, error: "ratelimited" });
+            }
+            break;
+          }
+          settledIndices.add(idx);
+          couldNotCheck.push({ id: entry.id, type: entry.type, error: historyRes.error || "conversations_history_failed" });
+          continue;
+        }
+
+        settledIndices.add(idx);
+        checked += 1;
+        checkedById.set(entry.id, { info, lastRead });
+        const messages = historyRes.messages || [];
+        const waiting = selfUserId ? messages.filter((m) => m?.user !== selfUserId) : messages;
+        const mentions = selfUserId
+          ? waiting.filter((m) => typeof m?.text === "string" && m.text.includes(`<@${selfUserId}>`)).length
+          : null;
+
+        if (waiting.length > 0 || (mentions || 0) > 0) {
+          const dmUser = entry.type === "dm" ? (info.user || entry.user || null) : null;
+          waitingById.set(entry.id, {
+            id: entry.id,
+            name: info.name || entry.name || entry.id,
+            _dmUser: dmUser,
+            type: entry.type,
+            unread_count: waiting.length,
+            unread_count_is_lower_bound: historyRes.has_more === true,
+            mention_count: mentions,
+            has_unreads: waiting.length > 0,
+            last_read_ts: lastRead,
+            latest_ts: messages[0]?.ts || info.latest?.ts || null,
+            counted_by: "conversations.history",
+          });
+        }
+      } finally {
+        if (heldReserve > 0) {
+          inFlightReserve -= heldReserve;
+          heldReserve = 0;
+        }
+      }
+    }
+  });
+
+  await Promise.all(workers);
+  if (fatalError) {
+    return { content: [{ type: "text", text: JSON.stringify(fatalError, null, 2) }], isError: true };
+  }
+
+  const unreachedInCap = toCheck.filter((_, idx) => !settledIndices.has(idx));
+  const notChecked = [...unreachedInCap, ...beyondCap];
+
+  // Opportunistic search.messages enrichment for workspace-wide @mentions and active threads.
+  let searchStage = selfUserId && stoppedBecause !== "ratelimited" ? "skipped" : "not_run";
+  let threads = null;
+  const threadBuckets = new Map();
+
+  if (selfUserId && stoppedBecause !== "ratelimited" && canFetch(2)) {
+    const mentionTag = `<@${selfUserId}>`;
+    const queries = [
+      { kind: "mention", query: mentionTag },
+      { kind: "thread", query: `with:${mentionTag} is:thread` },
+    ];
+    const rawHits = new Map();
+    let searchAbortedStage = null;
+
+    for (const { kind, query } of queries) {
+      const searchRes = await budgetedApi("search.messages", {
+        query,
+        count: WORKER_APP_UNREAD_SEARCH_COUNT,
+        sort: "timestamp",
+        sort_dir: "desc",
+      });
+      if (!searchRes.ok) {
+        if (APP_FATAL_AUTH_ERRORS.has(searchRes.error)) {
+          return { content: [{ type: "text", text: JSON.stringify(searchRes, null, 2) }], isError: true };
+        }
+        searchAbortedStage = searchRes.error === "missing_scope"
+          ? "missing_scope"
+          : searchRes.error === "ratelimited"
+            ? "ratelimited"
+            : "unavailable";
+        break;
+      }
+
+      for (const m of (searchRes.messages?.matches || [])) {
+        const channelId = m?.channel?.id;
+        const ts = m?.ts;
+        if (!channelId || !ts || m?.user === selfUserId) continue;
+
+        const key = `${channelId}:${ts}`;
+        const explicitThreadTs = extractWorkerThreadTs(m);
+        const isReply = Boolean(
+          (explicitThreadTs && explicitThreadTs !== ts) ||
+          (kind === "thread" && !explicitThreadTs)
+        );
+        const threadTs = explicitThreadTs || (kind === "thread" ? ts : null);
+        const namesSelf = kind === "mention" || (typeof m?.text === "string" && m.text.includes(mentionTag));
+
+        const existing = rawHits.get(key);
+        if (existing) {
+          existing.isReply = existing.isReply || isReply;
+          existing.threadTs = existing.threadTs || threadTs;
+          existing.namesSelf = existing.namesSelf || namesSelf;
+          existing.permalink = existing.permalink || m?.permalink || null;
+        } else {
+          rawHits.set(key, {
+            channelId,
+            channelMeta: m.channel || {},
+            ts,
+            isReply,
+            threadTs,
+            namesSelf,
+            permalink: m?.permalink || null,
+          });
+        }
+      }
+    }
+
+    if (searchAbortedStage) {
+      searchStage = searchAbortedStage;
+    } else {
+      searchStage = "ok";
+      if (rawHits.size > 0) {
+        const hitsByChannel = new Map();
+        for (const hit of rawHits.values()) {
+          const known = rankedById.get(hit.channelId);
+          const type = known ? known.type : classifyWorkerConversation(hit.channelMeta);
+          const apiType = UNREAD_API_TYPES[type] || "public_channel";
+          if (!allowedApiTypes.has(apiType)) continue;
+          if (!hitsByChannel.has(hit.channelId)) {
+            hitsByChannel.set(hit.channelId, { type, known, channelMeta: hit.channelMeta, hits: [] });
+          }
+          hitsByChannel.get(hit.channelId).hits.push(hit);
+        }
+
+        const pendingDmUsers = new Set(
+          [...waitingById.values()].filter((r) => r.type === "dm" && r._dmUser).map((r) => r._dmUser)
+        );
+        let extraInfoLookups = 0;
+        const MAX_EXTRA_INFO_LOOKUPS = 3;
+        const unreadThreadCountsByChannel = {};
+        const mentionThreadCountsByChannel = {};
+        let totalThreadReplies = 0;
+        let totalThreadMentions = 0;
+
+        for (const [channelId, group] of hitsByChannel.entries()) {
+          const alreadyChecked = checkedById.get(channelId);
+          let info;
+          let lastRead;
+
+          if (alreadyChecked) {
+            info = alreadyChecked.info;
+            lastRead = alreadyChecked.lastRead;
+          } else {
+            if (extraInfoLookups >= MAX_EXTRA_INFO_LOOKUPS || !canFetch(1 + pendingDmUsers.size)) continue;
+            extraInfoLookups += 1;
+            const infoRes = await budgetedApi("conversations.info", { channel: channelId });
+            if (!infoRes.ok) {
+              if (APP_FATAL_AUTH_ERRORS.has(infoRes.error)) {
+                return { content: [{ type: "text", text: JSON.stringify(infoRes, null, 2) }], isError: true };
+              }
+              continue;
+            }
+            info = infoRes.channel || {};
+            lastRead = info.last_read || null;
+          }
+
+          if (!lastRead) continue;
+
+          const unreadHits = group.hits.filter((h) =>
+            isAfterSlackTs(h.ts, lastRead) && (!alreadyChecked || h.isReply)
+          );
+          if (unreadHits.length === 0) continue;
+
+          const dmUser = group.type === "dm"
+            ? (info.user || group.known?.user || group.channelMeta?.user || null)
+            : null;
+          if (dmUser) pendingDmUsers.add(dmUser);
+          const fallbackName = info.name || group.known?.name || group.channelMeta?.name || channelId;
+
+          const replyHits = unreadHits.filter((h) => h.isReply);
+          const mentionHits = unreadHits.filter((h) => h.namesSelf);
+
+          for (const rh of replyHits) {
+            const rootTs = rh.threadTs || rh.ts;
+            const tKey = `${channelId}:${rootTs}`;
+            let bucket = threadBuckets.get(tKey);
+            if (!bucket) {
+              bucket = {
+                channel_id: channelId,
+                channel_name: fallbackName,
+                _dmUser: dmUser,
+                thread_ts: rootTs,
+                latest_reply_ts: rh.ts,
+                reply_count: 0,
+                mention_count: 0,
+                permalink: rh.permalink || null,
+              };
+              threadBuckets.set(tKey, bucket);
+            }
+            bucket.reply_count += 1;
+            if (rh.namesSelf) bucket.mention_count += 1;
+            bucket.latest_reply_ts = maxSlackTs(bucket.latest_reply_ts, rh.ts);
+            if (!bucket.permalink && rh.permalink) bucket.permalink = rh.permalink;
+
+            totalThreadReplies += 1;
+            unreadThreadCountsByChannel[channelId] = (unreadThreadCountsByChannel[channelId] || 0) + 1;
+            if (rh.namesSelf) {
+              totalThreadMentions += 1;
+              mentionThreadCountsByChannel[channelId] = (mentionThreadCountsByChannel[channelId] || 0) + 1;
+            }
+          }
+
+          let newestHitTs = null;
+          for (const h of unreadHits) newestHitTs = maxSlackTs(newestHitTs, h.ts);
+          const existingRow = waitingById.get(channelId);
+
+          if (existingRow) {
+            existingRow.mention_count = (existingRow.mention_count || 0) + mentionHits.length;
+            existingRow.unread_thread_replies = (existingRow.unread_thread_replies || 0) + replyHits.length;
+            existingRow.latest_ts = maxSlackTs(existingRow.latest_ts, newestHitTs);
+            existingRow.has_unreads = true;
+          } else if (alreadyChecked) {
+            waitingById.set(channelId, {
+              id: channelId,
+              name: fallbackName,
+              _dmUser: dmUser,
+              type: group.type,
+              unread_count: replyHits.length,
+              unread_count_is_lower_bound: false,
+              unread_thread_replies: replyHits.length,
+              mention_count: mentionHits.length,
+              has_unreads: true,
+              last_read_ts: lastRead,
+              latest_ts: newestHitTs,
+              counted_by: "search.messages",
+            });
+          } else {
+            const isExactDm = group.type === "dm" && typeof info.unread_count_display === "number";
+            const unreadCount = isExactDm ? Math.max(info.unread_count_display, unreadHits.length) : unreadHits.length;
+            waitingById.set(channelId, {
+              id: channelId,
+              name: fallbackName,
+              _dmUser: dmUser,
+              type: group.type,
+              unread_count: unreadCount,
+              unread_count_is_lower_bound: !isExactDm,
+              ...(replyHits.length > 0 ? { unread_thread_replies: replyHits.length } : {}),
+              mention_count: mentionHits.length,
+              has_unreads: true,
+              last_read_ts: lastRead,
+              latest_ts: maxSlackTs(info.latest?.ts || null, newestHitTs),
+              counted_by: isExactDm ? "unread_count_display" : "search.messages",
+            });
+          }
+        }
+
+        if (threadBuckets.size > 0) {
+          threads = {
+            has_unreads: true,
+            source: "search.messages",
+            reply_count: totalThreadReplies,
+            mention_count: totalThreadMentions,
+            unread_count_by_channel: unreadThreadCountsByChannel,
+            mention_count_by_channel: mentionThreadCountsByChannel,
+            items: [...threadBuckets.values()],
+          };
+        }
+      }
+    }
+  }
+
+  // Sort unread conversations and thread items BEFORE budgeting DM display-name
+  // lookups so the highest-priority returned rows always get resolved first.
+  const sortedWaiting = [...waitingById.values()].sort(
+    (a, b) => ((b.mention_count || 0) - (a.mention_count || 0)) || (b.unread_count - a.unread_count)
+  );
+  const sortedThreadItems = threads
+    ? [...threads.items].sort(
+        (a, b) => (b.mention_count - a.mention_count) || (Number(b.latest_reply_ts) - Number(a.latest_reply_ts))
+      )
+    : [];
+
+  const dmUserIdsToResolve = [];
+  const seenDmUsers = new Set();
+  const enqueueDmUser = (userId) => {
+    if (userId && !seenDmUsers.has(userId)) {
+      seenDmUsers.add(userId);
+      dmUserIdsToResolve.push(userId);
+    }
+  };
+  for (const row of sortedWaiting.slice(0, limit)) {
+    if (row.type === "dm") enqueueDmUser(row._dmUser);
+  }
+  for (const item of sortedThreadItems) {
+    enqueueDmUser(item._dmUser);
+  }
+  for (const row of sortedWaiting.slice(limit)) {
+    if (row.type === "dm") enqueueDmUser(row._dmUser);
+  }
+
+  const allowedUserLookups = dmUserIdsToResolve.slice(
+    0,
+    Math.max(0, WORKER_SUBREQUEST_BUDGET - subrequests)
+  );
+  const resolvedPairs = await Promise.all(
+    allowedUserLookups.map(async (userId) => {
+      try {
+        const info = await budgetedApi("users.info", { user: userId });
+        if (info.ok && info.user) {
+          return [userId, info.user.real_name || info.user.name || userId];
+        }
+      } catch {
+        // Fall back to userId
+      }
+      return [userId, userId];
+    })
+  );
+  const dmNames = new Map(resolvedPairs);
+
+  const unreads = sortedWaiting.map(({ _dmUser, ...row }) => ({
+    ...row,
+    name: row.type === "dm" && _dmUser ? (dmNames.get(_dmUser) || _dmUser) : row.name,
+  }));
+
+  if (threads) {
+    threads.items = sortedThreadItems.map(({ _dmUser, ...item }) => ({
+      ...item,
+      channel_name: _dmUser ? (dmNames.get(_dmUser) || _dmUser) : item.channel_name,
+    }));
+  }
+
+  const notCheckedByType = {};
+  for (const entry of notChecked) {
+    notCheckedByType[entry.type] = (notCheckedByType[entry.type] || 0) + 1;
+  }
+  const complete = listingComplete && notChecked.length === 0 && couldNotCheck.length === 0;
+
+  return {
+    content: [{
+      type: "text",
+      text: JSON.stringify({
+        total_unread_conversations: unreads.length,
+        total_mentions: unreads.reduce((sum, c) => sum + (c.mention_count || 0), 0),
+        all_clear: complete && unreads.length === 0,
+        conversations: unreads.slice(0, limit),
+        threads,
+        unreads_read: {
+          credential: "app",
+          method: "users.conversations + conversations.info + conversations.history (+ opportunistic search.messages)",
+          conversations_listed: ranked.length,
+          conversations_checked: checked,
+          conversations_not_checked: notChecked.length,
+          not_checked_by_type: notCheckedByType,
+          cap,
+          max_cap: WORKER_APP_UNREAD_MAX_CAP,
+          subrequests_used: subrequests,
+          subrequest_budget: WORKER_SUBREQUEST_BUDGET,
+          listing_complete: listingComplete,
+          could_not_check: couldNotCheck,
+          ...(stoppedBecause ? { stopped_because: stoppedBecause } : {}),
+          search_stage: searchStage,
+          complete,
+        },
+      }, null, 2)
+    }]
+  };
 }
 
 // Handle tool calls
 async function handleToolCall(name, args, env, queryParams) {
   // Accept tokens from query params (Smithery) or env vars
   const token = queryParams?.slackToken || env.SLACK_TOKEN;
-  const cookie = queryParams?.slackCookie || env.SLACK_COOKIE;
+  const appMode = isAppToken(token);
+  const cookie = appMode ? null : (queryParams?.slackCookie || env.SLACK_COOKIE);
 
-  if (!token || !cookie) {
+  if (!token || (!appMode && !cookie)) {
     return {
       content: [{
         type: "text",
         text: JSON.stringify({
           status: "error",
           code: "missing_credentials",
-          message: "Missing SLACK_TOKEN or SLACK_COOKIE for hosted worker execution.",
-          next_action: "Configure slackToken/slackCookie connector values or worker secrets."
+          message: "Missing SLACK_TOKEN (and SLACK_COOKIE when using an xoxc- browser session token) for worker execution.",
+          next_action: "Configure slackToken (plus slackCookie for xoxc- session tokens) via connector values or worker secrets."
         }, null, 2)
       }],
       isError: true
@@ -398,28 +979,92 @@ async function handleToolCall(name, args, env, queryParams) {
         const channelId = args.channel_id || args.channel;
         const result = await slackApi('conversations.history', {
           channel: channelId,
-          limit: args.limit || 50
+          limit: args.limit || 50,
+          oldest: args.oldest || undefined,
+          latest: args.latest || undefined
         }, token, cookie);
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
       case "slack_get_full_conversation": {
-        // Fetch conversation history with pagination
+        // Fetch conversation history (and optional thread replies) within Worker subrequest budget.
         const channelId = args.channel_id || args.channel;
         const messages = [];
         let cursor;
-        const maxMessages = args.max_messages || 2000;
+        let subrequests = 0;
+        let stoppedBecause = null;
+        let partialError = null;
+        const parsedMax = Math.floor(Number(args.max_messages));
+        const maxMessages = Number.isFinite(parsedMax) && parsedMax >= 1
+          ? Math.min(parsedMax, 10000)
+          : 2000;
+
         do {
+          if (subrequests >= WORKER_SUBREQUEST_BUDGET) {
+            stoppedBecause = "subrequest_budget";
+            break;
+          }
+          subrequests += 1;
           const result = await slackApi('conversations.history', {
             channel: channelId,
-            limit: Math.min(100, maxMessages - messages.length),
-            oldest: args.oldest,
-            latest: args.latest,
-            cursor
+            limit: Math.min(200, maxMessages - messages.length),
+            oldest: args.oldest || undefined,
+            latest: args.latest || undefined,
+            cursor: cursor || undefined
           }, token, cookie);
-          if (result.messages) messages.push(...result.messages);
-          cursor = result.response_metadata?.next_cursor;
+          if (!result.ok) {
+            if (messages.length === 0) {
+              return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+            }
+            partialError = result.error || "conversations_history_failed";
+            stoppedBecause = result.error === "ratelimited" ? "ratelimited" : "partial_error";
+            break;
+          }
+          if (result.messages) {
+            messages.push(...result.messages.slice(0, maxMessages - messages.length));
+          }
+          cursor = result.response_metadata?.next_cursor || "";
         } while (cursor && messages.length < maxMessages);
-        return { content: [{ type: "text", text: JSON.stringify({ messages, count: messages.length }, null, 2) }] };
+
+        if (args.include_threads !== false && !partialError) {
+          for (const msg of messages) {
+            if (!((msg?.reply_count || 0) > 0) || (msg.thread_ts && msg.thread_ts !== msg.ts)) {
+              continue;
+            }
+            if (subrequests >= WORKER_SUBREQUEST_BUDGET) {
+              stoppedBecause ||= "subrequest_budget";
+              break;
+            }
+            subrequests += 1;
+            const repliesRes = await slackApi('conversations.replies', {
+              channel: channelId,
+              ts: msg.ts,
+              limit: 200
+            }, token, cookie);
+            if (!repliesRes.ok) {
+              if (repliesRes.error === "ratelimited") {
+                stoppedBecause ||= "ratelimited";
+                break;
+              }
+              continue;
+            }
+            msg.thread_replies = (repliesRes.messages || []).filter((r) => r.ts !== msg.ts);
+          }
+        }
+
+        const truncated = Boolean(stoppedBecause || (cursor && messages.length >= maxMessages));
+        return {
+          content: [{
+            type: "text",
+            text: JSON.stringify({
+              messages,
+              count: messages.length,
+              ...(truncated ? { truncated: true } : {}),
+              ...(stoppedBecause ? { stopped_because: stoppedBecause } : {}),
+              ...(cursor ? { next_cursor: cursor } : {}),
+              ...(partialError ? { partial_error: partialError } : {}),
+            }, null, 2)
+          }]
+        };
       }
       case "slack_search_messages": {
         const result = await slackApi('search.messages', {
@@ -433,7 +1078,7 @@ async function handleToolCall(name, args, env, queryParams) {
         const result = await slackApi('chat.postMessage', {
           channel: channelId,
           text: args.text,
-          thread_ts: args.thread_ts
+          thread_ts: args.thread_ts || undefined
         }, token, cookie);
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
@@ -478,12 +1123,15 @@ async function handleToolCall(name, args, env, queryParams) {
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
       case "slack_conversations_unreads": {
-        // Mirrors the stdio implementation (lib/handlers.js
-        // handleConversationsUnreads): list conversations, keep the ones
-        // with unreads, resolve DM display names, sort by unread count
-        // descending, and honor `limit`.
+        if (appMode) {
+          return handleWorkerAppUnreads(args, token);
+        }
+        // Session mode: list conversations, keep the ones with unreads,
+        // sort by unread count descending, honor `limit`, and resolve DM
+        // display names within the Worker subrequest budget.
         const types = args.types || "im,mpim,public_channel,private_channel";
-        const limit = args.limit || 50;
+        const parsedLimit = Math.floor(Number(args.limit));
+        const limit = Number.isFinite(parsedLimit) && parsedLimit >= 1 ? parsedLimit : 50;
         const result = await slackApi('conversations.list', {
           types,
           limit: 200,
@@ -493,7 +1141,15 @@ async function handleToolCall(name, args, env, queryParams) {
           return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
         }
 
-        // Per-request users.info cache for DM display-name resolution
+        const withUnreads = (result.channels || []).filter(
+          (c) => (c.unread_count_display || c.unread_count || 0) > 0
+        );
+        withUnreads.sort(
+          (a, b) => (b.unread_count_display || b.unread_count || 0) - (a.unread_count_display || a.unread_count || 0)
+        );
+        const topUnreads = withUnreads.slice(0, limit);
+
+        // Per-request users.info cache for DM display-name resolution, capped within Worker subrequest budget.
         const userNameCache = new Map();
         const resolveUserName = async (userId) => {
           if (userNameCache.has(userId)) return userNameCache.get(userId);
@@ -510,31 +1166,24 @@ async function handleToolCall(name, args, env, queryParams) {
           return name;
         };
 
-        const withUnreads = (result.channels || []).filter(
-          (c) => (c.unread_count_display || c.unread_count || 0) > 0
-        );
-
-        // Resolve DM display names concurrently (deduped) — sequential awaits here
-        // would add one Slack round-trip of latency per unread DM.
-        const dmUserIds = [...new Set(withUnreads.filter((c) => c.is_im && c.user).map((c) => c.user))];
+        const dmUserIds = [...new Set(topUnreads.filter((c) => c.is_im && c.user).map((c) => c.user))]
+          .slice(0, WORKER_SUBREQUEST_BUDGET - 1);
         const nameEntries = await Promise.all(
           dmUserIds.map(async (userId) => [userId, await resolveUserName(userId)])
         );
         const dmNames = new Map(nameEntries);
 
-        const unreads = withUnreads.map((c) => ({
+        const conversations = topUnreads.map((c) => ({
           id: c.id,
-          name: c.is_im && c.user ? (dmNames.get(c.user) || c.name) : c.name,
+          name: c.is_im && c.user ? (dmNames.get(c.user) || c.name || c.user) : c.name,
           type: c.is_im ? "dm" : c.is_mpim ? "group_dm" : c.is_private ? "private_channel" : "public_channel",
           unread_count: c.unread_count_display || c.unread_count || 0,
           latest_ts: c.latest?.ts || null
         }));
 
-        unreads.sort((a, b) => b.unread_count - a.unread_count);
-
         return { content: [{ type: "text", text: JSON.stringify({
-          total_unread_conversations: unreads.length,
-          conversations: unreads.slice(0, limit)
+          total_unread_conversations: withUnreads.length,
+          conversations
         }, null, 2) }] };
       }
       case "slack_users_search": {
@@ -613,19 +1262,6 @@ async function handleToolCall(name, args, env, queryParams) {
           users: matches.slice(0, limit)
         }, null, 2) }] };
       }
-      case "slack_smart_search":
-      case "slack_catch_me_up":
-      case "slack_triage":
-        return {
-          content: [{
-            type: "text",
-            text: JSON.stringify({
-              ...HOSTED_UPGRADE_PAYLOAD,
-              requested: { tool: name, args: args || {} }
-            }, null, 2)
-          }],
-          isError: true
-        };
       default:
         return {
           content: [{
@@ -751,9 +1387,23 @@ async function handleMcpRequest(request, env, queryParams) {
       continue;
     }
     const { method, params, id } = req;
+    const isNotification = !("id" in req) || id === undefined;
+
+    if (typeof method !== "string" || !method) {
+      if (!isNotification) {
+        responses.push(jsonRpcError(id ?? null, -32600, "Invalid request"));
+      }
+      continue;
+    }
+
+    // Per JSON-RPC 2.0 §4.1, servers MUST NOT reply to notifications.
+    if (isNotification && method.startsWith("notifications/")) {
+      continue;
+    }
 
     switch (method) {
       case "initialize": {
+        if (isNotification) break;
         const requested = params?.protocolVersion;
         responses.push(jsonRpcResponse(id, {
           protocolVersion: SUPPORTED_PROTOCOL_VERSIONS.includes(requested) ? requested : DEFAULT_PROTOCOL_VERSION,
@@ -763,20 +1413,45 @@ async function handleMcpRequest(request, env, queryParams) {
         break;
       }
 
-      case "tools/list":
-        responses.push(jsonRpcResponse(id, { tools: TOOLS }));
+      case "ping":
+        if (!isNotification) {
+          responses.push(jsonRpcResponse(id, {}));
+        }
         break;
 
-      case "tools/call":
-        const result = await handleToolCall(params.name, params.arguments || {}, env, queryParams);
-        responses.push(jsonRpcResponse(id, result));
+      case "tools/list":
+        if (!isNotification) {
+          responses.push(jsonRpcResponse(id, { tools: TOOLS }));
+        }
         break;
+
+      case "tools/call": {
+        if (!params || typeof params !== "object" || typeof params.name !== "string" || !params.name) {
+          if (!isNotification) {
+            responses.push(jsonRpcError(id, -32602, "Invalid params: tool name is required"));
+          }
+          break;
+        }
+        const result = await handleToolCall(params.name, params.arguments || {}, env, queryParams);
+        if (!isNotification) {
+          responses.push(jsonRpcResponse(id, result));
+        }
+        break;
+      }
 
       case "prompts/list":
-        responses.push(jsonRpcResponse(id, { prompts: PROMPTS }));
+        if (!isNotification) {
+          responses.push(jsonRpcResponse(id, { prompts: PROMPTS }));
+        }
         break;
 
       case "prompts/get": {
+        if (!params || typeof params !== "object" || typeof params.name !== "string" || !params.name) {
+          if (!isNotification) {
+            responses.push(jsonRpcError(id, -32602, "Invalid params: prompt name is required"));
+          }
+          break;
+        }
         const promptName = params.name;
         const promptArgs = params.arguments || {};
         let messages = [];
@@ -788,15 +1463,25 @@ async function handleMcpRequest(request, env, queryParams) {
         } else if (promptName === "find-messages-from") {
           messages = [{ role: "user", content: { type: "text", text: `Find messages from ${promptArgs.username}.` }}];
         }
-        responses.push(jsonRpcResponse(id, { messages }));
+        if (!isNotification) {
+          responses.push(jsonRpcResponse(id, { messages }));
+        }
         break;
       }
 
       case "resources/list":
-        responses.push(jsonRpcResponse(id, { resources: RESOURCES }));
+        if (!isNotification) {
+          responses.push(jsonRpcResponse(id, { resources: RESOURCES }));
+        }
         break;
 
       case "resources/read": {
+        if (!params || typeof params !== "object" || typeof params.uri !== "string" || !params.uri) {
+          if (!isNotification) {
+            responses.push(jsonRpcError(id, -32602, "Invalid params: resource uri is required"));
+          }
+          break;
+        }
         const uri = params.uri;
         let contents = [];
         if (uri === "slack://workspace/info") {
@@ -804,19 +1489,22 @@ async function handleMcpRequest(request, env, queryParams) {
         } else if (uri === "slack://conversations/list") {
           contents = [{ uri, mimeType: "application/json", text: JSON.stringify({ note: "Use slack_list_conversations tool for live data" }) }];
         }
-        responses.push(jsonRpcResponse(id, { contents }));
+        if (!isNotification) {
+          responses.push(jsonRpcResponse(id, { contents }));
+        }
         break;
       }
 
-      case "notifications/initialized":
-        // No response needed for notifications
-        break;
-
       default:
-        responses.push(jsonRpcError(id, -32601, `Method not found: ${method}`));
+        if (!isNotification) {
+          responses.push(jsonRpcError(id, -32601, `Method not found: ${method}`));
+        }
     }
   }
 
+  if (responses.length === 0) {
+    return null;
+  }
   return Array.isArray(body) ? responses : responses[0];
 }
 
@@ -869,16 +1557,14 @@ export default {
             slackToken: {
               type: "string",
               title: "Slack Token",
-              description: "Your xoxc- token from browser session. Optional on macOS (auto-extracted from Chrome).",
-              pattern: "^xoxc-.*$",
-              default: ""
+              description: "Slack xoxc- token from a browser session, or an xoxp- / xoxe.xoxp- user token from your own Slack app. Optional on macOS (auto-extracted from Chrome).",
+              pattern: "^(xoxc-|xoxp-|xoxe\\.xoxp-).*$"
             },
             slackCookie: {
               type: "string",
               title: "Slack Cookie",
-              description: "Your xoxd- cookie from browser session. Optional on macOS (auto-extracted from Chrome).",
-              pattern: "^xoxd-.*$",
-              default: ""
+              description: "Slack xoxd- cookie from a browser session (leave unset with an xoxp- app token). Optional on macOS (auto-extracted from Chrome).",
+              pattern: "^(xoxd-.*)?$"
             },
             autoRefresh: {
               type: "boolean",
@@ -892,7 +1578,14 @@ export default {
       }, { headers: corsHeaders });
     }
 
-    // MCP endpoint
+    // MCP endpoint (Streamable HTTP: 202 Accepted for notification-only POSTs, 405 for non-POST /mcp)
+    if (url.pathname === '/mcp' && request.method !== 'POST') {
+      return new Response('Method Not Allowed', {
+        status: 405,
+        headers: { ...corsHeaders, 'Allow': 'POST, OPTIONS' }
+      });
+    }
+
     if ((url.pathname === '/mcp' || url.pathname === '/') && request.method === 'POST') {
       try {
         // Extract query params for Smithery-style token passing
@@ -901,6 +1594,9 @@ export default {
           slackCookie: url.searchParams.get('slackCookie')
         };
         const result = await handleMcpRequest(request, env, queryParams);
+        if (result === null) {
+          return new Response(null, { status: 202, headers: corsHeaders });
+        }
         return Response.json(result, { headers: corsHeaders });
       } catch (error) {
         return Response.json(

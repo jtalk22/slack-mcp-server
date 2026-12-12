@@ -12,5 +12,5 @@
     "escalations",
     "next_actions"
   ],
-  "_template_notes": "Apply with: slack-mcp --apply-template support-triage --channels C0SUPPORT,C0ESCALATIONS. summary_cadence=daily_8am needs Pro or Team for the scheduled morning DM (in development). Free tier can run on_demand."
+  "_template_notes": "Apply with: slack-mcp --apply-template support-triage --channels C0SUPPORT,C0ESCALATIONS. summary_cadence=daily_8am sets a 24-hour default window for slack_catch_me_up locally; the hosted tier can run saved profiles on a daily 8am schedule."
 }
