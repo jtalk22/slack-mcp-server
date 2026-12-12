@@ -113,17 +113,22 @@ afterEach(() => {
 test("runStartupDiagnostics bounds slow health telemetry with timeoutMs instead of hanging", async () => {
   const logs = [];
   const start = Date.now();
-  const result = await runStartupDiagnostics({
-    loadCreds: async () => ({ token: SESSION_1, cookie: COOKIE_1, kind: "session", source: "file" }),
-    checkHealth: () => new Promise(() => {}), // never resolves
-    timeoutMs: 40,
-    logger: { error: (...args) => logs.push(args.join(" ")) },
-    onFatalError: () => { throw new Error("should not be fatal"); },
-  });
-  const elapsed = Date.now() - start;
-  assert.equal(result.status, "timeout");
-  assert.ok(elapsed < 1000, `expected bounded timeout, took ${elapsed}ms`);
-  assert.ok(logs.some((l) => /timed out/i.test(l)));
+  let slowTimer = null;
+  try {
+    const result = await runStartupDiagnostics({
+      loadCreds: async () => ({ token: SESSION_1, cookie: COOKIE_1, kind: "session", source: "file" }),
+      checkHealth: () => new Promise((resolve) => { slowTimer = setTimeout(resolve, 5000); }),
+      timeoutMs: 40,
+      logger: { error: (...args) => logs.push(args.join(" ")) },
+      onFatalError: () => { throw new Error("should not be fatal"); },
+    });
+    const elapsed = Date.now() - start;
+    assert.equal(result.status, "timeout");
+    assert.ok(elapsed < 1000, `expected bounded timeout, took ${elapsed}ms`);
+    assert.ok(logs.some((l) => /timed out/i.test(l)));
+  } finally {
+    if (slowTimer) clearTimeout(slowTimer);
+  }
 });
 
 test("runStartupDiagnostics invokes onFatalError on non-workspace fatal errors and preserves recovery on workspace_ errors", async () => {
@@ -614,7 +619,7 @@ test("doctor prints the lightweight community issue feedback link", () => {
       encoding: "utf8",
     });
     assert.equal(out.status, 1);
-    assert.match(out.stdout, /github\.com\/jtalk22\/slack-mcp-server\/issues/);
+    assert.equal(out.stdout.includes("https://github.com/jtalk22/slack-mcp-server/issues"), true);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
