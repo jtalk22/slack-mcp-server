@@ -226,11 +226,11 @@ test("refresh with an app token in the environment is not applicable either, and
 test("the instrument sees a run: refresh with a session stored does go to Chrome", async () => {
   writeFileSync(TOKEN_FILE, JSON.stringify({ SLACK_TOKEN: SESSION, SLACK_COOKIE: COOKIE }));
   const result = await handlers.handleRefreshTokens();
-  if (process.platform === "darwin") {
+  if (process.platform === "darwin" || process.platform === "win32") {
     assert.notEqual(getLastExtractionError(), null, "an extraction ran");
     assert.equal(result.isError, true);
   } else {
-    assert.equal(text(result).code, "unsupported_platform", "off macOS the old answer, unchanged");
+    assert.equal(text(result).code, "unsupported_platform", "off macOS/Windows the old answer, unchanged");
   }
   assert.notEqual(text(result).status, "not_applicable");
 });
