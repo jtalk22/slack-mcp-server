@@ -415,7 +415,10 @@ test("parseDockerfileRepoCopies resolves all copies against the final runtime WO
   assert.equal(isDockerIgnored("CHANGELOG.md", "/*.md\n!/README.md"), true);
 });
 
-test("src/cli.js forwards SIGTERM to the spawned MCP server child and exits 0 cleanly", async () => {
+test(
+  "src/cli.js forwards SIGTERM to the spawned MCP server child and exits 0 cleanly",
+  { skip: process.platform === "win32" ? "Windows TerminateProcess does not deliver POSIX SIGTERM; Linux and macOS runs cover it" : false },
+  async () => {
   const child = spawn(process.execPath, [join(ROOT, "src", "cli.js")], {
     stdio: ["pipe", "pipe", "pipe"],
     env: { ...process.env, SLACK_TOKEN: "", SLACK_COOKIE: "", SLACK_NO_AUTO_REFRESH: "true" },
