@@ -33,3 +33,29 @@ test("a missing template file exits 1 and writes no profile", () => {
   assert.match(res.stderr, /not found/i);
   assert.equal(existsSync(join(home, ".slack-mcp-workflows.json")), false);
 });
+
+test("--apply-template with --channels prints no price, plan name, or call quota", () => {
+  const home = mkdtempSync(join(tmpdir(), "apply-template-"));
+  const res = runScript(home, ["oncall-handoff", "--channels", "C1,C2"]);
+  assert.equal(res.status, 0, res.stderr);
+  assert.doesNotMatch(
+    `${res.stdout}\n${res.stderr}`,
+    /\$\d|\/mo\b|\bPro\b|\bTeam\b|free tier|\d+\s+AI tool calls/i,
+    "local profile CLI output must not state hosted prices, plan names, or call quotas"
+  );
+});
+
+test("shipped workflow profile templates state no price, plan name, or call quota", async () => {
+  const { readdirSync } = await import("node:fs");
+  const dir = join(import.meta.dirname, "..", "templates", "workflow-profiles");
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+  assert.ok(files.length >= 6, "expected bundled workflow profile templates");
+  for (const file of files) {
+    const raw = readFileSync(join(dir, file), "utf-8");
+    assert.doesNotMatch(
+      raw,
+      /\$\d|\/mo\b|\bPro\b|\bTeam\b|free tier|\(in development\)/i,
+      `templates/workflow-profiles/${file} must not state hosted prices, plan names, or retired roadmap notes`
+    );
+  }
+});

@@ -34,6 +34,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Read canonical package metadata
+        id: pkg
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "description=$(jq -r '.description' package.json)" >> "$GITHUB_OUTPUT"
+          echo "tool_count=$(node --input-type=module -e 'import { PUBLIC_METADATA } from "./lib/public-metadata.js"; console.log(PUBLIC_METADATA.selfHostedToolCount);')" >> "$GITHUB_OUTPUT"
+
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
@@ -46,9 +54,15 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=sha,prefix=sha-
+          labels: |
+            org.opencontainers.image.title=Slack MCP Server
+            org.opencontainers.image.description=${{ steps.pkg.outputs.description }}
+            org.opencontainers.image.vendor=jtalk22
 
-      - name: Smoke test image version (single-arch)
+      - name: Smoke test image version and MCP stdio introspection (single-arch)
         shell: bash
+        env:
+          EXPECTED_TOOLS: ${{ steps.pkg.outputs.tool_count }}
         run: |
           set -euo pipefail
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
@@ -61,6 +75,98 @@ jobs:
           OUT="$(docker run --rm "$IMAGE" --version | tail -n 1)"
           echo "$OUT"
           echo "$OUT" | grep -E "slack-mcp-server v${TAG_VERSION}$"
+
+          # Verify bundled workflow profile templates exist in the image
+          TPL_OUT="$(docker run --rm "$IMAGE" --apply-template --help)"
+          echo "$TPL_OUT" | grep -F "oncall-handoff"
+
+          # Verify unauthenticated MCP stdio introspection (Glama / container client check)
+          IMAGE="$IMAGE" node - <<'EOF'
+          const { spawn } = require("node:child_process");
+          const image = process.env.IMAGE;
+          const expectedTools = Number(process.env.EXPECTED_TOOLS);
+          const child = spawn("docker", ["run", "--rm", "-i", image], { stdio: ["pipe", "pipe", "pipe"] });
+          let stdoutBuf = "";
+          let stderrBuf = "";
+          const byId = new Map();
+          const timer = setTimeout(() => {
+            child.kill("SIGKILL");
+            console.error("Timed out waiting for container MCP stdio responses:", stderrBuf);
+            process.exit(1);
+          }, 15000);
+          const send = (obj) => child.stdin.write(`${JSON.stringify(obj)}\n`);
+
+          child.stderr.on("data", (chunk) => { stderrBuf += chunk.toString("utf8"); });
+          child.stdout.on("data", (chunk) => {
+            stdoutBuf += chunk.toString("utf8");
+            const lines = stdoutBuf.split(/\r?\n/);
+            stdoutBuf = lines.pop();
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              const msg = JSON.parse(line);
+              const firstInit = msg.id === 1 && !byId.has(1);
+              byId.set(msg.id, msg);
+              if (firstInit) {
+                send({ jsonrpc: "2.0", method: "notifications/initialized" });
+                send({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
+                send({ jsonrpc: "2.0", id: 3, method: "prompts/list", params: {} });
+                send({ jsonrpc: "2.0", id: 4, method: "resources/list", params: {} });
+              }
+              if (byId.has(1) && byId.has(2) && byId.has(3) && byId.has(4)) {
+                child.stdin.end();
+              }
+            }
+          });
+          child.on("error", (err) => {
+            clearTimeout(timer);
+            console.error(err);
+            process.exit(1);
+          });
+          child.on("exit", (code) => {
+            clearTimeout(timer);
+            if (code !== 0) {
+              console.error(`Container exited with code ${code}:`, stderrBuf);
+              process.exit(1);
+            }
+            if (byId.get(1)?.result?.serverInfo?.name !== "slack-mcp-server") {
+              throw new Error("Missing initialize serverInfo response");
+            }
+            const actualTools = byId.get(2)?.result?.tools?.length ?? 0;
+            if (actualTools !== expectedTools) {
+              throw new Error(`Expected ${expectedTools} tools from container, got ${actualTools}`);
+            }
+            if (!(byId.get(3)?.result?.prompts?.length >= 3)) {
+              throw new Error("Expected bundled prompts from container");
+            }
+            if (!(byId.get(4)?.result?.resources?.length >= 2)) {
+              throw new Error("Expected bundled resources from container");
+            }
+            console.log(`Container MCP stdio introspection OK (${actualTools} tools, clean EOF exit).`);
+          });
+
+          send({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: {
+              protocolVersion: "2025-11-25",
+              capabilities: {},
+              clientInfo: { name: "docker-smoke", version: "1.0" },
+            },
+          });
+          EOF
+
+          # Verify PID 1 forwards SIGTERM cleanly (docker stop must exit 0, not 137 after timeout)
+          STOP_NAME="slack-mcp-stop-smoke-$$"
+          docker run -d -i --name "$STOP_NAME" "$IMAGE" >/dev/null
+          sleep 1
+          docker stop -t 3 "$STOP_NAME" >/dev/null
+          STOP_CODE="$(docker inspect -f '{{.State.ExitCode}}' "$STOP_NAME")"
+          docker rm -f "$STOP_NAME" >/dev/null
+          if [[ "$STOP_CODE" != "0" ]]; then
+            echo "Expected exit code 0 on SIGTERM (docker stop), got $STOP_CODE" >&2
+            exit 1
+          fi
 
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc

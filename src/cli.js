@@ -102,6 +102,17 @@ const child = spawn(process.execPath, [scriptPath, ...scriptArgs], {
   env: childEnv,
 });
 
+const FORWARDED_SIGNALS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+for (const sig of Object.keys(FORWARDED_SIGNALS)) {
+  process.on(sig, () => {
+    try {
+      child.kill(sig);
+    } catch {
+      // Child already exited.
+    }
+  });
+}
+
 child.on("error", (error) => {
   console.error(`Failed to start ${scriptPath}: ${error.message}`);
   process.exit(1);
@@ -109,6 +120,12 @@ child.on("error", (error) => {
 
 child.on("exit", (code, signal) => {
   if (signal) {
+    // Inside a container (PID 1), re-raising a signal after removing listeners
+    // is ignored by the Linux kernel; exit with 128 + signal number directly.
+    if (process.pid === 1) {
+      process.exit(FORWARDED_SIGNALS[signal] ?? 1);
+    }
+    process.removeAllListeners(signal);
     process.kill(process.pid, signal);
     return;
   }
