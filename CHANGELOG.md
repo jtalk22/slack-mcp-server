@@ -129,7 +129,7 @@ This patch release sharpens 11 MCP tool descriptions with explicit return-payloa
 ### Changed
 
 - **Tool-schema clarity and sibling disambiguation** (`lib/tools.js`, `docs/API.md`, `docs/images/diagram-schema-budget.svg`, `README.md`). Updated `slack_send_message`, `slack_add_reaction`, `slack_remove_reaction`, `slack_conversations_mark`, `slack_get_full_conversation`, `slack_search_messages`, `slack_users_info`, `slack_list_users`, `slack_conversations_history`, `slack_token_status`, and `slack_health_check` descriptions to state exact return fields, top-level versus thread reply rules, write-allowlist and strict-provenance holds, `already_reacted` and `no_reaction` errors, and when to prefer each sibling tool. Regenerated `docs/API.md` and refreshed the reproducible schema-budget chart (`node scripts/measure-tool-schema.js`).
-- **Official Glama score badge** (`README.md`). Replaced the static badge URL with Glama's official compact score badge (`badges/score.svg`) linking to the server listing.
+- **Official Glama score badge and cumulative download badges** (`README.md`). Replaced the static Glama badge URL with Glama's official compact score badge (`badges/score.svg`), switched the npm badge from rolling annual downloads (`npm/dy`) to cumulative all-time downloads (`npm/dt`), and refreshed the hero counters (`55+` releases, `46,000+` total downloads, `755+` tests).
 
 ### Added
 
