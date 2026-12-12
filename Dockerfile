@@ -5,6 +5,11 @@
 #   docker build -t slack-mcp-server .
 #   docker run -e SLACK_TOKEN=xoxc-... -e SLACK_COOKIE=xoxd-... slack-mcp-server --version
 
+FROM --platform=$BUILDPLATFORM node:26-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
 FROM node:26-alpine
 
 # OCI Image Labels for registry discoverability
@@ -21,9 +26,9 @@ LABEL io.modelcontextprotocol.server.name="io.github.jtalk22/slack-mcp-server"
 
 WORKDIR /app
 
-# Install production dependencies for the exact checked-out source
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# Reuse pure-JS production dependencies installed once on the native build platform
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json ./
 
 # Copy runtime sources
 COPY src ./src

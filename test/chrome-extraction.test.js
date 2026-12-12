@@ -1,6 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, rmSync } from "node:fs";
 import { tmpdir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -123,6 +123,8 @@ beforeEach(() => {
   _setWindowsKeyAdapterForTests(null);
   delete process.env.SLACK_MCP_CHROME_USER_DATA_DIR;
   delete process.env.SLACK_MCP_CHROME_PROFILE;
+  delete process.env.SLACK_MCP_DESKTOP_DATA_DIR;
+  delete process.env.SLACK_MCP_EXTRACTION_SOURCE;
   delete process.env.SLACK_MCP_EXTRACTION_MODE;
   delete process.env.SLACK_MCP_KEYCHAIN_TIMEOUT_MS;
 });
@@ -320,4 +322,216 @@ test("windows reports applescript_unavailable when SLACK_MCP_EXTRACTION_MODE=app
 
   assert.equal(await extractFromChrome(), null);
   assert.equal(getLastExtractionError().code, "applescript_unavailable");
+});
+
+// ---------- Slack Desktop App session extraction (#326) ----------
+
+const DESKTOP_PASSWORD = "slack-desktop-safe-storage-password";
+const DESKTOP_COOKIE = "xoxd-slack-desktop-cookie";
+const DESKTOP_TOKEN = "xoxc-5555-6666-7777-" + "d".repeat(40);
+
+async function buildSlackDesktopRoot(dir, {
+  cookie = true,
+  token = true,
+  password = DESKTOP_PASSWORD,
+  tokenValue = DESKTOP_TOKEN,
+  cookieValue = DESKTOP_COOKIE,
+  windowsKey = null,
+  networkSubdir = true,
+} = {}) {
+  mkdirSync(dir, { recursive: true });
+  if (cookie) {
+    const cookiePath = networkSubdir ? join(dir, "Network", "Cookies") : join(dir, "Cookies");
+    const hex = windowsKey
+      ? encryptWindowsV10(cookieValue, windowsKey).toString("hex")
+      : encryptV10(cookieValue, password).toString("hex");
+    await writeCookieDb(cookiePath, hex);
+  }
+  if (token) {
+    const ldb = join(dir, "Local Storage", "leveldb");
+    mkdirSync(ldb, { recursive: true });
+    writeFileSync(join(ldb, "000005.log"), Buffer.from(`desktop-prefix ${tokenValue} desktop-suffix`, "binary"));
+  }
+  return dir;
+}
+
+test("Safe Storage caches Chrome Safe Storage and Slack Safe Storage in separate slots", { skip: !HAS_SQLITE }, async () => {
+  const base = chromeBase();
+  const desktopDir = mkdtempSync(join(tmpdir(), "slack-mcp-desktop-slot-"));
+  const servicesSeen = [];
+  _setExtractionPlatformForTests("darwin");
+  _setSafeStorageAdapterForTests({
+    getKey(_timeoutMs, service) {
+      servicesSeen.push(service);
+      if (service === "Slack Safe Storage") return DESKTOP_PASSWORD;
+      return PASSWORD;
+    },
+  });
+
+  const chromeProfile = buildProfile(base, "Default", { cookie: true, password: PASSWORD });
+  await buildSlackDesktopRoot(desktopDir, { cookie: true, token: true, password: DESKTOP_PASSWORD });
+
+  assert.equal(_extractCookieForProfileForTests(chromeProfile, base, "Chrome Safe Storage").cookie, COOKIE_VALUE);
+  assert.equal(_extractCookieForProfileForTests(desktopDir, desktopDir, "Slack Safe Storage").cookie, DESKTOP_COOKIE);
+  // Repeat calls must hit each service's independent cache slot.
+  assert.equal(_extractCookieForProfileForTests(chromeProfile, base, "Chrome Safe Storage").cookie, COOKIE_VALUE);
+  assert.equal(_extractCookieForProfileForTests(desktopDir, desktopDir, "Slack Safe Storage").cookie, DESKTOP_COOKIE);
+  assert.deepEqual(servicesSeen, ["Chrome Safe Storage", "Slack Safe Storage"]);
+});
+
+test("macOS Slack Desktop extraction reads flat-root Network/Cookies and LevelDB with Slack Safe Storage", { skip: !HAS_SQLITE }, async () => {
+  const desktopDir = mkdtempSync(join(tmpdir(), "slack-mcp-desktop-mac-"));
+  process.env.SLACK_MCP_EXTRACTION_SOURCE = "slack-desktop";
+  process.env.SLACK_MCP_DESKTOP_DATA_DIR = desktopDir;
+  _setExtractionPlatformForTests("darwin");
+
+  const servicesSeen = [];
+  _setSafeStorageAdapterForTests({
+    getKey(_timeoutMs, service) {
+      servicesSeen.push(service);
+      return DESKTOP_PASSWORD;
+    },
+  });
+
+  await buildSlackDesktopRoot(desktopDir);
+
+  const result = await extractFromChrome();
+  assert.ok(result, `extraction failed: ${JSON.stringify(getLastExtractionError())}`);
+  assert.equal(result.token, DESKTOP_TOKEN);
+  assert.equal(result.cookie, DESKTOP_COOKIE);
+  assert.equal(result.source, "slack-desktop");
+  assert.equal(result.profile, "Slack Desktop");
+  assert.equal(result.extraction_mode, "leveldb");
+  assert.deepEqual(servicesSeen, ["Slack Safe Storage"]);
+});
+
+test("macOS Slack Desktop discovers both Direct and Mac App Store sandbox paths, newest cookie DB first", { skip: !HAS_SQLITE }, async () => {
+  const directDir = join(SANDBOX, "Library", "Application Support", "Slack");
+  const masDir = join(SANDBOX, "Library", "Containers", "com.tinyspeck.slackmacgap", "Data", "Library", "Application Support", "Slack");
+  const masToken = "xoxc-8888-9999-1111-" + "e".repeat(40);
+  const masCookie = "xoxd-mas-sandbox-cookie";
+
+  try {
+    process.env.SLACK_MCP_EXTRACTION_SOURCE = "slack-desktop";
+    _setExtractionPlatformForTests("darwin");
+    _setSafeStorageAdapterForTests({ getKey: (_t, s) => (s === "Slack Safe Storage" ? DESKTOP_PASSWORD : PASSWORD) });
+
+    await buildSlackDesktopRoot(directDir, { tokenValue: DESKTOP_TOKEN, cookieValue: DESKTOP_COOKIE });
+    await buildSlackDesktopRoot(masDir, { tokenValue: masToken, cookieValue: masCookie });
+
+    // Make the Direct cookie DB older so the App Store sandbox wins by mtime.
+    const oldTime = new Date(Date.now() - 60_000);
+    utimesSync(join(directDir, "Network", "Cookies"), oldTime, oldTime);
+
+    const result = await extractFromChrome();
+    assert.ok(result, `extraction failed: ${JSON.stringify(getLastExtractionError())}`);
+    assert.equal(result.source, "slack-desktop");
+    assert.equal(result.profile, "Slack Desktop (App Store)");
+    assert.equal(result.token, masToken);
+    assert.equal(result.cookie, masCookie);
+  } finally {
+    rmSync(directDir, { recursive: true, force: true });
+    rmSync(join(SANDBOX, "Library", "Containers"), { recursive: true, force: true });
+  }
+});
+
+test("windows Slack Desktop extraction decrypts flat-root DPAPI v10 cookie and pairs LevelDB token", { skip: !HAS_NODE_SQLITE && !HAS_SQLITE }, async () => {
+  const desktopKey = randomBytes(32);
+  const desktopDir = mkdtempSync(join(tmpdir(), "slack-mcp-desktop-win-"));
+  process.env.SLACK_MCP_EXTRACTION_SOURCE = "slack-desktop";
+  process.env.SLACK_MCP_DESKTOP_DATA_DIR = desktopDir;
+  _setExtractionPlatformForTests("win32");
+
+  const dirsPassedToDpapi = [];
+  _setWindowsKeyAdapterForTests({
+    getKey(userDataDir) {
+      dirsPassedToDpapi.push(userDataDir);
+      return desktopKey;
+    },
+  });
+
+  await buildSlackDesktopRoot(desktopDir, { windowsKey: desktopKey });
+
+  const result = await extractFromChrome();
+  assert.ok(result, `extraction failed: ${JSON.stringify(getLastExtractionError())}`);
+  assert.equal(result.source, "slack-desktop");
+  assert.equal(result.token, DESKTOP_TOKEN);
+  assert.equal(result.cookie, DESKTOP_COOKIE);
+  assert.equal(result.extraction_mode, "leveldb");
+  assert.deepEqual(dirsPassedToDpapi, [desktopDir], "Windows Slack Desktop reads Local State from the flat desktop root");
+});
+
+test("SLACK_MCP_EXTRACTION_SOURCE=auto falls back to Slack Desktop when Chrome has no session, while chrome skips desktop", { skip: !HAS_SQLITE }, async () => {
+  const emptyChrome = chromeBase();
+  const desktopDir = mkdtempSync(join(tmpdir(), "slack-mcp-desktop-auto-"));
+  process.env.SLACK_MCP_EXTRACTION_MODE = "leveldb";
+  process.env.SLACK_MCP_DESKTOP_DATA_DIR = desktopDir;
+  writeFileSync(join(emptyChrome, "Local State"), JSON.stringify({ profile: { info_cache: { Default: {} } } }));
+  _setExtractionPlatformForTests("darwin");
+  _setSafeStorageAdapterForTests({ getKey: (_t, s) => (s === "Slack Safe Storage" ? DESKTOP_PASSWORD : PASSWORD) });
+
+  await buildSlackDesktopRoot(desktopDir);
+
+  // auto tries Chrome (empty), then falls back to Slack Desktop and succeeds.
+  process.env.SLACK_MCP_EXTRACTION_SOURCE = "auto";
+  const autoResult = await extractFromChrome();
+  assert.ok(autoResult, `auto fallback failed: ${JSON.stringify(getLastExtractionError())}`);
+  assert.equal(autoResult.source, "slack-desktop");
+  assert.equal(autoResult.token, DESKTOP_TOKEN);
+
+  // chrome mode never reads Slack Desktop.
+  process.env.SLACK_MCP_EXTRACTION_SOURCE = "chrome";
+  assert.equal(await extractFromChrome(), null);
+  assert.equal(getLastExtractionError().code, "leveldb_no_matching_profile");
+});
+
+test("SLACK_MCP_EXTRACTION_SOURCE=auto falls back to Windows Slack Desktop v10 when Chrome uses v20 app-bound cookies", { skip: !HAS_NODE_SQLITE && !HAS_SQLITE }, async () => {
+  const base = chromeBase();
+  const desktopDir = mkdtempSync(join(tmpdir(), "slack-mcp-desktop-win-v20-fallback-"));
+  const desktopKey = randomBytes(32);
+  process.env.SLACK_MCP_EXTRACTION_MODE = "leveldb";
+  process.env.SLACK_MCP_EXTRACTION_SOURCE = "auto";
+  process.env.SLACK_MCP_DESKTOP_DATA_DIR = desktopDir;
+  writeFileSync(join(base, "Local State"), JSON.stringify({ profile: { info_cache: { Default: {} } } }));
+  _setExtractionPlatformForTests("win32");
+  _setWindowsKeyAdapterForTests({
+    getKey(dir) {
+      assert.equal(dir, desktopDir, "DPAPI must only be called for Slack Desktop, never Chrome v20");
+      return desktopKey;
+    },
+  });
+
+  const chromeProfile = buildProfile(base, "Default", { cookie: false, token: true });
+  await writeCookieDb(join(chromeProfile, "Network", "Cookies"), Buffer.concat([Buffer.from("v20"), Buffer.alloc(32, 1)]).toString("hex"));
+  await buildSlackDesktopRoot(desktopDir, { windowsKey: desktopKey });
+
+  const result = await extractFromChrome();
+  assert.ok(result, `expected Slack Desktop fallback to succeed: ${JSON.stringify(getLastExtractionError())}`);
+  assert.equal(result.source, "slack-desktop");
+  assert.equal(result.token, DESKTOP_TOKEN);
+  assert.equal(result.cookie, DESKTOP_COOKIE);
+});
+
+test("Slack Desktop emits named failure codes slack_desktop_not_found, slack_desktop_no_session, and keychain_timeout", { skip: !HAS_SQLITE }, async () => {
+  process.env.SLACK_MCP_EXTRACTION_SOURCE = "slack-desktop";
+  _setExtractionPlatformForTests("darwin");
+
+  process.env.SLACK_MCP_DESKTOP_DATA_DIR = join(tmpdir(), "nonexistent-slack-desktop-dir-" + Date.now());
+  assert.equal(await extractFromChrome(), null);
+  assert.equal(getLastExtractionError().code, "slack_desktop_not_found");
+
+  const emptyDesktop = mkdtempSync(join(tmpdir(), "slack-mcp-desktop-empty-"));
+  process.env.SLACK_MCP_DESKTOP_DATA_DIR = emptyDesktop;
+  assert.equal(await extractFromChrome(), null);
+  assert.equal(getLastExtractionError().code, "slack_desktop_no_session");
+
+  await buildSlackDesktopRoot(emptyDesktop);
+  _setSafeStorageAdapterForTests({
+    getKey() {
+      throw Object.assign(new Error("spawnSync security ETIMEDOUT"), { killed: true });
+    },
+  });
+  assert.equal(await extractFromChrome(), null);
+  assert.equal(getLastExtractionError().code, "keychain_timeout");
+  assert.match(getLastExtractionError().message, /Slack Safe Storage/);
 });

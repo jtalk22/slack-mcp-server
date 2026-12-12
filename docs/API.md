@@ -47,7 +47,7 @@ Verify live Slack connectivity and workspace identity via auth.test. Returns sta
 
 ### slack_refresh_tokens
 
-Force refresh browser-session tokens from Chrome on disk (macOS, or Windows with DPAPI v10 cookies; returns status, code, user, and team, or not_applicable for app tokens)
+Force refresh session tokens from Chrome or Slack Desktop on disk (macOS, or Windows with DPAPI v10 cookies), or rotate an xoxe.xoxp- OAuth app token when a refresh grant is configured (returns status, code, source, user, and team, or not_applicable for non-rotating app tokens)
 
 **Parameters:** None.
 

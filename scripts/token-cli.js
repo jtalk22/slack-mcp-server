@@ -155,14 +155,14 @@ async function autoExtract() {
   // --refresh-tokens` (src/cli.js), so this path may not name `npm run`, and
   // it may not print the AppleScript requirements as if they were the default:
   // extraction reads Chrome's on-disk session first.
-  console.log("Attempting Chrome auto-extraction...");
-  console.log("Requires: signed into Slack at app.slack.com in Chrome at least once.");
+  console.log("Attempting Chrome auto-extraction (with Slack Desktop fallback)...");
+  console.log("Requires: signed into Slack in Chrome or the Slack desktop app at least once.");
   console.log("");
 
   const tokens = await extractFromChrome({ userInitiated: true });
   if (!tokens) {
     const extractionError = getLastExtractionError();
-    console.log("Failed to extract tokens from Chrome.");
+    console.log("Failed to extract tokens from Chrome or Slack Desktop.");
     if (extractionError) {
       console.log("Code:", extractionError.code);
       console.log("Reason:", extractionError.message);
@@ -175,7 +175,8 @@ async function autoExtract() {
   }
 
   await saveTokens(tokens.token, tokens.cookie);
-  console.log("Tokens extracted and saved!");
+  const sourceLabel = tokens.source === "slack-desktop" ? "Slack Desktop" : "Chrome";
+  console.log(`Tokens extracted from ${sourceLabel} and saved!`);
 
   try {
     const result = await slackAPI("auth.test", {});

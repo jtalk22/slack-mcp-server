@@ -3,8 +3,22 @@ name: OSV-Scanner
 on:
   push:
     branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'workers/browser-ops/package*.json'
+      - 'workers/browser-ops/osv-scanner.toml'
+      - 'Dockerfile'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'workers/browser-ops/package*.json'
+      - 'workers/browser-ops/osv-scanner.toml'
+      - 'Dockerfile'
+      - '.github/workflows/**'
   schedule:
     # Tuesday, same slot reasoning as the CodeQL schedule: away from the
     # Friday Dependabot window.

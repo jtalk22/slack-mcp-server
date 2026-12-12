@@ -248,18 +248,18 @@ tail -50 ~/Library/Logs/Claude/mcp-server-slack.log
 
 ---
 
-## Chrome Extraction Fails
+## Chrome or Slack Desktop Extraction Fails
 
-**Symptom:** `slack_refresh_tokens` returns "Could not extract from Chrome"
+**Symptom:** `slack_refresh_tokens` returns "Could not extract tokens from Chrome or Slack Desktop"
 
 **Requirements for the default path** (LevelDB — no AppleScript, no live tab):
 
-1. Google Chrome installed
-2. Signed into Slack at `app.slack.com` in a Chrome profile at least once
+1. Either Google Chrome (signed into `app.slack.com`) **or** the Slack desktop app (macOS Direct `~/Library/Application Support/Slack`, Mac App Store `~/Library/Containers/com.tinyspeck.slackmacgap/Data/Library/Application Support/Slack`, or Windows `%APPDATA%\Slack`)
+2. Signed into Slack at least once so the session exists on disk
 
-Chrome does not need to be running and no Slack tab needs to be open. The token is read from Chrome's on-disk Local Storage and the cookie from its cookie database.
+Neither Chrome nor Slack Desktop needs to be running. The token is read from on-disk Local Storage and the cookie from the Cookies database (`Chrome Safe Storage` or `Slack Safe Storage` on macOS; DPAPI `v10` on Windows). Set `SLACK_MCP_EXTRACTION_SOURCE=auto|chrome|slack-desktop` (default `auto` tries Chrome then Slack Desktop) or `SLACK_MCP_DESKTOP_DATA_DIR` to point at a non-standard Slack Desktop data directory.
 
-**Additional requirements for the AppleScript fallback**, used only when no profile has a cached token on disk, or when forced with `SLACK_MCP_EXTRACTION_MODE=applescript`:
+**Additional requirements for the Chrome AppleScript fallback**, used only on macOS when no Chrome profile has a cached token on disk, or when forced with `SLACK_MCP_EXTRACTION_MODE=applescript`:
 
 3. Chrome running with a live Slack tab at `app.slack.com` (not the desktop app)
 4. In the Chrome menu, enable `View > Developer > Allow JavaScript from Apple Events`
@@ -291,6 +291,8 @@ Set `SLACK_MCP_EXTRACTION_MODE=leveldb` to skip the AppleScript fallback entirel
 | `workspace_mismatch` | Extracted Chrome session belongs to a different workspace than `SLACK_MCP_TEAM_ID` | Sign in to the workspace matching `SLACK_MCP_TEAM_ID` in Chrome, then retry, or update `SLACK_MCP_TEAM_ID` |
 | `workspace_auth_failed` | Slack rejected the Chrome candidate during workspace verification | Refresh Slack in Chrome and retry |
 | `workspace_validation_failed` | Could not reach Slack to verify `SLACK_MCP_TEAM_ID` | Check network connectivity and retry |
+| `slack_desktop_not_found` | Slack Desktop data directory was not found on disk | Install and sign in to the Slack desktop app, or set `SLACK_MCP_DESKTOP_DATA_DIR` to its data directory |
+| `slack_desktop_no_session` | Slack Desktop directory exists but held no usable cookie + `xoxc-` token pair | Open the Slack desktop app and sign in once, then retry. Set `SLACK_MCP_EXTRACTION_SOURCE=chrome` to read Chrome instead |
 
 The `detail` field of `extraction_failed_all_paths` and `leveldb_no_matching_profile` breaks the failure down per Chrome profile. Those per-profile reasons are:
 

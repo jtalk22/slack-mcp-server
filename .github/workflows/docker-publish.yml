@@ -21,9 +21,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003
 
@@ -39,8 +36,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "description=$(jq -r '.description' package.json)" >> "$GITHUB_OUTPUT"
-          echo "tool_count=$(node --input-type=module -e 'import { PUBLIC_METADATA } from "./lib/public-metadata.js"; console.log(PUBLIC_METADATA.selfHostedToolCount);')" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+          else
+            TAG_VERSION="$(jq -r '.version' package.json)"
+          fi
+          {
+            echo "tag_version=${TAG_VERSION}"
+            echo "smoke_image=slack-mcp-smoke:${TAG_VERSION}"
+            echo "description=$(jq -r '.description' package.json)"
+            echo "tool_count=$(node --input-type=module -e 'import { PUBLIC_METADATA } from "./lib/public-metadata.js"; console.log(PUBLIC_METADATA.selfHostedToolCount);')"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Extract metadata
         id: meta
@@ -60,19 +66,21 @@ jobs:
             org.opencontainers.image.vendor=jtalk22
             io.modelcontextprotocol.server.name=io.github.jtalk22/slack-mcp-server
 
+      - name: Build smoke image (single-arch, shared Buildx cache)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.pkg.outputs.smoke_image }}
+
       - name: Smoke test image version and MCP stdio introspection (single-arch)
         shell: bash
         env:
           EXPECTED_TOOLS: ${{ steps.pkg.outputs.tool_count }}
+          TAG_VERSION: ${{ steps.pkg.outputs.tag_version }}
+          IMAGE: ${{ steps.pkg.outputs.smoke_image }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            TAG_VERSION="${GITHUB_REF_NAME#v}"
-          else
-            TAG_VERSION="$(node -p 'require("./package.json").version')"
-          fi
-          IMAGE="slack-mcp-smoke:${TAG_VERSION}"
-          docker build -t "$IMAGE" .
           OUT="$(docker run --rm "$IMAGE" --version | tail -n 1)"
           echo "$OUT"
           echo "$OUT" | grep -E "slack-mcp-server v${TAG_VERSION}$"
@@ -177,5 +185,3 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max

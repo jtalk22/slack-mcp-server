@@ -6,7 +6,7 @@ Turn the Slack browser session you already have into 25 tools for any stdio MCP 
 
 **Node 22 or 24 recommended. Node 20+ is supported and CI-tested.**
 
-On macOS, sign into Slack in Chrome once, then run:
+On macOS or Windows, sign into Slack in Chrome or the Slack desktop app once, then run:
 
 ```bash
 npx -y @jtalk22/slack-mcp --setup
@@ -15,12 +15,12 @@ npx -y @jtalk22/slack-mcp --setup
 The wizard:
 
 1. asks where credentials should live;
-2. extracts the current Chrome Slack session locally;
+2. extracts the current Slack session locally from Chrome or Slack Desktop (`SLACK_MCP_EXTRACTION_SOURCE=auto|chrome|slack-desktop`, default `auto` tries Chrome then Slack Desktop);
 3. validates the Slack identity and workspace;
 4. persists the selected storage mode;
 5. prints the stdio command to register, as a JSON object and as a `claude mcp add` one-liner.
 
-Chrome does not need to stay open after the session exists on disk. No DevTools or clipboard step is required for the normal macOS path.
+Chrome and Slack Desktop do not need to stay open after the session exists on disk. No DevTools or clipboard step is required for the normal macOS or Windows path. Use `SLACK_MCP_DESKTOP_DATA_DIR` to point at a non-standard Slack Desktop data directory.
 
 Prefer a persistent global command:
 
@@ -70,7 +70,7 @@ What to know before you choose it:
 - **The read-only app cannot write.** It has no write scope, so `slack_send_message`, `slack_update_message`, `slack_delete_message`, `slack_upload_file`, the two reaction tools and `slack_conversations_mark` fail at Slack with `missing_scope`. `--write` adds `chat:write`, `reactions:write`, `files:write` and the four `:write` conversation scopes.
 - **Unread counts cost more.** Slack gives an app token no unread numbers, so `slack_conversations_unreads` and a catch-up with no named channels count them from `conversations.info` and `conversations.history`: one call for a DM, two for a channel, for at most 40 conversations by default. Pass `max_conversations` (up to 100) to check more. The answer says how many it checked and how many it did not.
 - **Slack's sidebar mention badges and unsubscribed thread badges are not available.** Mentions are counted from message text, and when `search:read` is granted, `search.messages` also checks workspace-wide mentions and replies in threads you participated in.
-- **Nothing is refreshed from Chrome.** `slack_refresh_tokens` and `--refresh-tokens` answer "not applicable" for an app token and change nothing. To go back to a browser session, run `--setup` and answer yes when it offers to replace the stored token.
+- **Nothing is refreshed from Chrome or Slack Desktop.** For a non-rotating `xoxp-` app token, `slack_refresh_tokens` and `--refresh-tokens` answer "not applicable" and change nothing. For a rotating `xoxe.xoxp-` app token with a configured refresh grant, `slack_refresh_tokens` rotates via `oauth.v2.access`. To go back to a browser session, run `--setup` and answer yes when it offers to replace the stored token.
 
 Check it:
 
@@ -247,7 +247,7 @@ Point the client's stdio MCP configuration at:
 npx -y @jtalk22/slack-mcp
 ```
 
-On Linux, pass `SLACK_TOKEN` and `SLACK_COOKIE` through the client's environment configuration. On Windows, Chrome auto-extraction reads DPAPI (`v10`) Slack cookies and the cached `xoxc-` token from disk (Node 22.5+ built-in `node:sqlite` or `sqlite3`); current Chrome app-bound (`v20`) cookies still require manual `SLACK_COOKIE` or `--setup app`.
+On Linux, pass `SLACK_TOKEN` and `SLACK_COOKIE` through the client's environment configuration. On Windows, auto-extraction reads DPAPI (`v10`) Slack cookies and cached `xoxc-` tokens from Chrome or Slack Desktop (`%APPDATA%\Slack`) using Node 22.5+ built-in `node:sqlite` or `sqlite3`; if Chrome uses app-bound (`v20`) cookies, `auto` falls back to Slack Desktop (or use manual `SLACK_COOKIE` or `--setup app`).
 
 ## Restart and prove the connection
 

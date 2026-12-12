@@ -17,7 +17,7 @@
     "url": "https://github.com/jtalk22/slack-mcp-server",
     "source": "github"
   },
-  "version": "5.6.0",
+  "version": "5.7.0",
   "remotes": [
     {
       "type": "streamable-http",
@@ -28,7 +28,7 @@
     {
       "registryType": "npm",
       "identifier": "@jtalk22/slack-mcp",
-      "version": "5.6.0",
+      "version": "5.7.0",
       "transport": {
         "type": "stdio"
       },
@@ -51,7 +51,7 @@
     },
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/jtalk22/slack-mcp-server:5.6.0",
+      "identifier": "ghcr.io/jtalk22/slack-mcp-server:5.7.0",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"
