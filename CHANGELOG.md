@@ -120,6 +120,21 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.5.2] - 2026-12-12
+
+### Tool-schema disambiguation, Official MCP Registry OCI package, and live score badge
+
+This patch release sharpens 11 MCP tool descriptions with explicit return-payload contracts, operational edge cases, and sibling-tool disambiguation, adds the GHCR Docker container image as an OCI package entry in the Official MCP Registry alongside the npm package, and switches the README Glama badge to the official compact score badge. No runtime handler behavior or tool names changed; the tool surface stays at 25 tools (15 read-only, 7 write-path, 3 local workflow).
+
+### Changed
+
+- **Tool-schema clarity and sibling disambiguation** (`lib/tools.js`, `docs/API.md`, `docs/images/diagram-schema-budget.svg`, `README.md`). Updated `slack_send_message`, `slack_add_reaction`, `slack_remove_reaction`, `slack_conversations_mark`, `slack_get_full_conversation`, `slack_search_messages`, `slack_users_info`, `slack_list_users`, `slack_conversations_history`, `slack_token_status`, and `slack_health_check` descriptions to state exact return fields, top-level versus thread reply rules, write-allowlist and strict-provenance holds, `already_reacted` and `no_reaction` errors, and when to prefer each sibling tool. Regenerated `docs/API.md` and refreshed the reproducible schema-budget chart (`node scripts/measure-tool-schema.js`).
+- **Official Glama score badge and cumulative download badges** (`README.md`). Replaced the static Glama badge URL with Glama's official compact score badge (`badges/score.svg`), switched the npm badge from rolling annual downloads (`npm/dy`) to cumulative all-time downloads (`npm/dt`), and refreshed the hero counters (`55+` releases, `46,000+` total downloads, `755+` tests).
+
+### Added
+
+- **Official MCP Registry OCI container package and verification label** (`server.json`, `Dockerfile`, `.github/workflows/docker-publish.yml`, `.github/workflows/publish.yml`, `scripts/check-version-parity.js`, `scripts/check-public-surface-integrity.js`, `test/version-parity.test.js`, `test/docker-contract.test.js`). Added `LABEL io.modelcontextprotocol.server.name="io.github.jtalk22/slack-mcp-server"` to the container image and metadata workflow, added the `ghcr.io/jtalk22/slack-mcp-server:5.5.2` OCI package (`runtimeHint: "docker"`, `stdio`) to `server.json`, added a GHCR manifest propagation wait in `publish.yml` before `mcp-publisher publish`, and extended offline/online parity and contract tests to gate OCI tag and label alignment on every release.
+
 ## [5.5.1] - 2026-12-12
 
 ### Container lifecycle, Worker Streamable HTTP, and packaging parity
@@ -1730,7 +1745,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.1...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.2...HEAD
+[5.5.2]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.1...v5.5.2
 [5.5.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.0...v5.5.1
 [5.5.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.4.0...v5.5.0
 [5.4.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.3.0...v5.4.0

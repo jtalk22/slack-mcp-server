@@ -104,8 +104,10 @@ jobs:
         run: |
           set -euo pipefail
           SJ_VERSION="$(jq -r '.version' server.json)"
-          if [[ "$SJ_VERSION" != "$VERSION" ]]; then
-            echo "server.json version ($SJ_VERSION) does not match release version ($VERSION)" >&2
+          NPM_PKG_VERSION="$(jq -r '.packages[] | select(.registryType == "npm") | .version' server.json)"
+          OCI_PKG_ID="$(jq -r '.packages[] | select(.registryType == "oci") | .identifier' server.json)"
+          if [[ "$SJ_VERSION" != "$VERSION" || "$NPM_PKG_VERSION" != "$VERSION" || "$OCI_PKG_ID" != "ghcr.io/jtalk22/slack-mcp-server:$VERSION" ]]; then
+            echo "server.json metadata (root=$SJ_VERSION, npm=$NPM_PKG_VERSION, oci=$OCI_PKG_ID) does not match release version ($VERSION)" >&2
             exit 1
           fi
 
@@ -186,6 +188,33 @@ jobs:
           echo "Live npm description does not match package.json after 20 attempts." >&2
           echo "expected: $EXPECTED" >&2
           echo "live:     $LIVE" >&2
+          exit 1
+
+      - name: Wait for GHCR image propagation
+        if: steps.registry_check.outputs.already_published != 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # server.json lists ghcr.io/<owner>/<repo>:<version> as an OCI package, and the
+          # MCP Registry reads io.modelcontextprotocol.server.name from its image metadata.
+          # docker-publish.yml runs in parallel on tag push (~2m), so wait up to 6m (24 x 15s).
+          ACCEPT="application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
+          for i in $(seq 1 24); do
+            GHCR_TOKEN="$(curl -fsSL "https://ghcr.io/token?scope=repository:${REPO}:pull" | jq -r '.token // empty' || true)"
+            if [[ -n "$GHCR_TOKEN" ]]; then
+              CODE="$(curl -sSL -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GHCR_TOKEN" -H "Accept: $ACCEPT" "https://ghcr.io/v2/${REPO}/manifests/${VERSION}" || echo "000")"
+              if [[ "$CODE" == "200" ]]; then
+                echo "GHCR manifest ${REPO}:${VERSION} is live (HTTP 200)."
+                exit 0
+              fi
+            fi
+            echo "GHCR manifest ${REPO}:${VERSION} not ready yet (attempt $i/24); waiting 15s..."
+            sleep 15
+          done
+          echo "GHCR manifest ${REPO}:${VERSION} not visible after 24 attempts" >&2
           exit 1
 
       - name: Publish to MCP registry

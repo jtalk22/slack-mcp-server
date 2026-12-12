@@ -450,3 +450,29 @@ test(
   assert.equal(signal, null);
   assert.match(stderr, /slack-mcp-server exiting: SIGTERM/);
 });
+
+test("Dockerfile, docker-publish.yml, and server.json declare matching MCP Registry OCI metadata", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const serverMeta = JSON.parse(read("server.json"));
+  const dockerfile = read("Dockerfile");
+  const workflow = read(".github/workflows/docker-publish.yml");
+
+  assert.ok(
+    dockerfile.includes(`LABEL io.modelcontextprotocol.server.name="${serverMeta.name}"`),
+    "Dockerfile must stamp io.modelcontextprotocol.server.name matching server.json name"
+  );
+  assert.ok(
+    workflow.includes(`io.modelcontextprotocol.server.name=${serverMeta.name}`),
+    "docker-publish.yml must stamp io.modelcontextprotocol.server.name matching server.json name"
+  );
+
+  const npmPkg = (serverMeta.packages || []).find((p) => p?.registryType === "npm");
+  const ociPkg = (serverMeta.packages || []).find((p) => p?.registryType === "oci");
+  assert.ok(npmPkg, "server.json must declare an npm stdio package");
+  assert.equal(npmPkg.version, pkg.version);
+  assert.equal(npmPkg.transport?.type, "stdio");
+  assert.ok(ociPkg, "server.json must declare an oci stdio package");
+  assert.equal(ociPkg.identifier, `ghcr.io/jtalk22/slack-mcp-server:${pkg.version}`);
+  assert.equal(ociPkg.runtimeHint, "docker");
+  assert.equal(ociPkg.transport?.type, "stdio");
+});

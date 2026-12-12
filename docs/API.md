@@ -31,7 +31,7 @@ History, thread, search, conversation-list and user-list reads return `next_curs
 
 ### slack_token_status
 
-Check token health, age, auto-refresh status, and cache stats
+Inspect local credential state, age, storage backend, auto-refresh telemetry, and user/DM cache counts (plus cached granted_scopes for app tokens). Returns status, code, token, storage, auto_refresh, and cache without a live auth probe; use slack_health_check to test live Slack authentication.
 
 **Parameters:** None.
 
@@ -39,7 +39,7 @@ Check token health, age, auto-refresh status, and cache stats
 
 ### slack_health_check
 
-Check if Slack tokens are valid and show authentication status
+Verify live Slack connectivity and workspace identity via auth.test. Returns status, user, user_id, team, team_id, token_source, and token_updated (plus granted_scopes and tools_missing_scopes for app tokens), or recovery guidance when expired; use slack_token_status for local cache and storage diagnostics.
 
 **Parameters:** None.
 
@@ -72,7 +72,7 @@ DM discovery is opt-in with `discover_dms`. Leave it off for the fastest listing
 
 ### slack_conversations_history
 
-Get messages from a channel or DM with user names resolved. Pass next_cursor as cursor for the next page.
+Read one page of top-level messages (up to 100, default 50) from a channel or DM with resolved user names, thread reply counts, and provenance labels; returns channel, message_count, has_more, next_cursor, and messages. Does not expand thread replies—use slack_get_thread for one thread, slack_get_full_conversation for full multi-page exports, or slack_catch_me_up for profile triage. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -92,7 +92,7 @@ For larger exports, use `slack_get_full_conversation`. Set `resolve_users=false`
 
 ### slack_get_full_conversation
 
-Export FULL conversation history with all messages, threads, and user names. Can save to file.
+Export multi-page channel or DM history (up to 10,000 messages, sorted oldest-first) with inline thread replies, resolved user names, and provenance labels; optionally writes JSON under ~/.slack-mcp-exports/. Returns channel, exported_at, total_messages, incomplete, date_range, messages, and saved_to. Prefer slack_conversations_history for fast single-page reads or slack_catch_me_up for workflow-profile summaries.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -112,7 +112,7 @@ The export reads history up to `max_messages` and can include thread replies. `o
 
 ### slack_search_messages
 
-Search messages across the Slack workspace. Pass next_cursor as cursor for the next page.
+Search messages across channels and DMs accessible to the signed-in user, sorted newest-first, supporting Slack modifiers (in:#channel, from:@user, after:YYYY-MM-DD, has:reaction, quoted phrases). Returns query, total, next_cursor, and matches with channel, user, ts, text, permalink, and provenance labels; prefer slack_conversations_history when reading a single known conversation sequentially. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -126,7 +126,7 @@ Search messages across the Slack workspace. Pass next_cursor as cursor for the n
 
 ### slack_users_info
 
-Get detailed information about a Slack user
+Look up one Slack user's full profile by user ID (U… or W…). Returns id, name, real_name, display_name, email, title, status_text, status_emoji, timezone, is_bot, and is_admin. Use slack_users_search when starting from a name or email, or slack_list_users to enumerate the workspace directory.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -136,7 +136,7 @@ Get detailed information about a Slack user
 
 ### slack_send_message
 
-Send a message to a channel or DM
+Post a new message as the signed-in user to a channel, DM, or thread (posts top-level unless thread_ts is given or channel_id is a message link; each call creates a new message). Returns status ('sent', 'held', or 'refused'), channel, ts, thread_ts, and message; obeys SLACK_MCP_WRITE_CHANNELS and holds under strict provenance after outside-authored reads. Use slack_update_message or slack_delete_message to edit or remove a message you already sent, or slack_upload_file to attach a file.
 
 **Writes to Slack.** Ask your client to require approval before executing this tool.
 
@@ -257,7 +257,7 @@ Slack has no API method for a canvas body, so this reads the HTML its file URL s
 
 ### slack_list_users
 
-List all users in the workspace. Pass next_cursor as cursor for the next page.
+Enumerate active human workspace members (excluding bots and deactivated accounts), returning count, next_cursor, and users with id, name, real_name, display_name, email, and is_admin. Prefer slack_users_search to find a person by name or email, or slack_users_info to inspect one user's title, status, and timezone by ID. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -268,7 +268,7 @@ List all users in the workspace. Pass next_cursor as cursor for the next page.
 
 ### slack_add_reaction
 
-Add an emoji reaction to a message
+Add an emoji reaction (name without colons, e.g. 'thumbsup' or 'eyes') as the signed-in user to a message identified by channel_id plus timestamp, or by a Slack message link in channel_id. Obeys SLACK_MCP_WRITE_CHANNELS; returns status ('added'), channel, timestamp, and reaction, or errors with already_reacted if already present. Use slack_remove_reaction to remove a reaction.
 
 **Writes to Slack.** Ask your client to require approval before executing this tool.
 
@@ -282,7 +282,7 @@ Add an emoji reaction to a message
 
 ### slack_remove_reaction
 
-Remove an emoji reaction from a message
+Remove the signed-in user's emoji reaction (name without colons, e.g. 'thumbsup') from a message identified by channel_id plus timestamp, or by a Slack message link in channel_id. Obeys SLACK_MCP_WRITE_CHANNELS; returns status ('removed'), channel, timestamp, and reaction, or errors with no_reaction when absent. Use slack_add_reaction to add a reaction.
 
 **Writes to Slack.** Ask your client to require approval before executing this tool.
 
@@ -296,7 +296,7 @@ Remove an emoji reaction from a message
 
 ### slack_conversations_mark
 
-Mark a conversation as read up to a specific message timestamp
+Advance the signed-in user's read cursor in a channel or DM up to timestamp (or the message in a Slack link), clearing unread state for all messages at or before that point. Obeys SLACK_MCP_WRITE_CHANNELS and returns status ('marked'), channel, and read_up_to; pair with slack_conversations_unreads after catching up.
 
 **Writes to Slack.** Ask your client to require approval before executing this tool.
 

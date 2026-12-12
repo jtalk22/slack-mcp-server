@@ -55,11 +55,14 @@ async function main() {
   const localVersion = pkg.version;
   const localServerVersion = serverMeta.version;
   const localServerPkgVersion = serverMeta.packages?.[0]?.version || null;
+  const localOciPkg = (serverMeta.packages || []).find((p) => p?.registryType === "oci") || null;
+  const expectedOciIdentifier = `ghcr.io/jtalk22/slack-mcp-server:${localVersion}`;
 
   let npmVersion = null;
   let mcpRegistryVersion = null;
   let mcpRegistryWebsiteUrl = null;
   let mcpRegistryDescription = null;
+  let mcpRegistryOciIdentifier = null;
   let npmError = null;
   let mcpError = null;
 
@@ -77,6 +80,8 @@ async function main() {
     mcpRegistryVersion = registry?.server?.version || null;
     mcpRegistryWebsiteUrl = registry?.server?.websiteUrl || null;
     mcpRegistryDescription = registry?.server?.description || null;
+    mcpRegistryOciIdentifier =
+      (registry?.server?.packages || []).find((p) => p?.registryType === "oci")?.identifier || null;
   } catch (error) {
     mcpError = String(error?.message || error);
   }
@@ -115,11 +120,17 @@ async function main() {
   const parityChecks = [
     { name: "package.json vs server.json", ok: localVersion === localServerVersion },
     { name: "package.json vs server.json package", ok: localVersion === localServerPkgVersion },
+    ...(localOciPkg
+      ? [{ name: "package.json vs server.json oci package", ok: localOciPkg.identifier === expectedOciIdentifier }]
+      : []),
     { name: "package.json vs workers/mcp-worker.js WORKER_VERSION", ok: workerVersion === localVersion },
     { name: "package.json vs plugins/slack-mcp plugin.json", ok: pluginVersion === localVersion },
     { name: "hostedSlackOAuthLive vs the hosted tier's own status", ok: hostedOAuthAgrees },
     { name: "npm latest", ok: npmVersion === localVersion },
     { name: "MCP registry latest", ok: mcpRegistryVersion === localVersion },
+    ...(localOciPkg
+      ? [{ name: "MCP registry OCI package", ok: mcpRegistryOciIdentifier === expectedOciIdentifier }]
+      : []),
     { name: "MCP registry websiteUrl", ok: mcpRegistryWebsiteUrl === expectedWebsiteUrl },
     {
       name: "MCP registry description prefix",
@@ -130,6 +141,7 @@ async function main() {
   const externalMismatchNames = new Set([
     "npm latest",
     "MCP registry latest",
+    "MCP registry OCI package",
     "MCP registry websiteUrl",
     "MCP registry description prefix",
   ]);
@@ -166,6 +178,15 @@ async function main() {
       localServerPkgVersion,
       localServerPkgVersion === localVersion ? "ok" : "mismatch"
     ),
+    ...(localOciPkg
+      ? [
+          row(
+            "server.json (OCI package)",
+            localOciPkg.identifier,
+            localOciPkg.identifier === expectedOciIdentifier ? "ok" : "mismatch"
+          ),
+        ]
+      : []),
     row(
       "workers/mcp-worker.js WORKER_VERSION",
       workerVersion,
@@ -196,6 +217,16 @@ async function main() {
       offline ? "not read" : mcpRegistryVersion === localVersion ? "ok" : "mismatch",
       mcpError ? `fetch_error: ${mcpError}` : ""
     ),
+    ...(localOciPkg
+      ? [
+          row(
+            "MCP Registry OCI package",
+            mcpRegistryOciIdentifier,
+            offline ? "not read" : mcpRegistryOciIdentifier === expectedOciIdentifier ? "ok" : "mismatch",
+            `expected: ${expectedOciIdentifier}`
+          ),
+        ]
+      : []),
     row(
       "MCP Registry websiteUrl",
       mcpRegistryWebsiteUrl,
