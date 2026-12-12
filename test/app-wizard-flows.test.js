@@ -14,13 +14,13 @@ import { READ_SCOPES } from "../lib/slack-app.js";
 // sandboxed HOME against a stand-in for Slack on the loopback, answering its
 // prompts one at a time (a piped readline reads ahead, so answers are sent only
 // when the prompt that wants them has appeared). No real credential, Chrome
-// profile or Slack request is involved. The same script runs on macOS, where
-// Chrome extraction fails first and the wizard offers the app path, and
-// elsewhere, where it offers the app path straight away.
+// profile or Slack request is involved. The same script runs on macOS and
+// Windows, where Chrome extraction fails first and the wizard offers the app
+// path, and elsewhere, where it offers the app path straight away.
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const APP = "xoxp-1111-2222-3333-aaaaaaaaaaaaaaaaaaaaaaaa";
-const IS_MAC = platform() === "darwin";
+const SUPPORTS_CHROME_EXTRACTION = platform() === "darwin" || platform() === "win32";
 
 const sandboxes = [];
 const servers = [];
@@ -123,8 +123,8 @@ test("declining the offer goes on to the manual prompt, and an xoxp- token paste
   const { home, env } = sandbox(slack.url);
 
   const answers = [[/Use your own Slack app instead\?.*\(y\/n\)/, "n\n"]];
-  // On macOS the wizard then asks whether to try manual entry.
-  if (IS_MAC) answers.push([/Try manual entry instead\?/, "y\n"]);
+  // On macOS and Windows the wizard then asks whether to try manual entry.
+  if (SUPPORTS_CHROME_EXTRACTION) answers.push([/Try manual entry instead\?/, "y\n"]);
   answers.push([/Paste token:/, `${APP}\n`]);
 
   const run = await drive(["--setup"], env, answers);

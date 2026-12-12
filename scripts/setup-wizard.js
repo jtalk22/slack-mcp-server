@@ -266,9 +266,12 @@ async function offerAppPath(rl, why) {
 }
 
 async function runMacOSSetup(rl) {
+  const onWindows = platform() === 'win32';
   print();
-  info("Detected platform: macOS");
-  info("Auto-extraction reads Chrome's on-disk session; AppleScript is the fallback");
+  info(onWindows ? "Detected platform: Windows" : "Detected platform: macOS");
+  info(onWindows
+    ? "Auto-extraction reads Chrome's on-disk session (DPAPI v10 cookies; v20 app-bound cookies fall back to app or manual setup)"
+    : "Auto-extraction reads Chrome's on-disk session; AppleScript is the fallback");
   print();
   print("Requirements:");
   print("  • Chrome browser installed");
@@ -276,8 +279,12 @@ async function runMacOSSetup(rl) {
   print();
   print(`${colors.dim}Chrome can be closed and no Slack tab needs to be open — the token comes${colors.reset}`);
   print(`${colors.dim}from Chrome's Local Storage on disk and the cookie from its cookie${colors.reset}`);
-  print(`${colors.dim}database. Only the AppleScript fallback needs a live tab and the Chrome${colors.reset}`);
-  print(`${colors.dim}View > Developer > Allow JavaScript from Apple Events flag.${colors.reset}`);
+  if (onWindows) {
+    print(`${colors.dim}database (DPAPI v10). App-bound v20 cookies still need manual SLACK_COOKIE or --setup app.${colors.reset}`);
+  } else {
+    print(`${colors.dim}database. Only the AppleScript fallback needs a live tab and the Chrome${colors.reset}`);
+    print(`${colors.dim}View > Developer > Allow JavaScript from Apple Events flag.${colors.reset}`);
+  }
 
   await pressEnterToContinue(rl);
 
@@ -976,11 +983,11 @@ async function main() {
     await chooseStorageMode(rl);
     info(`Tokens will be stored in: ${storageDestination()}`);
 
-    if (IS_MACOS && isAutoRefreshAvailable()) {
+    if (isAutoRefreshAvailable()) {
       success = await runMacOSSetup(rl);
     } else {
       // No Chrome extraction here, so the app path is offered first.
-      success = await offerAppPath(rl, `Chrome auto-extraction is only available on macOS (this is ${platform()}).`);
+      success = await offerAppPath(rl, `Chrome auto-extraction is only available on macOS and Windows (this is ${platform()}).`);
       if (success === null) success = await runManualSetup(rl);
     }
 
