@@ -402,7 +402,11 @@ test("slackAPI enforces AbortSignal.timeout and releases its requestPacer slot o
   let sawSignal = false;
   globalThis.fetch = (_url, options) => new Promise((_resolve, reject) => {
     sawSignal = options?.signal instanceof AbortSignal;
-    options?.signal?.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+    const keepAlive = setTimeout(() => {}, 5000);
+    options?.signal?.addEventListener("abort", () => {
+      clearTimeout(keepAlive);
+      reject(options.signal.reason);
+    }, { once: true });
   });
 
   await assert.rejects(
@@ -424,7 +428,11 @@ test("authedFetchBytes enforces AbortSignal.timeout and releases its pacer slot 
   let sawSignal = false;
   const hangingFetch = (_url, init) => new Promise((_resolve, reject) => {
     sawSignal = init?.signal instanceof AbortSignal;
-    init?.signal?.addEventListener("abort", () => reject(init.signal.reason), { once: true });
+    const keepAlive = setTimeout(() => {}, 5000);
+    init?.signal?.addEventListener("abort", () => {
+      clearTimeout(keepAlive);
+      reject(init.signal.reason);
+    }, { once: true });
   });
 
   await assert.rejects(
@@ -619,7 +627,12 @@ test("doctor prints the lightweight community issue feedback link", () => {
       encoding: "utf8",
     });
     assert.equal(out.status, 1);
-    assert.equal(out.stdout.includes("https://github.com/jtalk22/slack-mcp-server/issues"), true);
+    const issueLine = out.stdout.split(/\r?\n/).find((line) => line.includes("Open an issue:"));
+    assert.ok(issueLine, `expected issue feedback line in doctor output: ${out.stdout}`);
+    const parsedUrl = new URL(issueLine.slice(issueLine.indexOf("https://")).replace(/\x1b\[[0-9;]*m/g, "").trim());
+    assert.equal(parsedUrl.protocol, "https:");
+    assert.equal(parsedUrl.hostname, "github.com");
+    assert.equal(parsedUrl.pathname, "/jtalk22/slack-mcp-server/issues");
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
