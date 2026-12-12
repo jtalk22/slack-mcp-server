@@ -72,6 +72,10 @@ author, and this list keeps growing beside the contributors graph.
   conversations before sending with browser-session credentials
   ([#233](https://github.com/jtalk22/slack-mcp-server/pull/233)).
 
+- **[@devsoniclk](https://github.com/devsoniclk)** — injectable transport and unit coverage for
+  `incomplete` and `skipped_threads` in `slack_get_full_conversation`
+  ([#356](https://github.com/jtalk22/slack-mcp-server/pull/356)).
+
 - **[@fredng-missionplus](https://github.com/fredng-missionplus)** — the design of the file and
   canvas reads, from a July 2026 commit in their fork
   ([#316](https://github.com/jtalk22/slack-mcp-server/pull/316)).
