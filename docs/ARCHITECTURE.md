@@ -126,7 +126,7 @@ Credentials are looked up in order, first hit wins:
    SLACK_TOKEN or SLACK_MCP_XOXP_TOKEN, or SLACK_MCP_XOXC_TOKEN + SLACK_MCP_XOXD_TOKEN)
 2. Token file (~/.slack-mcp-tokens.json, chmod 600)
 3. macOS Keychain
-4. Chrome auto-extraction (macOS only; never when an app token is stored)
+4. Chrome auto-extraction (macOS, or Windows when the cookie uses DPAPI v10; never when an app token is stored)
 ```
 
 Every credential carries `kind: "session" | "app"`, read from the token prefix.

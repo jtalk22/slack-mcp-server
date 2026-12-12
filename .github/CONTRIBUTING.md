@@ -91,3 +91,7 @@ author, and this list keeps growing beside the contributors graph.
 - **[@rvandam](https://github.com/rvandam)** — rich Slack message fields: surfacing the
   `attachments`, `blocks`, `metadata`, `files`, and `reactions` that Slack stores outside the
   plain message `text` ([#143](https://github.com/jtalk22/slack-mcp-server/pull/143)).
+
+- **[@sau-sua](https://github.com/sau-sua)** — Windows Chrome session extraction for DPAPI (`v10`)
+  cookies via `Local State` and `node:sqlite`, with explicit detection of app-bound (`v20`) cookies
+  ([#328](https://github.com/jtalk22/slack-mcp-server/issues/328)).

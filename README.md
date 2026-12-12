@@ -210,7 +210,7 @@ Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-n
 
 **Advertising fewer tools.** Every tool the server advertises sends its schema to the model on every turn, before you ask anything. `SLACK_MCP_TOOLS=essentials` advertises six (unread, history, search, thread, user lookup, send); `SLACK_MCP_TOOLS=read` the 15 read-only operations; `--tools=slack_x,slack_y` an explicit set. The default is all 25. Filtering changes what is advertised, not what is callable.
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 29 percent, read 15 tools at about 3,613 or 54 percent, all 25 tools at about 6,732 or 100 percent">
+<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 29 percent, read 15 tools at about 3,631 or 54 percent, all 25 tools at about 6,750 or 100 percent">
 
 <details>
 <summary><strong>The full tool inventory</strong></summary>
@@ -222,7 +222,7 @@ Speaks MCP **2026-07-28** and every 2025 revision from the same binary — era-n
 |---|---|
 | `slack_health_check` | Verify credentials and workspace identity |
 | `slack_token_status` | Inspect credential age, health, cache, profile, and storage state |
-| `slack_refresh_tokens` | Refresh local credentials from the browser session on macOS—reads Slack, writes only local state |
+| `slack_refresh_tokens` | Refresh local credentials from the Chrome browser session (macOS, or Windows DPAPI v10)—reads Slack, writes only local state |
 | `slack_list_conversations` | List channels and DMs |
 | `slack_conversations_history` | Read channel or DM history with optional rich fields |
 | `slack_get_full_conversation` | Export complete history and threads |
@@ -440,7 +440,7 @@ The server checks these in order and uses the first it finds.
 | 1 | `SLACK_TOKEN` + `SLACK_COOKIE`; or an app token (`xoxp-` / `xoxe.xoxp-`) in `SLACK_TOKEN` or `SLACK_MCP_XOXP_TOKEN` on its own | your client's environment configuration |
 | 2 | Token file | written by `--setup`, `chmod 600` |
 | 3 | macOS Keychain | written by `--setup` |
-| 4 | Chrome extraction | macOS only, run on demand |
+| 4 | Chrome extraction | macOS, or Windows (DPAPI v10 cookies), run on demand |
 
 An app token (`xoxp-`) is a credential on its own and never takes a cookie. It does not expire, so none of the refresh steps in this section apply to it; see [Two ways to connect](#two-ways-to-connect). Session credentials expire, and how long they last varies: one written on 2026-07-04 still worked on 2026-10-07. `slack_token_status` shows the age of yours. When Slack rejects it (`invalid_auth`, `not_authed`, `token_expired`, `token_revoked`, `account_inactive` or HTTP 401), run `npx -y @jtalk22/slack-mcp --setup`. On macOS, `slack_refresh_tokens` or `--refresh-tokens` refreshes without leaving your client, and the optional LaunchAgent in [docs/SETUP.md](docs/SETUP.md) keeps an idle install working.
 

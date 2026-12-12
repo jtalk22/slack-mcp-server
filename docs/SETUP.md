@@ -247,7 +247,7 @@ Point the client's stdio MCP configuration at:
 npx -y @jtalk22/slack-mcp
 ```
 
-On Windows or Linux, pass `SLACK_TOKEN` and `SLACK_COOKIE` through the client's environment configuration because macOS Chrome/Keychain extraction is unavailable.
+On Linux, pass `SLACK_TOKEN` and `SLACK_COOKIE` through the client's environment configuration. On Windows, Chrome auto-extraction reads DPAPI (`v10`) Slack cookies and the cached `xoxc-` token from disk (Node 22.5+ built-in `node:sqlite` or `sqlite3`); current Chrome app-bound (`v20`) cookies still require manual `SLACK_COOKIE` or `--setup app`.
 
 ## Restart and prove the connection
 

@@ -47,7 +47,7 @@ Verify live Slack connectivity and workspace identity via auth.test. Returns sta
 
 ### slack_refresh_tokens
 
-Force refresh tokens by extracting from Chrome (macOS; requires having signed into Slack in Chrome)
+Force refresh browser-session tokens from Chrome on disk (macOS, or Windows with DPAPI v10 cookies; returns status, code, user, and team, or not_applicable for app tokens)
 
 **Parameters:** None.
 

@@ -120,6 +120,16 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.6.0] - 2026-12-12
+
+### Windows Chrome DPAPI session extraction
+
+Automatic Chrome session extraction and `slack_refresh_tokens` now run on Windows in addition to macOS, reading Chrome's on-disk `Network/Cookies` (or legacy `Cookies`) database and decrypting DPAPI (`v10`, AES-256-GCM) Slack cookies via the current user's `Local State` key alongside cached `xoxc-` tokens in LevelDB. Current Chrome app-bound (`v20`) cookies are detected explicitly (`app_bound_cookie`) and routed to manual `SLACK_COOKIE` or `--setup app` without invoking DPAPI. The tool surface remains 25 tools (15 read-only, 7 write-path, 3 local workflow).
+
+### Added
+
+- **Windows Chrome DPAPI (`v10`) session extraction** (`lib/token-store.js`, `lib/handlers.js`, `lib/tools.js`, `scripts/setup-wizard.js`, `test/chrome-extraction.test.js`, `docs/COMPATIBILITY.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, `docs/TROUBLESHOOTING.md`, `README.md`, `.github/CONTRIBUTING.md`). Reads `%LOCALAPPDATA%\Google\Chrome\User Data` profiles, queries `Network/Cookies` via Node's built-in `node:sqlite` (with `sqlite3` fallback), unwraps `os_crypt.encrypted_key` through Windows `CurrentUser` DPAPI (`ProtectedData::Unprotect`), caches the key across profiles with single-retry refresh on decrypt mismatch, and pairs it with cached `xoxc-` tokens under existing `SLACK_MCP_TEAM_ID` and `SLACK_NO_AUTO_REFRESH` rules. Adds explicit recovery codes (`dpapi_timeout`, `dpapi_lookup_failed`, `node_sqlite_unavailable`, `app_bound_cookie`, `applescript_unavailable`) and synthetic Windows extraction tests. Based on work by @sau-sua (Cong Quyen) (#328).
+
 ## [5.5.2] - 2026-12-12
 
 ### Tool-schema disambiguation, Official MCP Registry OCI package, and live score badge
@@ -1745,7 +1755,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.2...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.6.0...HEAD
+[5.6.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.2...v5.6.0
 [5.5.2]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.1...v5.5.2
 [5.5.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.0...v5.5.1
 [5.5.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.4.0...v5.5.0

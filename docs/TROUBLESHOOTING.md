@@ -280,8 +280,13 @@ Set `SLACK_MCP_EXTRACTION_MODE=leveldb` to skip the AppleScript fallback entirel
 | `keychain_access_denied` | Chrome's Safe Storage key was refused | Grant this terminal Full Disk Access in System Settings → Privacy & Security, then retry |
 | `keychain_timeout` | The Safe Storage key lookup exceeded the timeout | Unlock the macOS Keychain and retry, or raise `SLACK_MCP_KEYCHAIN_TIMEOUT_MS` (default 15000) |
 | `keychain_lookup_failed` | The Keychain refused the Safe Storage key | Unlock the macOS Keychain and allow this terminal Keychain access in System Settings → Privacy & Security |
+| `dpapi_timeout` | Windows PowerShell DPAPI decryption exceeded the timeout | Retry Chrome extraction, or raise `SLACK_MCP_KEYCHAIN_TIMEOUT_MS` (default 15000) |
+| `dpapi_lookup_failed` | Could not read Chrome's DPAPI `encrypted_key` from `Local State` | Sign in to Slack at app.slack.com in Chrome as the current Windows user, then retry |
+| `node_sqlite_unavailable` | Windows cookie query could not load `node:sqlite` or `sqlite3` | Run under Node.js 22.5+ (built-in `node:sqlite`) or install `sqlite3` on `PATH`, then retry |
+| `app_bound_cookie` | Windows Chrome encrypted the Slack cookie with app-bound encryption (`v20`) | Paste `SLACK_COOKIE` manually, or connect via `npx -y @jtalk22/slack-mcp --setup app` |
+| `applescript_unavailable` | `SLACK_MCP_EXTRACTION_MODE=applescript` was requested on Windows | Unset `SLACK_MCP_EXTRACTION_MODE` (or set `leveldb`) on Windows and retry |
 | `auto_refresh_disabled` | `SLACK_NO_AUTO_REFRESH` is set, so the server does not read Chrome | Store credentials with `npx -y @jtalk22/slack-mcp --setup`, or unset `SLACK_NO_AUTO_REFRESH` |
-| `unsupported_platform` | Not macOS | Enter the token manually, or set `SLACK_TOKEN` and `SLACK_COOKIE` in the environment |
+| `unsupported_platform` | Not macOS or Windows | Enter the token manually, or set `SLACK_TOKEN` and `SLACK_COOKIE` in the environment |
 | `chrome_extraction_failed` | Chrome returned an error that fits no case above | Read the `detail` field for the underlying Chrome error, then retry |
 | `workspace_mismatch` | Extracted Chrome session belongs to a different workspace than `SLACK_MCP_TEAM_ID` | Sign in to the workspace matching `SLACK_MCP_TEAM_ID` in Chrome, then retry, or update `SLACK_MCP_TEAM_ID` |
 | `workspace_auth_failed` | Slack rejected the Chrome candidate during workspace verification | Refresh Slack in Chrome and retry |
@@ -354,7 +359,7 @@ With an app token `slack_conversations_unreads` counts from message history, for
 | Admin approval | None | Some workspaces require it |
 | Lifetime | Rotates on Slack's schedule | Does not expire |
 | Limits | Your own access | Your access and the app's scopes, enforced by Slack |
-| Platforms | Automatic on macOS only | Any |
+| Platforms | Automatic on macOS and Windows (DPAPI v10) | Any |
 | Unread counts | Slack's own | Counted from history, capped |
 
 ---

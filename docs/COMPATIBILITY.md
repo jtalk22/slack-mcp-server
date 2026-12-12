@@ -32,7 +32,7 @@ Two kinds of credential work on every platform below: a browser session (`xoxc-`
 | Platform | Browser session, automatic extraction | Your own Slack app | Storage |
 |---|---|---|---|
 | macOS + Chrome | Yes | Yes | `auto`, `keychain-only`, or `file` |
-| Windows | No | Yes | environment or file |
+| Windows + Chrome | Yes, for DPAPI (`v10`) cookies (app-bound `v20` cookies still need manual `SLACK_COOKIE` or `--setup app`) | Yes | environment or file |
 | Linux | No | Yes | environment or file |
 | Docker/CI | No | Yes | mounted file or environment |
 
