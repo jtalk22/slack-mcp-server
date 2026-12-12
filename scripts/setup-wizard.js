@@ -270,34 +270,34 @@ async function runMacOSSetup(rl) {
   print();
   info(onWindows ? "Detected platform: Windows" : "Detected platform: macOS");
   info(onWindows
-    ? "Auto-extraction reads Chrome's on-disk session (DPAPI v10 cookies; v20 app-bound cookies fall back to app or manual setup)"
-    : "Auto-extraction reads Chrome's on-disk session; AppleScript is the fallback");
+    ? "Auto-extraction reads Chrome or Slack Desktop on disk (DPAPI v10 cookies; Chrome v20 app-bound cookies fall back to Slack Desktop, app, or manual setup)"
+    : "Auto-extraction reads Chrome or Slack Desktop on disk; Chrome AppleScript is the fallback");
   print();
-  print("Requirements:");
-  print("  • Chrome browser installed");
-  print("  • Signed into Slack at app.slack.com in Chrome at least once");
+  print("Requirements (either one):");
+  print("  • Signed into Slack at app.slack.com in Chrome at least once, OR");
+  print("  • Signed into the Slack desktop app (macOS Direct / App Store, or Windows)");
   print();
-  print(`${colors.dim}Chrome can be closed and no Slack tab needs to be open — the token comes${colors.reset}`);
-  print(`${colors.dim}from Chrome's Local Storage on disk and the cookie from its cookie${colors.reset}`);
+  print(`${colors.dim}Chrome and Slack Desktop can be closed — the token comes from Local Storage${colors.reset}`);
+  print(`${colors.dim}on disk and the cookie from the Cookies database (use SLACK_MCP_EXTRACTION_SOURCE${colors.reset}`);
   if (onWindows) {
-    print(`${colors.dim}database (DPAPI v10). App-bound v20 cookies still need manual SLACK_COOKIE or --setup app.${colors.reset}`);
+    print(`${colors.dim}=chrome|slack-desktop to pin one). Chrome v20 cookies still need Slack Desktop, manual SLACK_COOKIE, or --setup app.${colors.reset}`);
   } else {
-    print(`${colors.dim}database. Only the AppleScript fallback needs a live tab and the Chrome${colors.reset}`);
+    print(`${colors.dim}=chrome|slack-desktop to pin one). Only the Chrome AppleScript fallback needs a live tab and the${colors.reset}`);
     print(`${colors.dim}View > Developer > Allow JavaScript from Apple Events flag.${colors.reset}`);
   }
 
   await pressEnterToContinue(rl);
 
   print();
-  print("Checking for Chrome...");
+  print("Checking for Chrome or Slack Desktop...");
 
-  // Check if Chrome is running with a Slack tab
+  // Check Chrome (and Slack Desktop in auto mode)
   const tokens = await extractFromChrome({ userInitiated: true });
 
   if (!tokens) {
     const extractionError = getLastExtractionError();
     print();
-    error("Could not extract tokens from Chrome.");
+    error("Could not extract tokens from Chrome or Slack Desktop.");
     if (extractionError) {
       print(`Reason: ${extractionError.message}`);
       if (extractionError.detail) {
@@ -337,6 +337,8 @@ async function runMacOSSetup(rl) {
     return false;
   }
 
+  const sourceLabel = tokens.source === 'slack-desktop' ? 'Slack Desktop' : 'Chrome';
+  success(`Extracted session from ${sourceLabel}${tokens.profile ? ` (${tokens.profile})` : ''}`);
   success(`Extracted token: ${tokens.token.substring(0, 20)}...`);
   success(`Extracted cookie: ${tokens.cookie.substring(0, 20)}...`);
 
@@ -441,14 +443,15 @@ async function runManualSetup(rl) {
     }
   }
 
-  // On macOS, try to extract cookie from Chrome's cookie database automatically
+  // On macOS, try to extract cookie from Chrome or Slack Desktop automatically
   if (!cookie && IS_MACOS) {
     print();
-    print("Extracting session cookie from Chrome...");
+    print("Extracting session cookie from Chrome or Slack Desktop...");
     const chromeTokens = await extractFromChrome({ userInitiated: true });
     if (chromeTokens?.cookie) {
       cookie = chromeTokens.cookie;
-      success("Cookie extracted from Chrome automatically");
+      const sourceLabel = chromeTokens.source === 'slack-desktop' ? 'Slack Desktop' : 'Chrome';
+      success(`Cookie extracted from ${sourceLabel} automatically`);
     } else {
       warn("Could not extract cookie automatically.");
       print(`  Paste the cookie manually. In Chrome: ${colors.cyan}Application${colors.reset} tab → ${colors.cyan}Cookies${colors.reset} → find '${colors.cyan}d${colors.reset}'`);
@@ -787,6 +790,8 @@ async function runDoctor() {
     print("Next action:");
     print("  npx -y @jtalk22/slack-mcp --setup");
     printHostedPitch("doctor_no_tokens");
+    print();
+    print(`${colors.dim}Missing a platform, client, or edge case? Open an issue: ${PUBLIC_METADATA.canonicalRepoUrl}/issues${colors.reset}`);
     process.exit(1);
   }
 
@@ -854,6 +859,8 @@ async function runDoctor() {
   print();
   print("Ready. Next command:");
   print("  npx -y @jtalk22/slack-mcp");
+  print();
+  print(`${colors.dim}Missing a platform, client, or edge case? Open an issue: ${PUBLIC_METADATA.canonicalRepoUrl}/issues${colors.reset}`);
   process.exit(0);
 }
 
@@ -870,12 +877,12 @@ async function showHelp() {
   print("  npx -y @jtalk22/slack-mcp --status    Check token health");
   print("  npx -y @jtalk22/slack-mcp --doctor    Run runtime and auth diagnostics");
   print("  npx -y @jtalk22/slack-mcp --doctor --security   ...and report the security posture");
-  print("  npx -y @jtalk22/slack-mcp --refresh-tokens   Re-extract from Chrome only");
+  print("  npx -y @jtalk22/slack-mcp --refresh-tokens   Re-extract from Chrome or Slack Desktop");
   print("  npx -y @jtalk22/slack-mcp --version   Print version");
   print("  npx -y @jtalk22/slack-mcp --help      Show this help");
   print();
   print(`${colors.bold}Two ways to connect:${colors.reset}`);
-  print("  Browser session  No app, no admin approval. Slack rotates it; macOS reads it from Chrome.");
+  print("  Browser session  No app, no admin approval. Slack rotates it; macOS and Windows read Chrome or Slack Desktop.");
   print("  Your own app     A user token (xoxp-) from an app you create in two minutes. It does");
   print("                   not expire, needs no Chrome or cookie, and works on any OS. Slack");
   print("                   enforces its scopes. Some workspaces need an admin to approve the app.");
@@ -965,7 +972,7 @@ async function main() {
     `🔧 slack-mcp-server Setup Wizard v${VERSION}`,
     '',
     'This wizard will extract your Slack session tokens',
-    'from Chrome and configure slack-mcp-server.',
+    'from Chrome or Slack Desktop and configure the server.',
   ], 58);
   print(`${colors.dim}Prefer your own Slack app? ${SETUP_APP_COMMAND}${colors.reset}`);
 

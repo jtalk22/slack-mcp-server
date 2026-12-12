@@ -120,6 +120,28 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.7.0] - 2026-12-12
+
+### Slack Desktop session extraction, runtime resilience fixes, and faster CI/Docker builds
+
+Automatic session extraction now reads the Slack desktop app alongside Chrome on macOS (Direct download and Mac App Store sandbox) and Windows (`%APPDATA%\Slack` flat root, DPAPI `v10`), fixes four runtime resilience bottlenecks (non-blocking stdio startup, Keychain read memoization and health-check debouncing, manual rotation for `xoxe.xoxp-` app tokens, and 30-second fetch timeouts with 401 refresh retry on file downloads), and shortens CI and multi-arch Docker release builds. The tool surface stays at 25 tools (15 read-only, 7 write-path, 3 local workflow).
+
+### Added
+
+- **Slack Desktop App session extraction** (`lib/token-store.js`, `lib/handlers.js`, `lib/tools.js`, `scripts/setup-wizard.js`, `scripts/token-cli.js`, `test/chrome-extraction.test.js`, `docs/SETUP.md`, `docs/COMPATIBILITY.md`, `docs/TROUBLESHOOTING.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/API.md`). Parameterizes Safe Storage lookups (`Slack Safe Storage` cached separately from `Chrome Safe Storage`), discovers macOS Direct (`~/Library/Application Support/Slack`), Mac App Store sandbox (`~/Library/Containers/com.tinyspeck.slackmacgap/Data/Library/Application Support/Slack`), and Windows (`%APPDATA%\Slack`) flat-root data directories, ranks candidates newest cookie DB first, and reuses the existing SQLite/WAL, LevelDB, Windows DPAPI `v10`, and `SLACK_MCP_TEAM_ID` workspace validation pipeline. Controlled by `SLACK_MCP_EXTRACTION_SOURCE=auto|chrome|slack-desktop` (default `auto` tries Chrome then Slack Desktop, including fallback when Windows Chrome uses `v20` app-bound cookies) and `SLACK_MCP_DESKTOP_DATA_DIR`. Registers `slack_desktop_not_found` and `slack_desktop_no_session` in `EXTRACTION_FIXES`, reports the winning source in `--setup`, `--refresh-tokens`, and `slack_refresh_tokens`, and adds synthetic macOS/Windows Slack Desktop tests (#326).
+- **Community issue feedback link** (`scripts/setup-wizard.js`, `README.md`). Adds a direct link to the repository issue tracker in `--doctor` output and the README documentation section for reporting missing platforms, clients, or edge cases.
+
+### Fixed
+
+- **Non-blocking MCP stdio startup** (`src/server.js`, `test/p0-resilience.test.js`). Binds `serveStdio()` before running startup credential and health telemetry, with a 5-second timeout bound on the background health check so slow Keychain, DPAPI, or `auth.test` calls never cause MCP client `initialize` timeouts while preserving fail-closed startup exits on invalid storage modes or failed legacy migrations.
+- **Keychain read memoization, debounced health checks, and serialized refresh saves** (`lib/token-store.js`, `lib/slack-client.js`, `test/p0-resilience.test.js`). Memoizes Keychain reads for 30 seconds (invalidated on `saveTokens`, `clearTokens`, writes/deletes, and auth failures, while keeping live read-back verification) and debounces background `checkTokenHealth()` calls on the `slackAPI()` hot path to eliminate repeated `/usr/bin/security` spawns per request in `keychain-only` mode. Serializes `saveTokens()` and groups extraction + save inside a single-flight mutex (`refreshSessionTokens`) so concurrent 401/`token_expired` retries never double-write.
+- **Manual rotation for rotating `xoxe.xoxp-` app tokens** (`lib/handlers.js`, `lib/tools.js`, `test/p0-resilience.test.js`). `handleRefreshTokens()` (`slack_refresh_tokens`) now rotates through `oauth.v2.access` when `hasOAuthRefreshGrant()` is true, while keeping `not_applicable` (`app_token_does_not_rotate`) for non-rotating `xoxp-` app tokens.
+- **Fetch timeouts, pacer slot release, and 401 retry on file downloads** (`lib/slack-client.js`, `test/p0-resilience.test.js`). Applies `AbortSignal.timeout(30_000)` to `slackAPI` and `authedFetchBytes` so hung sockets release their `requestPacer` slot cleanly via `finally`, and adds single-retry HTTP 401 credential refresh (rotating OAuth or session extraction) to `authedFetchBytes`.
+
+### Changed
+
+- **Faster CI, Playwright caching, and native multi-arch Docker builds** (`Dockerfile`, `.github/workflows/ci.yml`, `.github/workflows/docker-publish.yml`, `.github/workflows/live-browser-smoke.yml`, `.github/workflows/codeql.yml`, `.github/workflows/osv-scanner.yml`). Uses a native `$BUILDPLATFORM` `deps` stage in `Dockerfile` (removing QEMU emulation overhead and wasteful `mode=max` cache export while sharing Buildx cache for the single-arch smoke test), caches `~/.cache/ms-playwright` with `--only-shell chromium` fallback in CI and live browser smoke (bumping live smoke to Node 24.x and narrowing `push.paths` to Pages inputs with release concurrency), scopes `workers/browser-ops` installation and `REQUIRE_WORKER_TESTS=1` to the Node 24.x CI leg, adds code/dependency `paths:` filters to non-required CodeQL and OSV-Scanner workflows, and removes the parked review-noise-guard stub workflow.
+
 ## [5.6.0] - 2026-12-12
 
 ### Windows Chrome DPAPI session extraction
@@ -1755,7 +1777,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.6.0...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.0...HEAD
+[5.7.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.2...v5.6.0
 [5.5.2]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.1...v5.5.2
 [5.5.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.0...v5.5.1

@@ -29,16 +29,16 @@ The local package is a stdio MCP server. Client support is classified by the evi
 
 Two kinds of credential work on every platform below: a browser session (`xoxc-` token with its `xoxd-` cookie) and a user token (`xoxp-`) from [your own Slack app](SETUP.md#your-own-slack-app), which needs no cookie.
 
-| Platform | Browser session, automatic extraction | Your own Slack app | Storage |
+| Platform | Browser / desktop session, automatic extraction | Your own Slack app | Storage |
 |---|---|---|---|
-| macOS + Chrome | Yes | Yes | `auto`, `keychain-only`, or `file` |
-| Windows + Chrome | Yes, for DPAPI (`v10`) cookies (app-bound `v20` cookies still need manual `SLACK_COOKIE` or `--setup app`) | Yes | environment or file |
+| macOS + Chrome or Slack Desktop | Yes (Chrome profiles, Slack Desktop Direct, and Mac App Store sandbox) | Yes | `auto`, `keychain-only`, or `file` |
+| Windows + Chrome or Slack Desktop | Yes, for DPAPI (`v10`) cookies (Chrome `v20` app-bound cookies fall back to Slack Desktop, manual `SLACK_COOKIE`, or `--setup app`) | Yes | environment or file |
 | Linux | No | Yes | environment or file |
 | Docker/CI | No | Yes | mounted file or environment |
 
 The credential sits below the MCP layer, so every client in the table above behaves the same with either. A bot token (`xoxb-`) is not supported.
 
-With an app token, unread counts are counted from message history and capped, and unread thread replies and the mention badges in Slack's sidebar are not available. The answer says what it did not check. `--setup app` is the same on every platform; `slack_refresh_tokens` answers "not applicable" because an app token does not rotate.
+With an app token, unread counts are counted from message history and capped, and unread thread replies and the mention badges in Slack's sidebar are not available. The answer says what it did not check. `--setup app` is the same on every platform; `slack_refresh_tokens` rotates `xoxe.xoxp-` app tokens when a refresh grant is configured, and answers "not applicable" for non-rotating `xoxp-` app tokens.
 
 ## Playbooks
 

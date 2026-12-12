@@ -95,7 +95,7 @@ Ask the same thing every morning? Save your channels, people, and time window as
 
 Your agent receives a description of each tool on every turn. A smaller profile saves context without changing permissions.
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 29 percent, read 15 tools at about 3,631 or 54 percent, all 25 tools at about 6,750 or 100 percent">
+<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 28 percent, read 15 tools at about 3,657 or 54 percent, all 25 tools at about 6,777 or 100 percent">
 
 ## Access and limits
 
@@ -122,5 +122,7 @@ Your agent receives a description of each tool on every turn. A smaller profile 
 **Reference** · [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](.github/SECURITY.md)
 
 **Project** · [Roadmap](docs/ROADMAP.md) · [Contribute](.github/CONTRIBUTING.md) · [MIT license](LICENSE)
+
+**Feedback** · Missing a platform, client, or edge case? [Open an issue](https://github.com/jtalk22/slack-mcp-server/issues/new/choose)
 
 <sub>Not affiliated with Slack · <a href="https://github.com/jtalk22/slack-mcp-server">Star on GitHub</a></sub>

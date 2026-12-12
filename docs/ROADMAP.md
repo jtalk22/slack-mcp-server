@@ -30,8 +30,7 @@ and [changelog](../CHANGELOG.md) describe what is available now.
   served as MCP skills, resources and prompts. Add your own with
   `SLACK_MCP_SKILLS_DIR`.
 - 6-tool `essentials` and 15-tool `read` profiles for a smaller tool schema.
-- Automatic macOS Chrome extraction, isolated workspace profiles, and selectable
-  credential storage; manual credentials on Windows and Linux.
+- Automatic macOS and Windows session extraction from Chrome and the Slack desktop app (macOS Direct, Mac App Store sandbox, and Windows DPAPI `v10`), isolated workspace profiles, and selectable credential storage; manual credentials on Linux.
 - stdio and self-hosted HTTP with shared handlers and protocol conformance tests.
 - Cursors on history, threads, search and the conversation and user lists across both MCP tools and the local web REST endpoints: each returns `next_cursor` (null at the end), and passing it as `cursor` reads the next page within the same limits.
 
@@ -39,7 +38,6 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 
 | Improvement | User benefit | Delivery requirement |
 |---|---|---|
-| Automatic setup beyond Chrome on macOS | Set up from the Slack desktop app, or on Windows, without pasting credentials | Keep the named failure codes, keep everything on the machine, and test against a synthetic estate |
 | Drafts before sends | Have the agent write a reply that you send yourself from Slack | A Slack-native draft, under the same guards as the write tools |
 
 These are candidates, not release promises. Specific requests and reproducible

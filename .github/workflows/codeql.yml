@@ -3,8 +3,24 @@ name: CodeQL
 on:
   push:
     branches: [main]
+    paths:
+      - '**.js'
+      - '**.mjs'
+      - '**.cjs'
+      - '**.ts'
+      - 'package*.json'
+      - '.github/workflows/codeql.yml'
+      - '.github/codeql/**'
   pull_request:
     branches: [main]
+    paths:
+      - '**.js'
+      - '**.mjs'
+      - '**.cjs'
+      - '**.ts'
+      - 'package*.json'
+      - '.github/workflows/codeql.yml'
+      - '.github/codeql/**'
   schedule:
     # Tuesday, deliberately away from the Friday 06:30-06:45 Dependabot window
     # so a fresh advisory and a fresh code scan do not land in one review batch.

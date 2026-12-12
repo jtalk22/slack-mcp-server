@@ -10,6 +10,10 @@ on:
   # the queue waits forever for checks that never run. Harmless until then.
   merge_group:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -26,13 +30,19 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            workers/browser-ops/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
       # test/browser-ops-auth.test.js imports the Worker's entry point, whose
       # one dependency lives in the Worker's own package, not the root one.
+      # Scoped to the 24.x leg so Worker coverage stays required without
+      # repeating the install across every Node version and Windows.
       - name: Install the browser Worker's dependencies
+        if: matrix.node-version == '24.x'
         run: npm ci --prefix workers/browser-ops
 
       - name: Check syntax
@@ -46,7 +56,7 @@ jobs:
       - name: Run unit tests
         run: npm test
         env:
-          REQUIRE_WORKER_TESTS: "1"
+          REQUIRE_WORKER_TESTS: ${{ matrix.node-version == '24.x' && '1' || '0' }}
 
       - name: Verify npm install flow
         if: matrix.node-version == '24.x'
@@ -67,13 +77,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install the browser Worker's dependencies
-        run: npm ci --prefix workers/browser-ops
-
       - name: Run unit tests
         run: npm test
-        env:
-          REQUIRE_WORKER_TESTS: "1"
 
   lint:
     runs-on: ubuntu-latest
@@ -132,8 +137,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Read Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browser
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-pw-shell-${{ steps.pw.outputs.version }}
+
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell chromium || npx playwright install --with-deps --only-shell chromium
 
       - name: Generate public pages
         run: node scripts/generate-public-pages.js

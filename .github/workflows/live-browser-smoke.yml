@@ -9,9 +9,26 @@ name: Live Browser Smoke
 on:
   push:
     branches: [main]
+    paths:
+      - 'index.html'
+      - 'public/**'
+      - 'lib/public-metadata.js'
+      - 'lib/public-pages.js'
+      - 'scripts/browser-smoke.js'
+      - 'scripts/generate-public-pages.js'
+      - 'docs/images/social-preview-v4.png'
+      - 'docs/images/demo-poster.png'
+      - 'docs/images/diagram-oauth-comparison.svg'
+      - 'docs/assets/icon-512.png'
+      - 'docs/videos/**'
+      - '.github/workflows/live-browser-smoke.yml'
   release:
     types: [published]
   workflow_dispatch:
+
+concurrency:
+  group: live-browser-smoke-main
+  cancel-in-progress: ${{ github.event_name == 'release' }}
 
 jobs:
   smoke:
@@ -23,14 +40,26 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: "20.x"
+          node-version: "24.x"
           cache: "npm"
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Read Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browser
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-pw-shell-${{ steps.pw.outputs.version }}
+
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell chromium || npx playwright install --with-deps --only-shell chromium
 
       - name: Run deployed GitHub Pages smoke
         run: >-
