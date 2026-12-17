@@ -114,8 +114,10 @@ afterEach(() => {
 
 // ---------- the schema ----------
 
-test("the five paged reads take a cursor and say how to continue; no other tool does", () => {
-  const paged = ["slack_conversations_history", "slack_get_thread", "slack_search_messages", "slack_list_conversations", "slack_list_users"];
+test("the paged reads take a cursor and say how to continue; no other tool does", () => {
+  // slack_get_full_conversation joins them because a truncated export returns a
+  // next_cursor, and a cursor no tool accepts cannot be resumed from.
+  const paged = ["slack_conversations_history", "slack_get_thread", "slack_search_messages", "slack_list_conversations", "slack_list_users", "slack_get_full_conversation"];
   for (const tool of TOOLS) {
     const has = Boolean(tool.inputSchema.properties?.cursor);
     assert.equal(has, paged.includes(tool.name), tool.name);

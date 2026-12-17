@@ -92,7 +92,7 @@ For larger exports, use `slack_get_full_conversation`. Set `resolve_users=false`
 
 ### slack_get_full_conversation
 
-Export multi-page channel or DM history (up to 10,000 messages, sorted oldest-first) with inline thread replies, resolved user names, and provenance labels; optionally writes JSON under ~/.slack-mcp-exports/. Returns channel, exported_at, total_messages, incomplete, date_range, messages, and saved_to; when the walk stopped at max_messages with history left, it also returns truncated and next_cursor. Prefer slack_conversations_history for fast single-page reads or slack_catch_me_up for workflow-profile summaries.
+Export multi-page channel or DM history (up to 10,000 messages, sorted oldest-first) with inline thread replies, resolved user names, and provenance labels; optionally writes JSON under ~/.slack-mcp-exports/. Returns channel, exported_at, total_messages, incomplete, date_range, messages, and saved_to; when the walk stopped at max_messages with history left, it also returns truncated and next_cursor. Prefer slack_conversations_history for fast single-page reads or slack_catch_me_up for workflow-profile summaries. Pass next_cursor as cursor for the next page.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -100,6 +100,7 @@ Export multi-page channel or DM history (up to 10,000 messages, sorted oldest-fi
 | `oldest` | string | no | Unix timestamp start (e.g., 1733011200 = Dec 1, 2025; boundary timestamp included) |
 | `latest` | string | no | Unix timestamp end (boundary timestamp included) |
 | `max_messages` | number | no | Maximum messages to retrieve (default 2000, max 10000) |
+| `cursor` | string | no | Resume from the next_cursor an earlier export returned when it was truncated; omit to start at the newest page |
 | `include_threads` | boolean | no | Fetch thread replies (default true) |
 | `include_rich_message_fields` | boolean | no | Include Slack message attachments, blocks, metadata, files, and reactions when present |
 | `provenance` | string | no | Author labelling for returned messages. label (default) stamps origin and author_trusted on every message; strict also holds slack_send_message after outside-authored text has been read. Defaults to SLACK_MCP_PROVENANCE, else label. This argument can only tighten labelling, never loosen it: to drop the labels entirely and get the pre-5.1 output shape, set SLACK_MCP_PROVENANCE=off on the server. Values: `off`, `label`, `strict`. |

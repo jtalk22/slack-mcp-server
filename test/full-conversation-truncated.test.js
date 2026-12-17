@@ -80,3 +80,37 @@ test("a complete walk carries neither truncated nor next_cursor", async () => {
   assert.equal("truncated" in out, false);
   assert.equal("next_cursor" in out, false);
 });
+
+test("a next_cursor from an earlier export resumes the walk there", async () => {
+  process.env.SLACK_MCP_PROVENANCE = "off";
+  const seen = [];
+  const api = async (method, params) => {
+    seen.push(params);
+    // The resumed page is the last one.
+    return { messages: [{ ts: "1712345600.000100", text: "older" }], has_more: false };
+  };
+
+  const out = parse(
+    await handleGetFullConversation(
+      { channel_id: CHANNEL, cursor: CURSOR, include_threads: false },
+      api
+    )
+  );
+
+  assert.equal(seen[0].cursor, CURSOR, "the first page must start from the cursor");
+  assert.equal("truncated" in out, false, "a resumed walk that finished is not truncated");
+  assert.equal("next_cursor" in out, false);
+});
+
+test("a call without a cursor still starts at the newest page", async () => {
+  process.env.SLACK_MCP_PROVENANCE = "off";
+  const seen = [];
+  const api = async (method, params) => {
+    seen.push(params);
+    return { messages: [{ ts: "1712345600.000100", text: "newest" }], has_more: false };
+  };
+
+  await handleGetFullConversation({ channel_id: CHANNEL, include_threads: false }, api);
+
+  assert.equal(seen[0].cursor, undefined, "no cursor is sent when the caller gave none");
+});
