@@ -1032,22 +1032,27 @@ async function handleToolCall(name, args, env, queryParams) {
           cursor = result.has_more !== false && rawNext && rawNext !== prevCursor ? rawNext : "";
         } while (cursor && messages.length < maxMessages);
 
-        if (args.include_threads !== false && !partialError) {
-          outerThreads: for (const msg of messages) {
+        if (args.include_threads !== false) {
+          let abortRemainingThreads = Boolean(partialError);
+          for (const msg of messages) {
             if (!((msg?.reply_count || 0) > 0) || (msg.thread_ts && msg.thread_ts !== msg.ts)) {
+              continue;
+            }
+            if (abortRemainingThreads) {
+              msg.thread_replies_truncated = true;
+              skippedThreads += 1;
               continue;
             }
             const threadReplies = [];
             const seenReplyTs = new Set();
             let replyCursor = "";
+            let threadComplete = true;
             do {
               if (subrequests >= WORKER_SUBREQUEST_BUDGET) {
                 stoppedBecause ||= "subrequest_budget";
-                if (threadReplies.length > 0) {
-                  msg.thread_replies = threadReplies;
-                  msg.thread_replies_truncated = true;
-                }
-                break outerThreads;
+                threadComplete = false;
+                abortRemainingThreads = true;
+                break;
               }
               const prevReplyCursor = replyCursor;
               subrequests += 1;
@@ -1058,15 +1063,12 @@ async function handleToolCall(name, args, env, queryParams) {
                 cursor: replyCursor || undefined
               }, token, cookie);
               if (!repliesRes.ok) {
-                skippedThreads += 1;
-                if (threadReplies.length > 0) {
-                  msg.thread_replies = threadReplies;
-                }
+                threadComplete = false;
                 if (repliesRes.error === "ratelimited") {
                   stoppedBecause ||= "ratelimited";
-                  break outerThreads;
+                  abortRemainingThreads = true;
                 }
-                continue outerThreads;
+                break;
               }
               for (const r of repliesRes.messages || []) {
                 if (r.ts === msg.ts) continue;
@@ -1081,7 +1083,16 @@ async function handleToolCall(name, args, env, queryParams) {
                 ? rawReplyNext
                 : "";
             } while (replyCursor);
-            msg.thread_replies = threadReplies;
+
+            if (threadComplete) {
+              msg.thread_replies = threadReplies;
+            } else {
+              if (threadReplies.length > 0) {
+                msg.thread_replies = threadReplies;
+              }
+              msg.thread_replies_truncated = true;
+              skippedThreads += 1;
+            }
           }
         }
 

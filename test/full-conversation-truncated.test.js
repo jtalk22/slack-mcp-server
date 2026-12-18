@@ -402,6 +402,28 @@ test("output_file writes atomically inside sandboxed HOME/USERPROFILE with restr
     if (platform() === "darwin" || platform() === "linux") {
       assert.equal(statSync(expectedPath).mode & 0o777, 0o600);
     }
+
+    // Dot-only filenames ("." / "...") fall back safely to export.json instead of targeting exportDir (EISDIR)
+    for (const dotName of [".", "...", "./."]) {
+      const dotOut = parse(
+        await handleGetFullConversation(
+          { channel_id: CHANNEL, include_threads: false, output_file: dotName },
+          fakeApi({ total: 1, more: false })
+        )
+      );
+      assert.equal(dotOut.saved_to, join(sandboxHome, ".slack-mcp-exports", "export.json"));
+    }
+
+    // Whitespace-only or non-string output_file values are ignored rather than crashing or creating blank filenames
+    for (const ignored of ["   ", ["a.json", "b.json"], 123]) {
+      const noSaveOut = parse(
+        await handleGetFullConversation(
+          { channel_id: CHANNEL, include_threads: false, output_file: ignored },
+          fakeApi({ total: 1, more: false })
+        )
+      );
+      assert.equal("saved_to" in noSaveOut, false);
+    }
   } finally {
     if (origHome === undefined) delete process.env.HOME;
     else process.env.HOME = origHome;

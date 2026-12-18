@@ -238,11 +238,14 @@ test("REST /conversations/:id/full marks truncated exports, resumes via cursor, 
   assert.equal("next_cursor" in p2.body, false);
   assert.deepEqual(p2.body.messages.map((m) => m.text), ["m3"]);
 
-  // Blank cursor and oversized max_messages=50000
+  // Blank cursor and oversized max_messages=50000 (+ repeated output_file query array safely ignored)
   seenLimits = [];
-  const full = await apiGet("/conversations/C00001111/full?max_messages=50000&include_threads=false&cursor=%20%20");
+  const full = await apiGet(
+    "/conversations/C00001111/full?max_messages=50000&include_threads=false&cursor=%20%20&output_file=a.json&output_file=b.json"
+  );
   assert.equal(full.status, 200);
   assert.equal(full.body.total_messages, 3);
   assert.equal("truncated" in full.body, false);
+  assert.equal("saved_to" in full.body, false);
   assert.deepEqual(seenLimits, [100, 100]);
 });
