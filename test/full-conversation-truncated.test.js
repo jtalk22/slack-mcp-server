@@ -410,3 +410,75 @@ test("output_file writes atomically inside sandboxed HOME/USERPROFILE with restr
     rmSync(sandboxHome, { recursive: true, force: true });
   }
 });
+
+test("handleGetFullConversation paginates multi-page conversations.replies without duplicating the repeated parent", async () => {
+  process.env.SLACK_MCP_PROVENANCE = "off";
+  const ROOT_TS = "1712345600.000100";
+  const parent = { ts: ROOT_TS, thread_ts: ROOT_TS, text: "thread root", reply_count: 120 };
+  const allReplies = Array.from({ length: 120 }, (_, i) => ({
+    ts: `1712345601.${String(i + 1).padStart(6, "0")}`,
+    thread_ts: ROOT_TS,
+    text: `reply-${i + 1}`,
+  }));
+
+  const replyCursorsSeen = [];
+  const api = async (method, params) => {
+    if (method === "conversations.history") {
+      return { messages: [parent], has_more: false };
+    }
+    if (method === "conversations.replies") {
+      replyCursorsSeen.push(params.cursor);
+      const start = params.cursor === "R-PAGE-2" ? 50 : params.cursor === "R-PAGE-3" ? 100 : 0;
+      const slice = allReplies.slice(start, start + 50);
+      const next = start === 0 ? "R-PAGE-2" : start === 50 ? "R-PAGE-3" : "";
+      return {
+        // Slack repeats the parent at index 0 of every conversations.replies page.
+        messages: [parent, ...slice],
+        has_more: Boolean(next),
+        response_metadata: { next_cursor: next },
+      };
+    }
+    throw new Error(`unexpected ${method}`);
+  };
+
+  const out = parse(await handleGetFullConversation({ channel_id: CHANNEL }, api));
+  assert.deepEqual(replyCursorsSeen, [undefined, "R-PAGE-2", "R-PAGE-3"]);
+  assert.equal(out.incomplete, false);
+  assert.equal(out.skipped_threads, undefined);
+  assert.equal(out.messages.length, 1);
+  assert.equal(out.messages[0].replies.length, 120);
+  assert.equal(out.messages[0].replies[0].text, "reply-1");
+  assert.equal(out.messages[0].replies[119].text, "reply-120");
+  assert.equal(out.messages[0].replies.some((r) => r.ts === ROOT_TS), false);
+});
+
+test("mid-thread conversations.replies failure on a later page marks incomplete and counts skipped_threads while keeping fetched replies", async () => {
+  process.env.SLACK_MCP_PROVENANCE = "off";
+  const ROOT_TS = "1712345600.000100";
+  const parent = { ts: ROOT_TS, thread_ts: ROOT_TS, text: "long thread", reply_count: 150 };
+
+  const api = async (method, params) => {
+    if (method === "conversations.history") {
+      return { messages: [parent], has_more: false };
+    }
+    if (method === "conversations.replies") {
+      if (!params.cursor) {
+        return {
+          messages: [
+            parent,
+            { ts: "1712345601.000001", thread_ts: ROOT_TS, text: "page-1-reply" },
+          ],
+          has_more: true,
+          response_metadata: { next_cursor: "R-FAIL" },
+        };
+      }
+      throw new Error("ratelimited");
+    }
+    throw new Error(`unexpected ${method}`);
+  };
+
+  const out = parse(await handleGetFullConversation({ channel_id: CHANNEL }, api));
+  assert.equal(out.incomplete, true);
+  assert.equal(out.skipped_threads, 1);
+  assert.deepEqual(out.messages[0].replies.map((r) => r.text), ["page-1-reply"]);
+});

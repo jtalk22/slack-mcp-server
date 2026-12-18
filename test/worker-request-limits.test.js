@@ -975,6 +975,174 @@ test("worker slack_get_full_conversation enforces subrequest budget, clamps inva
     assert.equal(capped.stopped_because, "subrequest_budget");
     assert.equal(capped.next_cursor, "cur_46");
     assert.equal(capped.count, 4500);
+
+    // 3. Schema declares optional cursor on slack_get_full_conversation, and passing next_cursor resumes older pages
+    const listRes = await call(requestBody(JSON.stringify({
+      jsonrpc: "2.0",
+      id: 303,
+      method: "tools/list",
+      params: {},
+    })));
+    const exportSchema = (await listRes.json()).result.tools.find((t) => t.name === "slack_get_full_conversation");
+    assert.equal(exportSchema.inputSchema.properties.cursor?.type, "string");
+    assert.equal((exportSchema.inputSchema.required || []).includes("cursor"), false);
+
+    const historyCursors = [];
+    globalThis.fetch = async (url, init) => {
+      const method = url.replace("https://slack.com/api/", "");
+      const params = new URLSearchParams(String(init?.body || ""));
+      if (method === "conversations.history") {
+        historyCursors.push(params.get("cursor"));
+        const cur = params.get("cursor") || "";
+        if (!cur) {
+          return Response.json({
+            ok: true,
+            messages: [{ ts: "200.0", text: "newest" }],
+            has_more: true,
+            response_metadata: { next_cursor: "W-CUR-2" },
+          });
+        }
+        return Response.json({
+          ok: true,
+          messages: [{ ts: "100.0", text: "older" }],
+          has_more: false,
+          response_metadata: { next_cursor: "" },
+        });
+      }
+      return Response.json({ ok: true });
+    };
+
+    const firstChunk = JSON.parse((await (await worker.fetch(
+      requestBody(JSON.stringify({
+        jsonrpc: "2.0",
+        id: 304,
+        method: "tools/call",
+        params: { name: "slack_get_full_conversation", arguments: { channel_id: "C_RESUME", max_messages: 1, cursor: "   ", include_threads: false } },
+      })),
+      { SLACK_TOKEN: "xoxp-111-222-app" }
+    )).json()).result.content[0].text);
+    assert.equal(firstChunk.truncated, true);
+    assert.equal(firstChunk.next_cursor, "W-CUR-2");
+    assert.deepEqual(firstChunk.messages.map((m) => m.text), ["newest"]);
+
+    const resumedChunk = JSON.parse((await (await worker.fetch(
+      requestBody(JSON.stringify({
+        jsonrpc: "2.0",
+        id: 305,
+        method: "tools/call",
+        params: { name: "slack_get_full_conversation", arguments: { channel_id: "C_RESUME", max_messages: 5, cursor: firstChunk.next_cursor, include_threads: false } },
+      })),
+      { SLACK_TOKEN: "xoxp-111-222-app" }
+    )).json()).result.content[0].text);
+    assert.equal("truncated" in resumedChunk, false);
+    assert.equal("next_cursor" in resumedChunk, false);
+    assert.deepEqual(resumedChunk.messages.map((m) => m.text), ["older"]);
+    assert.deepEqual(historyCursors, [null, "W-CUR-2"]);
+
+    // 4. Multi-page conversations.replies (>199 replies) + failed thread incomplete/skipped_threads parity
+    const replyCalls = [];
+    globalThis.fetch = async (url, init) => {
+      const method = url.replace("https://slack.com/api/", "");
+      const params = new URLSearchParams(String(init?.body || ""));
+      if (method === "conversations.history") {
+        return Response.json({
+          ok: true,
+          messages: [
+            { ts: "500.0", thread_ts: "500.0", text: "big thread", reply_count: 250 },
+            { ts: "400.0", thread_ts: "400.0", text: "broken thread", reply_count: 2 },
+          ],
+          has_more: false,
+          response_metadata: { next_cursor: "" },
+        });
+      }
+      if (method === "conversations.replies") {
+        const ts = params.get("ts");
+        const cur = params.get("cursor") || "";
+        replyCalls.push({ ts, cur });
+        if (ts === "400.0") {
+          return Response.json({ ok: false, error: "thread_not_found" });
+        }
+        if (!cur) {
+          return Response.json({
+            ok: true,
+            messages: [
+              { ts: "500.0", text: "big thread" },
+              ...Array.from({ length: 199 }, (_, i) => ({ ts: `500.${i + 1}`, thread_ts: "500.0", text: `r-${i + 1}` })),
+            ],
+            has_more: true,
+            response_metadata: { next_cursor: "W-R2" },
+          });
+        }
+        return Response.json({
+          ok: true,
+          messages: [
+            { ts: "500.0", text: "big thread" },
+            ...Array.from({ length: 51 }, (_, i) => ({ ts: `500.${i + 200}`, thread_ts: "500.0", text: `r-${i + 200}` })),
+          ],
+          has_more: false,
+          response_metadata: { next_cursor: "" },
+        });
+      }
+      return Response.json({ ok: true });
+    };
+
+    const multiThread = JSON.parse((await (await worker.fetch(
+      requestBody(JSON.stringify({
+        jsonrpc: "2.0",
+        id: 306,
+        method: "tools/call",
+        params: { name: "slack_get_full_conversation", arguments: { channel_id: "C_THREADS" } },
+      })),
+      { SLACK_TOKEN: "xoxp-111-222-app" }
+    )).json()).result.content[0].text);
+    assert.deepEqual(replyCalls, [
+      { ts: "500.0", cur: "" },
+      { ts: "500.0", cur: "W-R2" },
+      { ts: "400.0", cur: "" },
+    ]);
+    assert.equal(multiThread.messages[0].thread_replies.length, 250);
+    assert.equal(multiThread.incomplete, true);
+    assert.equal(multiThread.skipped_threads, 1);
+
+    // 5. Subrequest budget exhaustion mid-thread sets truncated: true and stopped_because: "subrequest_budget"
+    let midThreadSubrequests = 0;
+    globalThis.fetch = async (url) => {
+      midThreadSubrequests += 1;
+      const method = url.replace("https://slack.com/api/", "");
+      if (method === "conversations.history") {
+        return Response.json({
+          ok: true,
+          messages: [{ ts: "900.0", thread_ts: "900.0", text: "huge thread", reply_count: 10000 }],
+          has_more: false,
+          response_metadata: { next_cursor: "" },
+        });
+      }
+      return Response.json({
+        ok: true,
+        messages: [
+          { ts: "900.0", text: "huge thread" },
+          { ts: `900.${midThreadSubrequests}`, thread_ts: "900.0", text: "reply" },
+        ],
+        has_more: true,
+        response_metadata: { next_cursor: `R_NEXT_${midThreadSubrequests}` },
+      });
+    };
+
+    const midThreadBudget = JSON.parse((await (await worker.fetch(
+      requestBody(JSON.stringify({
+        jsonrpc: "2.0",
+        id: 307,
+        method: "tools/call",
+        params: { name: "slack_get_full_conversation", arguments: { channel_id: "C_MID_BUDGET" } },
+      })),
+      { SLACK_TOKEN: "xoxp-111-222-app" }
+    )).json()).result.content[0].text);
+    assert.equal(midThreadSubrequests, 45, "must stop mid-thread at WORKER_SUBREQUEST_BUDGET (45)");
+    assert.equal(midThreadBudget.truncated, true);
+    assert.equal(midThreadBudget.stopped_because, "subrequest_budget");
+    assert.equal(midThreadBudget.incomplete, false);
+    assert.equal(midThreadBudget.messages[0].thread_replies.length, 44);
+    assert.equal(midThreadBudget.messages[0].thread_replies_truncated, true);
   } finally {
     globalThis.fetch = origFetch;
   }
