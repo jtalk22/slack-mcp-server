@@ -87,7 +87,7 @@ Ask the same thing every morning? Save your channels, people, and time window as
 | Writes · 7 | Send, edit or delete your own message, upload a file, add or remove a reaction, mark a conversation read |
 | Workflows · 3 | Save a profile, list profiles, run a catch-up |
 
-Conversation lists, directory reads, history, message search, threads, and full exports resume via `cursor`, and capped or partial reads flag `truncated` or `incomplete` results explicitly—never silently dropping history.
+Conversation lists, directory reads, history, message search, threads, and full exports return `next_cursor` to resume via `cursor`, and full exports flag `truncated` or `incomplete` runs explicitly so capped history isn’t mistaken for a complete export.
 
 [Tool names, inputs, and responses](docs/API.md)
 
