@@ -101,7 +101,7 @@ const TOOLS = [
   },
   {
     name: "slack_get_full_conversation",
-    description: "Export full conversation history with all messages, threads, and user names",
+    description: "Export full conversation history with all messages, threads, and user names. Pass next_cursor as cursor for the next page.",
     inputSchema: {
       type: "object",
       properties: {
@@ -109,6 +109,7 @@ const TOOLS = [
         oldest: { type: "string", description: "Unix timestamp start" },
         latest: { type: "string", description: "Unix timestamp end" },
         max_messages: { type: "number", description: "Maximum messages (default 2000, max 10000)" },
+        cursor: { type: "string", description: "Resume from the next_cursor an earlier truncated export returned; omit to start at the newest page" },
         include_threads: { type: "boolean", description: "Fetch thread replies (default true)" }
       },
       required: ["channel_id"]
@@ -989,11 +990,13 @@ async function handleToolCall(name, args, env, queryParams) {
         // Fetch conversation history (and optional thread replies) within Worker subrequest budget.
         const channelId = args.channel_id || args.channel;
         const messages = [];
-        let cursor;
+        let cursor = typeof args.cursor === "string" && args.cursor.trim() ? args.cursor.trim() : undefined;
         let subrequests = 0;
         let stoppedBecause = null;
         let partialError = null;
-        const parsedMax = Math.floor(Number(args.max_messages));
+        let skippedThreads = 0;
+        const rawMax = typeof args.max_messages === "boolean" ? NaN : Number(args.max_messages);
+        const parsedMax = Math.floor(rawMax);
         const maxMessages = Number.isFinite(parsedMax) && parsedMax >= 1
           ? Math.min(parsedMax, 10000)
           : 2000;
@@ -1003,6 +1006,7 @@ async function handleToolCall(name, args, env, queryParams) {
             stoppedBecause = "subrequest_budget";
             break;
           }
+          const prevCursor = cursor;
           subrequests += 1;
           const result = await slackApi('conversations.history', {
             channel: channelId,
@@ -1022,32 +1026,62 @@ async function handleToolCall(name, args, env, queryParams) {
           if (result.messages) {
             messages.push(...result.messages.slice(0, maxMessages - messages.length));
           }
-          cursor = result.response_metadata?.next_cursor || "";
+          const rawNext = typeof result.response_metadata?.next_cursor === "string"
+            ? result.response_metadata.next_cursor.trim()
+            : "";
+          cursor = result.has_more !== false && rawNext && rawNext !== prevCursor ? rawNext : "";
         } while (cursor && messages.length < maxMessages);
 
         if (args.include_threads !== false && !partialError) {
-          for (const msg of messages) {
+          outerThreads: for (const msg of messages) {
             if (!((msg?.reply_count || 0) > 0) || (msg.thread_ts && msg.thread_ts !== msg.ts)) {
               continue;
             }
-            if (subrequests >= WORKER_SUBREQUEST_BUDGET) {
-              stoppedBecause ||= "subrequest_budget";
-              break;
-            }
-            subrequests += 1;
-            const repliesRes = await slackApi('conversations.replies', {
-              channel: channelId,
-              ts: msg.ts,
-              limit: 200
-            }, token, cookie);
-            if (!repliesRes.ok) {
-              if (repliesRes.error === "ratelimited") {
-                stoppedBecause ||= "ratelimited";
-                break;
+            const threadReplies = [];
+            const seenReplyTs = new Set();
+            let replyCursor = "";
+            do {
+              if (subrequests >= WORKER_SUBREQUEST_BUDGET) {
+                stoppedBecause ||= "subrequest_budget";
+                if (threadReplies.length > 0) {
+                  msg.thread_replies = threadReplies;
+                  msg.thread_replies_truncated = true;
+                }
+                break outerThreads;
               }
-              continue;
-            }
-            msg.thread_replies = (repliesRes.messages || []).filter((r) => r.ts !== msg.ts);
+              const prevReplyCursor = replyCursor;
+              subrequests += 1;
+              const repliesRes = await slackApi('conversations.replies', {
+                channel: channelId,
+                ts: msg.ts,
+                limit: 200,
+                cursor: replyCursor || undefined
+              }, token, cookie);
+              if (!repliesRes.ok) {
+                skippedThreads += 1;
+                if (threadReplies.length > 0) {
+                  msg.thread_replies = threadReplies;
+                }
+                if (repliesRes.error === "ratelimited") {
+                  stoppedBecause ||= "ratelimited";
+                  break outerThreads;
+                }
+                continue outerThreads;
+              }
+              for (const r of repliesRes.messages || []) {
+                if (r.ts === msg.ts) continue;
+                if (r.ts && seenReplyTs.has(r.ts)) continue;
+                if (r.ts) seenReplyTs.add(r.ts);
+                threadReplies.push(r);
+              }
+              const rawReplyNext = typeof repliesRes.response_metadata?.next_cursor === "string"
+                ? repliesRes.response_metadata.next_cursor.trim()
+                : "";
+              replyCursor = repliesRes.has_more !== false && rawReplyNext && rawReplyNext !== prevReplyCursor
+                ? rawReplyNext
+                : "";
+            } while (replyCursor);
+            msg.thread_replies = threadReplies;
           }
         }
 
@@ -1058,6 +1092,8 @@ async function handleToolCall(name, args, env, queryParams) {
             text: JSON.stringify({
               messages,
               count: messages.length,
+              incomplete: skippedThreads > 0,
+              ...(skippedThreads > 0 ? { skipped_threads: skippedThreads } : {}),
               ...(truncated ? { truncated: true } : {}),
               ...(stoppedBecause ? { stopped_because: stoppedBecause } : {}),
               ...(cursor ? { next_cursor: cursor } : {}),
