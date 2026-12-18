@@ -20,7 +20,7 @@
 >
 > **Example reply** · Maya needs your sign-off in `#launch` by noon. The printer’s fixed.
 
-<p align="center"><a href="https://github.com/jtalk22/slack-mcp-server/releases"><img alt="More than 55 releases in 11 months" src="https://img.shields.io/badge/55%2B-releases_in_11_months-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="201"/></a> <a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img alt="More than 46,000 total downloads" src="https://img.shields.io/badge/46%2C000%2B-total_downloads-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="194"/></a> <a href="https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml"><img alt="More than 755 tests on every change" src="https://img.shields.io/badge/755%2B-tests_on_every_change-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="210"/></a></p>
+<p align="center"><a href="https://github.com/jtalk22/slack-mcp-server/releases"><img alt="More than 55 releases in 11 months" src="https://img.shields.io/badge/55%2B-releases_in_11_months-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="201"/></a> <a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img alt="More than 46,000 total downloads" src="https://img.shields.io/badge/46%2C000%2B-total_downloads-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="194"/></a> <a href="https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml"><img alt="More than 810 tests on every change" src="https://img.shields.io/badge/810%2B-tests_on_every_change-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="210"/></a></p>
 
 ## Quick start
 
@@ -87,6 +87,8 @@ Ask the same thing every morning? Save your channels, people, and time window as
 | Writes · 7 | Send, edit or delete your own message, upload a file, add or remove a reaction, mark a conversation read |
 | Workflows · 3 | Save a profile, list profiles, run a catch-up |
 
+Conversation lists, directory reads, history, message search, threads, and full exports resume via `cursor`, and capped or partial reads flag `truncated` or `incomplete` results explicitly—never silently dropping history.
+
 [Tool names, inputs, and responses](docs/API.md)
 
 </details>
@@ -95,7 +97,7 @@ Ask the same thing every morning? Save your channels, people, and time window as
 
 Your agent receives a description of each tool on every turn. A smaller profile saves context without changing permissions.
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 28 percent, read 15 tools at about 3,657 or 54 percent, all 25 tools at about 6,777 or 100 percent">
+<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 28 percent, read 15 tools at about 3,742 or 55 percent, all 25 tools at about 6,862 or 100 percent">
 
 ## Access and limits
 
