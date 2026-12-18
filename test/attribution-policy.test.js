@@ -46,12 +46,15 @@ function commit(dir, { author, committer, message }) {
 }
 
 /** Run the script on one commit. `fork` says whether this is a fork pull request. */
-function check({ author, committer = author, message = "fix: a change", fork = false, ownerEmailKnown = true }) {
+function check({ author, committer = author, message = "fix: a change", fork = false, ownerEmailKnown = true, expectedEmail, allowGithubWebCommitter = true }) {
   const dir = mkdtempSync(join(tmpdir(), "attribution-"));
   repos.push(dir);
   git(dir, ["init", "-q", "-b", "main"]);
   commit(dir, { author: OWNER, committer: OWNER, message: "chore: base" });
   commit(dir, { author, committer, message });
+  const resolvedExpectedEmail = expectedEmail !== undefined
+    ? expectedEmail
+    : (ownerEmailKnown ? OWNER.email : "");
   const result = spawnSync("bash", [SCRIPT, "HEAD~1..HEAD"], {
     cwd: dir,
     encoding: "utf8",
@@ -60,10 +63,10 @@ function check({ author, committer = author, message = "fix: a change", fork = f
       ...CLEAN_GIT,
       EXPECTED_GIT_NAME: OWNER.name,
       // A fork pull request does not receive the repository's variables.
-      EXPECTED_GIT_EMAIL: ownerEmailKnown ? OWNER.email : "",
+      EXPECTED_GIT_EMAIL: resolvedExpectedEmail,
       IS_FORK_PR: fork ? "true" : "false",
       SKIP_LOCAL_CONFIG_CHECK: "1",
-      ALLOW_GITHUB_WEB_COMMITTER: "1",
+      ALLOW_GITHUB_WEB_COMMITTER: allowGithubWebCommitter ? "1" : "0",
     },
   });
   return { ok: result.status === 0, output: `${result.stdout}${result.stderr}` };
@@ -78,6 +81,121 @@ test("the owner's own commit passes", { skip }, () => {
 test("a person's commit passes on their fork pull request", { skip }, () => {
   const result = forkPr({ author: PERSON });
   assert.equal(result.ok, true, result.output);
+});
+
+test("the owner's commit onto a contributor's fork pull request passes when owner email is withheld", { skip }, () => {
+  const direct = forkPr({ author: OWNER });
+  assert.equal(direct.ok, true, direct.output);
+
+  const withoutWebFlag = forkPr({ author: OWNER, allowGithubWebCommitter: false });
+  assert.equal(withoutWebFlag.ok, true, withoutWebFlag.output);
+
+  const noreply = forkPr({ author: { name: OWNER.name, email: "141901428+jtalk22@users.noreply.github.com" } });
+  assert.equal(noreply.ok, true, noreply.output);
+
+  const viaGithubWeb = forkPr({ author: OWNER, committer: GITHUB });
+  assert.equal(viaGithubWeb.ok, true, viaGithubWeb.output);
+
+  const rebasedContributor = forkPr({ author: PERSON, committer: OWNER });
+  assert.equal(rebasedContributor.ok, true, rebasedContributor.output);
+
+  const rebasedContributorNoreply = forkPr({
+    author: PERSON,
+    committer: { name: OWNER.name, email: "141901428+jtalk22@users.noreply.github.com" },
+  });
+  assert.equal(rebasedContributorNoreply.ok, true, rebasedContributorNoreply.output);
+
+  // Mixed fork PR branch: contributor commit followed by maintainer polish commit.
+  const dir = mkdtempSync(join(tmpdir(), "attribution-mixed-"));
+  repos.push(dir);
+  git(dir, ["init", "-q", "-b", "main"]);
+  commit(dir, { author: OWNER, committer: OWNER, message: "chore: base" });
+  commit(dir, { author: PERSON, committer: PERSON, message: "fix: contributor change" });
+  commit(dir, { author: OWNER, committer: OWNER, message: "test: maintainer follow-up" });
+  const mixed = spawnSync("bash", [SCRIPT, "HEAD~2..HEAD"], {
+    cwd: dir,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      ...CLEAN_GIT,
+      EXPECTED_GIT_NAME: OWNER.name,
+      EXPECTED_GIT_EMAIL: "",
+      IS_FORK_PR: "true",
+      SKIP_LOCAL_CONFIG_CHECK: "1",
+      ALLOW_GITHUB_WEB_COMMITTER: "1",
+    },
+  });
+  assert.equal(mixed.status, 0, `${mixed.stdout}${mixed.stderr}`);
+});
+
+test("an owner-authored commit on a fork pull request still requires the owner or GitHub as committer", { skip }, () => {
+  const result = forkPr({ author: OWNER, committer: PERSON });
+  assert.equal(result.ok, false);
+  assert.match(result.output, /has committer/);
+  assert.match(result.output, /\(expected 'jtalk22'\)/);
+});
+
+test("an owner-named commit on a fork pull request cannot carry an agent or empty address", { skip }, () => {
+  const agentAuthor = forkPr({ author: { name: OWNER.name, email: "bot@anthropic.com" } });
+  assert.equal(agentAuthor.ok, false);
+  assert.match(agentAuthor.output, /assistant, an agent or a bot/);
+
+  const agentCommitter = forkPr({ author: OWNER, committer: { name: OWNER.name, email: "bot@anthropic.com" } });
+  assert.equal(agentCommitter.ok, false);
+  assert.match(agentCommitter.output, /has committer/);
+
+  const emptyAuthorEmail = forkPr({ author: { name: OWNER.name, email: "" }, committer: OWNER });
+  assert.equal(emptyAuthorEmail.ok, false);
+});
+
+test("an owner-named commit with an unexpected email, wrong casing, or missing owner email cannot pass via contributor fallbacks", { skip }, () => {
+  const wrongOwner = { name: OWNER.name, email: "other@example.com" };
+
+  const direct = check({ author: wrongOwner });
+  assert.equal(direct.ok, false);
+  assert.match(direct.output, /has author 'jtalk22 <other@example\.com>' \(expected 'jtalk22 <owner@example\.com>'\)/);
+  assert.doesNotMatch(direct.output, /by contributor 'jtalk22'/);
+
+  // Squash-merge / GitHub web commit on main must not accept an owner-named author with the wrong email.
+  const viaGithubOnMain = check({ author: wrongOwner, committer: GITHUB });
+  assert.equal(viaGithubOnMain.ok, false);
+  assert.match(viaGithubOnMain.output, /has author 'jtalk22 <other@example\.com>'/);
+
+  // Rebase onto main by the owner must not accept an owner-named author with the wrong email.
+  const viaOwnerRebaseOnMain = check({ author: wrongOwner, committer: OWNER });
+  assert.equal(viaOwnerRebaseOnMain.ok, false);
+  assert.match(viaOwnerRebaseOnMain.output, /has author 'jtalk22 <other@example\.com>'/);
+
+  // Local pre-push to a fork (IS_FORK_PR=true with local owner email known) still enforces owner email.
+  const localForkPushWrongAuthor = check({ author: wrongOwner, fork: true, ownerEmailKnown: true });
+  assert.equal(localForkPushWrongAuthor.ok, false);
+  assert.match(localForkPushWrongAuthor.output, /has author 'jtalk22 <other@example\.com>'/);
+
+  const localForkPushWrongCommitter = check({ author: PERSON, committer: wrongOwner, fork: true, ownerEmailKnown: true });
+  assert.equal(localForkPushWrongCommitter.ok, false);
+  assert.match(localForkPushWrongCommitter.output, /has committer 'jtalk22 <other@example\.com>'/);
+
+  // Case-variant handle spoofing ("JTalk22") cannot masquerade as an external contributor on fork PRs or main.
+  const caseSpoofOnFork = forkPr({ author: { name: "JTalk22", email: "other@example.com" }, committer: PERSON });
+  assert.equal(caseSpoofOnFork.ok, false);
+  assert.match(caseSpoofOnFork.output, /expected exact owner name 'jtalk22'/);
+
+  const caseSpoofOnMain = check({ author: { name: "JTalk22", email: OWNER.email }, committer: GITHUB });
+  assert.equal(caseSpoofOnMain.ok, false);
+
+  const missingOwnerEmail = check({ author: OWNER, fork: false, ownerEmailKnown: false });
+  assert.equal(missingOwnerEmail.ok, false);
+  assert.match(missingOwnerEmail.output, /Missing EXPECTED_GIT_EMAIL/);
+
+  const whitespaceOwnerEmail = check({ author: OWNER, fork: false, expectedEmail: "   " });
+  assert.equal(whitespaceOwnerEmail.ok, false);
+  assert.match(whitespaceOwnerEmail.output, /Missing EXPECTED_GIT_EMAIL/);
+});
+
+test("an assistant, an agent or a bot is refused as committer of a person's fork commit", { skip }, () => {
+  const result = forkPr({ author: PERSON, committer: { name: "Claude", email: "noreply@anthropic.com" } });
+  assert.equal(result.ok, false);
+  assert.match(result.output, /has committer 'Claude <noreply@anthropic\.com>'/);
 });
 
 test("a person's commit passes when GitHub squash-merges it", { skip }, () => {
