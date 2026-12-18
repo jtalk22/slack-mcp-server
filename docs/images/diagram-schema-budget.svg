@@ -7,8 +7,8 @@
     <style>
       .ground { fill: #FBFBF9; }
       .ink    { fill: #16181D; }
-      .muted  { fill: #6B7280; }
-      .faint  { fill: #9CA3AF; }
+      .muted  { fill: #4A505C; }
+      .faint  { fill: #59606D; }
 
       .t-title { font: 600 27px ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.25px; }
       .t-lede  { font: 400 16.5px ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -38,7 +38,7 @@
   <rect class="rail" x="240" y="132" width="860" height="30" rx="4"/>
   <rect class="bar-1" x="240" y="132" width="241" height="30" rx="4"/>
   <text class="t-val ink" x="501" y="155">1,925</text>
-  <text class="t-unit muted" x="1100" y="154" text-anchor="end">28%</text>
+  <text class="t-unit muted" x="1080" y="154" text-anchor="end">28%</text>
 
   <!-- read -->
   <text class="t-name ink" x="56" y="232">read</text>
@@ -46,7 +46,7 @@
   <rect class="rail" x="240" y="212" width="860" height="30" rx="4"/>
   <rect class="bar-2" x="240" y="212" width="469" height="30" rx="4"/>
   <text class="t-val ink" x="729" y="235">3,742</text>
-  <text class="t-unit muted" x="1100" y="234" text-anchor="end">55%</text>
+  <text class="t-unit muted" x="1080" y="234" text-anchor="end">55%</text>
 
   <!-- all -->
   <text class="t-name ink" x="56" y="312">all</text>

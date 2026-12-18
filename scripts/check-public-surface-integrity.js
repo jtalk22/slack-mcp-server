@@ -501,6 +501,133 @@ export function findUncoveredPackageFiles({
   return uncovered;
 }
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function measureToolProfileBudgets(resolveProfileFn = resolveToolProfile) {
+  const RAIL_X = 240;
+  const RAIL_WIDTH = 860;
+  const LABEL_GAP = 20;
+
+  const measureOne = (profile) => {
+    const { tools } = resolveProfileFn(profile);
+    const payload = JSON.stringify(
+      tools.map((t) => ({
+        name: t.name,
+        description: t.description,
+        inputSchema: t.inputSchema,
+        annotations: t.annotations,
+      }))
+    );
+    return {
+      profile,
+      tools: tools.length,
+      chars: payload.length,
+      estTokens: Math.round(payload.length / 4),
+    };
+  };
+
+  const all = measureOne("all");
+  const readProfile = measureOne("read");
+  const essentials = measureOne("essentials");
+
+  const withLayout = (row, barClass, descLabel) => {
+    const pct = all.estTokens ? Math.round((row.estTokens / all.estTokens) * 100) : 0;
+    const barWidth = all.estTokens ? Math.round((row.estTokens / all.estTokens) * RAIL_WIDTH) : 0;
+    const labelX = RAIL_X + barWidth + LABEL_GAP;
+    return {
+      ...row,
+      barClass,
+      descLabel,
+      pct,
+      barWidth,
+      labelX,
+      formattedTokens: row.estTokens.toLocaleString("en-US"),
+    };
+  };
+
+  return {
+    essentials: withLayout(essentials, "bar-1", "Essentials"),
+    read: withLayout(readProfile, "bar-2", "Read"),
+    all: withLayout(all, "bar-3", "All"),
+  };
+}
+
+export function verifySchemaBudgetSurface({
+  readmeText,
+  svgText,
+  budgets = measureToolProfileBudgets(),
+} = {}) {
+  const mismatches = [];
+  const rows = [budgets.essentials, budgets.read, budgets.all];
+
+  const imgMatch = String(readmeText || "").match(
+    /<img\b[^>]*\bsrc="docs\/images\/diagram-schema-budget\.svg"[^>]*>/i
+  );
+  const altText = imgMatch?.[0]?.match(/\balt="([^"]*)"/i)?.[1] ?? "";
+  if (!altText) {
+    mismatches.push('README.md missing <img src="docs/images/diagram-schema-budget.svg" alt="...">');
+  } else {
+    for (const row of rows) {
+      const altPattern = new RegExp(
+        `\\b${escapeRegExp(row.profile)}\\s+${row.tools}\\s+tools\\s+at\\s+about\\s+${escapeRegExp(row.formattedTokens)}(?:\\s+tokens)?\\s+or\\s+${row.pct}\\s+percent\\b`
+      );
+      if (!altPattern.test(altText)) {
+        mismatches.push(
+          `README.md alt drift for ${row.profile} (expected ${row.tools} tools, ${row.formattedTokens} tokens, ${row.pct} percent)`
+        );
+      }
+    }
+  }
+
+  const descText = String(svgText || "").match(/<desc\b[^>]*>([\s\S]*?)<\/desc>/i)?.[1] ?? "";
+  if (!descText) {
+    mismatches.push("docs/images/diagram-schema-budget.svg missing <desc>");
+  } else {
+    for (const row of rows) {
+      const descPattern = new RegExp(
+        `\\b${escapeRegExp(row.descLabel)}\\s+advertises\\s+${row.tools}\\s+tools\\s+at\\s+about\\s+${escapeRegExp(row.formattedTokens)}(?:\\s+(?:estimated\\s+)?tokens)?,\\s+(?:the\\s+full\\s+)?${row.pct}\\s+percent\\b`
+      );
+      if (!descPattern.test(descText)) {
+        mismatches.push(
+          `diagram-schema-budget.svg <desc> drift for ${row.profile} (expected ${row.tools} tools, ${row.formattedTokens} tokens, ${row.pct} percent)`
+        );
+      }
+    }
+  }
+
+  const svg = String(svgText || "");
+  for (const row of rows) {
+    const barRe = new RegExp(
+      `<rect\\s+class="${escapeRegExp(row.barClass)}"\\s+x="240"\\s+y="(\\d+)"\\s+width="${row.barWidth}"\\s+height="30"\\s+rx="4"\\s*\\/>`
+    );
+    const valRe = new RegExp(
+      `<text\\s+class="t-val ink"\\s+x="${row.labelX}"\\s+y="\\d+">${escapeRegExp(row.formattedTokens)}<\\/text>`
+    );
+    const pctRe = new RegExp(
+      `<text\\s+class="t-unit[^"]*"\\s+x="1080"\\s+y="\\d+"\\s+text-anchor="end"[^>]*>${row.pct}%<\\/text>`
+    );
+    if (!barRe.test(svg)) {
+      mismatches.push(
+        `diagram-schema-budget.svg ${row.barClass} width drift for ${row.profile} (expected width="${row.barWidth}")`
+      );
+    }
+    if (!valRe.test(svg)) {
+      mismatches.push(
+        `diagram-schema-budget.svg value label drift for ${row.profile} (expected x="${row.labelX}" and "${row.formattedTokens}")`
+      );
+    }
+    if (!pctRe.test(svg)) {
+      mismatches.push(
+        `diagram-schema-budget.svg percentage label drift for ${row.profile} (expected x="1080" and "${row.pct}%")`
+      );
+    }
+  }
+
+  return mismatches;
+}
+
 function buildReport(results) {
   const lines = [
     "# Public Surface Integrity",
@@ -735,6 +862,21 @@ function main() {
       READ_TOOLS.length === PUBLIC_METADATA.readOnlyToolCount &&
       ESSENTIALS_TOOLS.length === 6,
     `all=${TOOLS.length} (claimed ${PUBLIC_METADATA.selfHostedToolCount}), read=${READ_TOOLS.length} (claimed ${PUBLIC_METADATA.readOnlyToolCount}), essentials=${ESSENTIALS_TOOLS.length}`
+  );
+
+  const schemaBudgets = measureToolProfileBudgets();
+  const schemaBudgetDrift = verifySchemaBudgetSurface({
+    readmeText: readme,
+    svgText: read("docs/images/diagram-schema-budget.svg"),
+    budgets: schemaBudgets,
+  });
+  check(
+    results,
+    "schema-budget diagram and README alt text match lib/tools.js",
+    schemaBudgetDrift.length === 0,
+    schemaBudgetDrift.length === 0
+      ? `essentials=${schemaBudgets.essentials.formattedTokens} (${schemaBudgets.essentials.pct}%), read=${schemaBudgets.read.formattedTokens} (${schemaBudgets.read.pct}%), all=${schemaBudgets.all.formattedTokens} (${schemaBudgets.all.pct}%)`
+      : `${schemaBudgetDrift.join("; ")} — run node scripts/measure-tool-schema.js`
   );
 
   // 5.0.0 removed the hosted upgrade stubs. No profile — including "all" —

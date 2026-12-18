@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   TOOLS,
@@ -10,6 +11,10 @@ import {
   resolveToolProfile,
   getActiveToolProfile,
 } from "../lib/tools.js";
+import {
+  measureToolProfileBudgets,
+  verifySchemaBudgetSurface,
+} from "../scripts/check-public-surface-integrity.js";
 
 test("default (empty / 'all') advertises the full canonical surface", () => {
   for (const value of ["", "all", "  ALL ", undefined, null]) {
@@ -188,4 +193,46 @@ test("a client calling an edit tool the operator turned off is refused before an
   } finally {
     delete process.env.SLACK_MCP_EDIT_TOOLS;
   }
+});
+
+test("diagram-schema-budget.svg and README alt text match live tool-profile schema token estimates", () => {
+  const readmeText = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const svgText = readFileSync(new URL("../docs/images/diagram-schema-budget.svg", import.meta.url), "utf8");
+  const budgets = measureToolProfileBudgets();
+
+  assert.deepEqual(
+    verifySchemaBudgetSurface({ readmeText, svgText, budgets }),
+    [],
+    "README.md and docs/images/diagram-schema-budget.svg must stay synchronized with scripts/measure-tool-schema.js"
+  );
+
+  // Verify negative drift detection across README alt text, SVG <desc>, bar geometry, and labels.
+  assert.ok(
+    verifySchemaBudgetSurface({
+      readmeText: readmeText.replace(budgets.read.formattedTokens, "9,999"),
+      svgText,
+      budgets,
+    }).some((m) => m.includes("README.md alt drift for read"))
+  );
+  assert.ok(
+    verifySchemaBudgetSurface({
+      readmeText,
+      svgText: svgText.replace(`width="${budgets.read.barWidth}"`, 'width="400"'),
+      budgets,
+    }).some((m) => m.includes("bar-2 width drift for read"))
+  );
+  assert.ok(
+    verifySchemaBudgetSurface({
+      readmeText,
+      svgText: svgText.replace(`x="${budgets.essentials.labelX}"`, 'x="999"'),
+      budgets,
+    }).some((m) => m.includes("value label drift for essentials"))
+  );
+  assert.ok(
+    verifySchemaBudgetSurface({
+      readmeText,
+      svgText: svgText.replace('x="1080" y="154"', 'x="1100" y="154"'),
+      budgets,
+    }).some((m) => m.includes("percentage label drift for essentials"))
+  );
 });
