@@ -205,3 +205,44 @@ test("REST /conversations and /users pass cursor through and treat blank cursor 
   assert.equal(blank.status, 200);
   assert.equal(blank.body.users.length, 2);
 });
+
+test("REST /conversations/:id/full marks truncated exports, resumes via cursor, and caps max_messages at 10000", async () => {
+  let seenLimits = [];
+  const baseRoute = cursorCollection(
+    [
+      { ts: "1700000005.0", user: "U1", text: "m5" },
+      { ts: "1700000004.0", user: "U1", text: "m4" },
+      { ts: "1700000003.0", user: "U1", text: "m3" },
+    ],
+    2,
+    "messages",
+  );
+  slackRoutes["conversations.history"] = (params) => {
+    seenLimits.push(Number(params.limit));
+    return baseRoute(params);
+  };
+
+  const p1 = await apiGet("/conversations/C00001111/full?max_messages=2&include_threads=false");
+  assert.equal(p1.status, 200);
+  assert.equal(p1.body.total_messages, 2);
+  assert.equal(p1.body.truncated, true);
+  assert.ok(p1.body.next_cursor);
+  assert.deepEqual(p1.body.messages.map((m) => m.text), ["m4", "m5"]);
+
+  const p2 = await apiGet(
+    `/conversations/C00001111/full?max_messages=2&include_threads=false&cursor=${encodeURIComponent(p1.body.next_cursor)}`
+  );
+  assert.equal(p2.status, 200);
+  assert.equal(p2.body.total_messages, 1);
+  assert.equal("truncated" in p2.body, false);
+  assert.equal("next_cursor" in p2.body, false);
+  assert.deepEqual(p2.body.messages.map((m) => m.text), ["m3"]);
+
+  // Blank cursor and oversized max_messages=50000
+  seenLimits = [];
+  const full = await apiGet("/conversations/C00001111/full?max_messages=50000&include_threads=false&cursor=%20%20");
+  assert.equal(full.status, 200);
+  assert.equal(full.body.total_messages, 3);
+  assert.equal("truncated" in full.body, false);
+  assert.deepEqual(seenLimits, [100, 100]);
+});

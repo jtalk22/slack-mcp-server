@@ -114,8 +114,10 @@ afterEach(() => {
 
 // ---------- the schema ----------
 
-test("the five paged reads take a cursor and say how to continue; no other tool does", () => {
-  const paged = ["slack_conversations_history", "slack_get_thread", "slack_search_messages", "slack_list_conversations", "slack_list_users"];
+test("the paged reads take a cursor and say how to continue; no other tool does", () => {
+  // slack_get_full_conversation joins them because a truncated export returns a
+  // next_cursor, and a cursor no tool accepts cannot be resumed from.
+  const paged = ["slack_conversations_history", "slack_get_thread", "slack_search_messages", "slack_list_conversations", "slack_list_users", "slack_get_full_conversation"];
   for (const tool of TOOLS) {
     const has = Boolean(tool.inputSchema.properties?.cursor);
     assert.equal(has, paged.includes(tool.name), tool.name);
@@ -324,6 +326,37 @@ for (const [kind, use] of Object.entries(KINDS)) {
     assert.equal(body.count, 9);
     assert.equal(body.next_cursor, null);
     assert.equal(log.of("users.list").length, 3);
+  });
+
+  // ---------- full_conversation ----------
+
+  test("full_conversation (" + kind + "): walking truncated exports via next_cursor returns every message once and omits truncated at the end", async () => {
+    use();
+    // Slack history serves newest-first; each export sorts its batch oldest-first.
+    const newestFirst = Array.from({ length: 7 }, (_, i) => ({ ts: String(1700000010 - i) + ".000000", user: "U1", text: "m" + (7 - i) }));
+    const log = slack({ "conversations.history": cursorPages(newestFirst, 2, "messages") });
+
+    const exports = await walk((cursor) =>
+      handlers.handleGetFullConversation({
+        channel_id: "C1ABCDEFG",
+        max_messages: 3,
+        include_threads: false,
+        ...(cursor ? { cursor } : {}),
+      })
+    );
+
+    assert.deepEqual(exports.map((e) => e.total_messages), [3, 3, 1]);
+    assert.equal(exports[0].truncated, true);
+    assert.equal(exports[1].truncated, true);
+    assert.equal("truncated" in exports[2], false);
+    assert.equal("next_cursor" in exports[2], false);
+    const ts = exports.flatMap((e) => e.messages.map((m) => m.ts));
+    once(ts);
+    assert.deepEqual([...ts].sort(), newestFirst.map((m) => m.ts).sort());
+    const sent = log.of("conversations.history");
+    assert.equal("cursor" in sent[0].params, false);
+    sent.forEach(sentAs);
+    cookieOk(log);
   });
 
   // ---------- no cursor: the request and the result are what they were ----------

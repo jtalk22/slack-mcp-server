@@ -185,11 +185,12 @@ Export full conversation with threads.
 **Query Parameters:**
 | Param | Default | Description |
 |-------|---------|-------------|
-| max_messages | 2000 | Max messages |
+| max_messages | 2000 | Max messages (max 10000) |
+| cursor | - | Resume from a truncated export's `next_cursor` |
 | include_threads | true | Fetch replies |
 | oldest | - | Unix timestamp start |
 | latest | - | Unix timestamp end |
-| output_file | - | Save to file path |
+| output_file | - | Filename saved under `~/.slack-mcp-exports/` (use a distinct name per resumed page) |
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" "http://localhost:3000/conversations/D063M4403MW/full?max_messages=500"
