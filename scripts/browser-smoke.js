@@ -344,6 +344,7 @@ async function runLive() {
     for (let attempt = 1; attempt <= retries; attempt += 1) {
       const page = await browser.newPage();
       const errors = await collectErrors(page);
+      let sharePage = null;
 
       try {
         // Re-resolve upstream truth on every attempt: in strict mode this lets the
@@ -356,19 +357,29 @@ async function runLive() {
           console.log(`note: package version v${RELEASE_VERSION} is ahead of the latest release ${expectedTag} — expected merge→release window; asserting the page against live upstream truth.`);
         }
 
-        await checkRoot(page, `${liveBaseUrl.replace(/\/$/, "")}/`, { expectedNpm });
-        await checkStaticPage(page, `${liveBaseUrl.replace(/\/$/, "")}/public/share.html`, ".note", /Ask what happened\. Get receipts\. Close the loop\./i, "live share note");
-        const normalizedErrors = normalizeErrors(errors);
+        const base = liveBaseUrl.replace(/\/$/, "");
+        await checkRoot(page, `${base}/`, { expectedNpm });
+        // Open a separate Page for /public/share.html so navigating away from /
+        // never aborts still-in-flight background fetches (e.g. npm downloads).
+        sharePage = await browser.newPage();
+        const shareErrors = await collectErrors(sharePage);
+        await checkStaticPage(sharePage, `${base}/public/share.html`, ".note", /Ask what happened\. Get receipts\. Close the loop\./i, "live share note");
+        const normalizedErrors = [...normalizeErrors(errors), ...normalizeErrors(shareErrors)];
         if (normalizedErrors.length > 0) {
           throw new Error(normalizedErrors.join("\n"));
         }
         return;
       } catch (error) {
-        await page.close();
+        console.warn(`[browser-smoke] live attempt ${attempt}/${retries} failed: ${error?.message || error}`);
         if (attempt === retries) {
           throw error;
         }
         await new Promise((resolveDelay) => setTimeout(resolveDelay, retryDelayMs));
+      } finally {
+        if (sharePage) {
+          await sharePage.close().catch(() => {});
+        }
+        await page.close().catch(() => {});
       }
     }
   } finally {
