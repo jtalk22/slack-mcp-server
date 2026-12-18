@@ -120,10 +120,22 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.7.1] - 2026-12-18
+
+### Resumable full-conversation exports, 100+ reply thread paging, and streamlined setup docs
+
+Full channel exports (`slack_get_full_conversation`) now walk multi-page threads beyond 99 replies and return a `next_cursor` token when capped at `max_messages`, matching the cursor behavior of the other paged read tools across stdio, REST, and Cloudflare Worker deployments, alongside a reorganized client-neutral README, responsive 3-stage 25-tool system-flow vector diagrams, discovery metadata parity across macOS and Windows, and isolated release workflow concurrency. The tool surface remains 25 tools (15 read-only, 7 write-path, 3 local workflow).
+
 ### Fixed
 
-- **Multi-page thread reply pagination and Worker `cursor` / `incomplete` parity for `slack_get_full_conversation`** (`lib/handlers.js`, `workers/mcp-worker.js`, `test/full-conversation-truncated.test.js`, `test/worker-request-limits.test.js`). `handleGetFullConversation` now walks `conversations.replies` cursors across all pages for threads exceeding 99 replies (deduplicating repeated parent messages and counting mid-thread page failures under `incomplete` / `skipped_threads`), and `workers/mcp-worker.js` declares `cursor` on `slack_get_full_conversation`, resumes history from `next_cursor`, paginates `conversations.replies` within `WORKER_SUBREQUEST_BUDGET`, and stamps `thread_replies_truncated: true` while counting every failed, rate-limited, or budget-cut thread under `incomplete` / `skipped_threads` (#368).
-- **Truncated exports surface `next_cursor`, report truthful chunk `date_range`, and resume from `cursor`** (`lib/handlers.js`, `lib/tools.js`, `src/web-server.js`, `docs/API.md`, `docs/WEB-API.md`, `docs/USE_CASE_RECIPES.md`, `test/full-conversation-truncated.test.js`, `test/read-cursors.test.js`, `test/web-cursors.test.js`). When `slack_get_full_conversation` stops at `max_messages` with history remaining, the export now includes `truncated: true` and `next_cursor` (omitting both on complete walks), accepts `cursor` back on MCP and `GET /conversations/:id/full?cursor=` (capped at `10000` to match MCP), bounds `date_range` to the actual chunk timestamps when truncated or resumed, writes `output_file` atomically with `0600` permissions, guards against non-advancing cursors and non-root `thread_broadcast` entries, and clamps invalid `max_messages` values safely while keeping `incomplete`/`skipped_threads` semantics unchanged. Thanks to @devsoniclk (#366).
+- **Multi-page thread reply pagination and Worker `cursor` / `incomplete` parity for `slack_get_full_conversation`** (`lib/handlers.js`, `workers/mcp-worker.js`, `test/full-conversation-truncated.test.js`, `test/worker-request-limits.test.js`). `handleGetFullConversation` now walks `conversations.replies` cursors across all pages for threads exceeding 99 replies (deduplicating repeated parent messages and counting mid-thread page failures under `incomplete` / `skipped_threads`), and `workers/mcp-worker.js` declares `cursor` on `slack_get_full_conversation`, resumes history from `next_cursor`, paginates `conversations.replies` within `WORKER_SUBREQUEST_BUDGET`, and stamps `thread_replies_truncated: true` while counting every failed, rate-limited, or budget-cut thread under `incomplete` / `skipped_threads` (#368, #370, #371).
+- **Truncated exports surface `next_cursor`, report truthful chunk `date_range`, and resume from `cursor`** (`lib/handlers.js`, `lib/tools.js`, `src/web-server.js`, `docs/API.md`, `docs/WEB-API.md`, `docs/USE_CASE_RECIPES.md`, `test/full-conversation-truncated.test.js`, `test/read-cursors.test.js`, `test/web-cursors.test.js`). When `slack_get_full_conversation` stops at `max_messages` with history remaining, the export now includes `truncated: true` and `next_cursor` (omitting both on complete walks), accepts `cursor` back on MCP and `GET /conversations/:id/full?cursor=` (capped at `10000` to match MCP), bounds `date_range` to the actual chunk timestamps when truncated or resumed, writes `output_file` atomically with `0600` permissions, guards against non-advancing cursors and non-root `thread_broadcast` entries, and clamps invalid `max_messages` values safely while keeping `incomplete`/`skipped_threads` semantics unchanged. Thanks to @devsoniclk (#366, #371).
+
+### Changed
+
+- **Client-neutral README, 25-tool system-flow diagrams, and schema-budget legibility** (`README.md`, `docs/images/diagram-tool-keys.svg`, `docs/images/diagram-tool-keys-mobile.svg`, `docs/images/diagram-schema-budget.svg`, `scripts/check-public-surface-integrity.js`, `test/tool-profiles.test.js`). Reorganizes Quick Start around single-command local session setup (`--setup`) with one-click Cursor and VS Code install links, standard `mcpServers` JSON, and single-line cross-platform CLI install commands; replaces the calculator illustration with responsive desktop and mobile 3-stage 25-tool system-flow vector diagrams; adds inline session-expiry recovery and OIDC provenance verification sections; raises `diagram-schema-budget.svg` text contrast; and locks schema-budget token figures to `lib/tools.js` (#372, #373).
+- **Registry, plugin manifest, and landing-page metadata parity** (`package.json`, `server.json`, `smithery.yaml`, `index.html`, `lib/public-pages.js`, `templates/public-pages/index.html.tpl`). Updates discovery descriptions, environment variable notes, keywords, and landing-page copy to reflect automatic session extraction from Slack Desktop and Chrome on both macOS and Windows alongside `xoxp-` / `xoxe.xoxp-` scoped Slack apps.
+- **Release workflow concurrency, OIDC provenance cleanup, and fork-PR committer attribution** (`.github/workflows/ci.yml`, `.github/workflows/live-browser-smoke.yml`, `.github/workflows/publish.yml`, `scripts/browser-smoke.js`, `scripts/check-owner-attribution.sh`, `test/workflow-concurrency.test.js`, `test/attribution-policy.test.js`). Isolates `main` push concurrency groups from tagged releases, hardens live GitHub Pages smoke retries, removes legacy `NODE_AUTH_TOKEN` wiring in favor of pure OIDC npm trusted publishing, and accepts owner committer attribution on merged contributor fork PRs (#367, #369, #371).
 
 ## [5.7.0] - 2026-12-12
 
@@ -1782,7 +1794,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.0...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.1...HEAD
+[5.7.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.0...v5.7.1
 [5.7.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.2...v5.6.0
 [5.5.2]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.1...v5.5.2

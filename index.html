@@ -239,7 +239,7 @@
             <a class="button primary" href="https://github.com/jtalk22/slack-mcp-server/blob/main/docs/SETUP.md">Install locally</a>
             <a class="button" href="public/demo-slack-mcp.html">Try interactive demo →</a>
           </div>
-          <p class="setup-note reveal"><strong>macOS + Chrome:</strong> automatic setup. <strong>Windows / Linux:</strong> bring your session tokens. Node 22 or 24 recommended.</p>
+          <p class="setup-note reveal"><strong>macOS &amp; Windows:</strong> automatic setup from Slack Desktop or Chrome. <strong>Linux / OAuth:</strong> bring session tokens or a scoped Slack app. Node 22 or 24 recommended.</p>
           <p class="client-rail reveal">Claude Code · Claude Desktop · Cursor · Copilot · Windsurf · Gemini CLI · Codex CLI · any stdio MCP client</p>
         </div>
 
@@ -301,7 +301,7 @@
             <h2>Built for the Slack session you actually have.</h2>
             <p>The local path combines browser-session extraction, a real credential lifecycle, full-fidelity Slack reads, guarded action tools, automation-ready output, and agent playbooks.</p>
             <div class="systems">
-              <article class="system"><span class="id">01</span><h3>Browser-session engine</h3><p>Chrome LevelDB, cookie SQLite + WAL, macOS Keychain, PBKDF2, and AES decryption—locally, with structured failure codes.</p></article>
+              <article class="system"><span class="id">01</span><h3>Browser-session engine</h3><p>Slack Desktop &amp; Chrome LevelDB, cookie SQLite + WAL, macOS Keychain &amp; Windows DPAPI, PBKDF2, and AES decryption—locally, with structured failure codes.</p></article>
               <article class="system"><span class="id">02</span><h3>Credential lifecycle</h3><p>Keychain-only storage, owner-only files, atomic writes, cross-process locks, health monitoring, refresh, and isolated workspace profiles.</p></article>
               <article class="system"><span class="id">03</span><h3>Full-fidelity reads</h3><p>DMs, channels, search, complete histories, threads, unread state, users, blocks, attachments, files, reactions, and metadata.</p></article>
               <article class="system"><span class="id">04</span><h3>Approved action</h3><p>Replies, reactions, and read-state changes with MCP destructive annotations so the client can gate workspace writes.</p></article>

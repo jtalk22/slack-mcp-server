@@ -1,7 +1,7 @@
 {
   "name": "slack-mcp",
   "displayName": "Slack MCP Server",
-  "version": "5.7.0",
+  "version": "5.7.1",
   "description": "Catch up on Slack without reading it. Unreads, threads, search. Browser-session or hosted OAuth.",
   "author": {
     "name": "Revasser",
@@ -14,10 +14,17 @@
   "keywords": [
     "slack",
     "mcp",
+    "mcp-server",
     "catch-up",
     "unreads",
+    "triage",
     "search",
-    "threads"
+    "threads",
+    "canvases",
+    "slack-desktop",
+    "local-first",
+    "read-only",
+    "workflows"
   ],
   "mcpServers": {
     "slack": {
