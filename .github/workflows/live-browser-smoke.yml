@@ -112,6 +112,6 @@ jobs:
         run: >-
           node scripts/browser-smoke.js --mode live
           --base-url https://jtalk22.github.io/slack-mcp-server
-          --retries ${{ github.event_name == 'release' && '30' || '12' }}
+          --retries ${{ github.event_name == 'release' && '48' || '12' }}
           --retry-delay-ms 10000
           ${{ github.event_name == 'release' && '--strict-version' || '' }}

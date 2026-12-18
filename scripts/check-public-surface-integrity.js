@@ -625,6 +625,41 @@ export function verifySchemaBudgetSurface({
     }
   }
 
+  const readmeStr = String(readmeText || "");
+  if (/--profile(?:=|\s+)(?:essentials|essential|read|read-only|readonly|all)\b/i.test(readmeStr)) {
+    mismatches.push(
+      "README.md passes a tool-profile name to --profile (workspace credential namespace) instead of --tools"
+    );
+  }
+  if (!/--tools(?:=|\s+)essentials\b/.test(readmeStr) || !/--tools(?:=|\s+)read\b/.test(readmeStr)) {
+    mismatches.push("README.md must document --tools essentials and --tools read for tool-profile narrowing");
+  }
+  const geminiValueFlags = new Set([
+    "-s", "--scope", "-t", "--transport", "--type", "-e", "--env",
+    "-H", "--header", "--timeout", "--description", "--include-tools", "--exclude-tools",
+  ]);
+  for (const rawLine of readmeStr.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!/^gemini\s+mcp\s+add\b/.test(line)) continue;
+    const tokens = line.split(/\s+/).slice(3);
+    const dashDashIdx = tokens.indexOf("--");
+    if (dashDashIdx === -1) continue;
+    let positionalsBeforeSeparator = 0;
+    for (let i = 0; i < dashDashIdx; i += 1) {
+      const tok = tokens[i];
+      if (geminiValueFlags.has(tok)) {
+        i += 1;
+      } else if (!tok.startsWith("-")) {
+        positionalsBeforeSeparator += 1;
+      }
+    }
+    if (positionalsBeforeSeparator < 2) {
+      mismatches.push(
+        "README.md gemini mcp add command places '--' before <commandOrUrl> (yargs requires <name> <commandOrUrl> before '--')"
+      );
+    }
+  }
+
   return mismatches;
 }
 

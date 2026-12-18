@@ -212,7 +212,11 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
 
 ### Gemini CLI
 
-Add to `~/.gemini/settings.json`:
+```bash
+gemini mcp add -s user slack npx -- -y @jtalk22/slack-mcp
+```
+
+Or add to `~/.gemini/settings.json`:
 
 ```json
 {
