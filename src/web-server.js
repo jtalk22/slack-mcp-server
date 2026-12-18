@@ -289,12 +289,12 @@ app.get("/conversations/:id/full", authenticate, async (req, res) => {
       channel_id: req.params.id,
       oldest: req.query.oldest,
       latest: req.query.latest,
-      max_messages: safeParseInt(req.query.max_messages, 2000, 50000),
-      cursor: req.query.cursor,
+      max_messages: safeParseInt(req.query.max_messages, 2000, 10000),
+      ...queryCursor(req),
       include_threads: req.query.include_threads !== "false",
       output_file: req.query.output_file
     });
-    res.json(extractContent(result));
+    sendHandlerResult(res, result);
   } catch (e) {
     sendStructuredError(res, 500, "full_export_failed", String(e?.message || e));
   }

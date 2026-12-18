@@ -42,6 +42,8 @@ Prompt:
 Prompt:
 `Use slack_get_full_conversation with channel_id="<CHANNEL_ID>", max_messages=2000, include_threads=true, output_file="q1-export.json".`
 
+Check `truncated` and `incomplete` on the result: if `truncated` is `true`, pass `next_cursor` back as `cursor` with a distinct `output_file` (for example `q1-export-part2.json`) until `next_cursor` is absent.
+
 ## 9) Lookup a User Profile
 
 Prompt:
@@ -69,7 +71,10 @@ Prompt:
 
 Exports land in `~/.slack-mcp-exports/`. Run it on a schedule — monthly is
 frequent enough against a 90-day window — so each run captures what the next
-one would otherwise lose.
+one would otherwise lose. If an active conversation exceeds `max_messages` and
+returns `truncated: true`, continue from `next_cursor` with a distinct
+`output_file` per chunk (and check `incomplete` for any skipped threads) so
+earlier pages are not overwritten.
 
 **Why this is the only practical route on a free workspace.** Slack's own export
 covers "messages and file links from public channels". It is available on every

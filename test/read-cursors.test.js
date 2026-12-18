@@ -328,6 +328,37 @@ for (const [kind, use] of Object.entries(KINDS)) {
     assert.equal(log.of("users.list").length, 3);
   });
 
+  // ---------- full_conversation ----------
+
+  test("full_conversation (" + kind + "): walking truncated exports via next_cursor returns every message once and omits truncated at the end", async () => {
+    use();
+    // Slack history serves newest-first; each export sorts its batch oldest-first.
+    const newestFirst = Array.from({ length: 7 }, (_, i) => ({ ts: String(1700000010 - i) + ".000000", user: "U1", text: "m" + (7 - i) }));
+    const log = slack({ "conversations.history": cursorPages(newestFirst, 2, "messages") });
+
+    const exports = await walk((cursor) =>
+      handlers.handleGetFullConversation({
+        channel_id: "C1ABCDEFG",
+        max_messages: 3,
+        include_threads: false,
+        ...(cursor ? { cursor } : {}),
+      })
+    );
+
+    assert.deepEqual(exports.map((e) => e.total_messages), [3, 3, 1]);
+    assert.equal(exports[0].truncated, true);
+    assert.equal(exports[1].truncated, true);
+    assert.equal("truncated" in exports[2], false);
+    assert.equal("next_cursor" in exports[2], false);
+    const ts = exports.flatMap((e) => e.messages.map((m) => m.ts));
+    once(ts);
+    assert.deepEqual([...ts].sort(), newestFirst.map((m) => m.ts).sort());
+    const sent = log.of("conversations.history");
+    assert.equal("cursor" in sent[0].params, false);
+    sent.forEach(sentAs);
+    cookieOk(log);
+  });
+
   // ---------- no cursor: the request and the result are what they were ----------
 
   test("without a cursor (" + kind + ") each request carries the parameters it carried before, and every earlier field is still there", async () => {

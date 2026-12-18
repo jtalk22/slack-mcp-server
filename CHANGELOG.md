@@ -122,7 +122,7 @@ credentials carry the same effective access as the signed-in browser user.
 
 ### Fixed
 
-- **A truncated export says so** (`lib/handlers.js`, `lib/tools.js`, `test/full-conversation-truncated.test.js`). `slack_get_full_conversation` stops walking at `max_messages`; when Slack still had history behind the cursor at that point the export now carries `truncated: true` and the `next_cursor` to resume from, so a cut export cannot be read as a complete one. A complete export carries neither key, and `incomplete`/`skipped_threads` keep their meaning.
+- **Truncated exports surface `next_cursor`, report truthful chunk `date_range`, and resume from `cursor`** (`lib/handlers.js`, `lib/tools.js`, `src/web-server.js`, `docs/API.md`, `docs/WEB-API.md`, `docs/USE_CASE_RECIPES.md`, `test/full-conversation-truncated.test.js`, `test/read-cursors.test.js`, `test/web-cursors.test.js`). When `slack_get_full_conversation` stops at `max_messages` with history remaining, the export now includes `truncated: true` and `next_cursor` (omitting both on complete walks), accepts `cursor` back on MCP and `GET /conversations/:id/full?cursor=` (capped at `10000` to match MCP), bounds `date_range` to the actual chunk timestamps when truncated or resumed, writes `output_file` atomically with `0600` permissions, guards against non-advancing cursors and non-root `thread_broadcast` entries, and clamps invalid `max_messages` values safely while keeping `incomplete`/`skipped_threads` semantics unchanged. Thanks to @devsoniclk (#366).
 
 ## [5.7.0] - 2026-12-12
 
