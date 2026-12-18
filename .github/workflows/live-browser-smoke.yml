@@ -69,14 +69,22 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 60); do
-            DEPLOYS="$(gh api "repos/${GITHUB_REPOSITORY}/deployments?sha=${GITHUB_SHA}&environment=github-pages")"
+            if ! DEPLOYS="$(gh api "repos/${GITHUB_REPOSITORY}/deployments?sha=${GITHUB_SHA}&environment=github-pages")"; then
+              echo "Transient GitHub API error querying deployments for ${GITHUB_SHA} (attempt ${attempt}/60); retrying in 5s..."
+              sleep 5
+              continue
+            fi
             DEPLOY_ID="$(jq -r '.[0].id // empty' <<< "$DEPLOYS")"
             if [[ -z "$DEPLOY_ID" ]]; then
               echo "Waiting for github-pages deployment for ${GITHUB_SHA} to register (attempt ${attempt}/60)..."
               sleep 5
               continue
             fi
-            STATUSES="$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOY_ID}/statuses")"
+            if ! STATUSES="$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOY_ID}/statuses")"; then
+              echo "Transient GitHub API error querying deployment ${DEPLOY_ID} status (attempt ${attempt}/60); retrying in 5s..."
+              sleep 5
+              continue
+            fi
             STATE="$(jq -r '.[0].state // "pending"' <<< "$STATUSES")"
             case "$STATE" in
               success)

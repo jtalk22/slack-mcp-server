@@ -1140,9 +1140,105 @@ test("worker slack_get_full_conversation enforces subrequest budget, clamps inva
     assert.equal(midThreadSubrequests, 45, "must stop mid-thread at WORKER_SUBREQUEST_BUDGET (45)");
     assert.equal(midThreadBudget.truncated, true);
     assert.equal(midThreadBudget.stopped_because, "subrequest_budget");
-    assert.equal(midThreadBudget.incomplete, false);
+    assert.equal(midThreadBudget.incomplete, true);
+    assert.equal(midThreadBudget.skipped_threads, 1);
     assert.equal(midThreadBudget.messages[0].thread_replies.length, 44);
     assert.equal(midThreadBudget.messages[0].thread_replies_truncated, true);
+
+    // 6. Simultaneous max_messages truncation (next_cursor present) + subrequest_budget exhaustion across threads
+    let chunkBudgetCalls = 0;
+    globalThis.fetch = async (url) => {
+      chunkBudgetCalls += 1;
+      const method = url.replace("https://slack.com/api/", "");
+      if (method === "conversations.history") {
+        return Response.json({
+          ok: true,
+          messages: Array.from({ length: 46 }, (_, i) => ({
+            ts: `${2000 - i}.0`,
+            thread_ts: `${2000 - i}.0`,
+            text: `msg-${i}`,
+            reply_count: 2,
+          })),
+          has_more: true,
+          response_metadata: { next_cursor: "W-NEXT-CHUNK" },
+        });
+      }
+      return Response.json({
+        ok: true,
+        messages: [
+          { ts: "2000.0", text: "parent" },
+          { ts: `2000.${chunkBudgetCalls}`, text: "reply" },
+        ],
+        has_more: false,
+        response_metadata: { next_cursor: "" },
+      });
+    };
+
+    const chunkBudget = JSON.parse((await (await worker.fetch(
+      requestBody(JSON.stringify({
+        jsonrpc: "2.0",
+        id: 308,
+        method: "tools/call",
+        params: { name: "slack_get_full_conversation", arguments: { channel_id: "C_CHUNK_BUDGET", max_messages: 46 } },
+      })),
+      { SLACK_TOKEN: "xoxp-111-222-app" }
+    )).json()).result.content[0].text);
+    assert.equal(chunkBudgetCalls, 45);
+    assert.equal(chunkBudget.truncated, true);
+    assert.equal(chunkBudget.stopped_because, "subrequest_budget");
+    assert.equal(chunkBudget.next_cursor, "W-NEXT-CHUNK");
+    assert.equal(chunkBudget.incomplete, true, "unexpanded threads in a paged chunk must mark incomplete: true before caller advances next_cursor");
+    assert.equal(chunkBudget.skipped_threads, 2);
+    assert.equal(chunkBudget.messages[43].thread_replies_truncated, undefined);
+    assert.equal(chunkBudget.messages[44].thread_replies_truncated, true);
+    assert.equal(chunkBudget.messages[45].thread_replies_truncated, true);
+
+    // 7. ratelimited on page 2 of thread 1 marks partial thread_replies_truncated and counts all remaining unexpanded threads
+    globalThis.fetch = async (url, init) => {
+      const method = url.replace("https://slack.com/api/", "");
+      const params = new URLSearchParams(String(init?.body || ""));
+      if (method === "conversations.history") {
+        return Response.json({
+          ok: true,
+          messages: [
+            { ts: "300.0", thread_ts: "300.0", text: "t1", reply_count: 250 },
+            { ts: "250.0", thread_ts: "300.0", subtype: "thread_broadcast", text: "broadcast", reply_count: 250 },
+            { ts: "200.0", thread_ts: "200.0", text: "t2", reply_count: 3 },
+            { ts: "100.0", thread_ts: "100.0", text: "t3", reply_count: 3 },
+          ],
+          has_more: false,
+          response_metadata: { next_cursor: "" },
+        });
+      }
+      if (!params.get("cursor")) {
+        return Response.json({
+          ok: true,
+          messages: [{ ts: "300.0", text: "t1" }, { ts: "300.1", thread_ts: "300.0", text: "r1" }],
+          has_more: true,
+          response_metadata: { next_cursor: "R-RL-2" },
+        });
+      }
+      return Response.json({ ok: false, error: "ratelimited" });
+    };
+
+    const rlThreads = JSON.parse((await (await worker.fetch(
+      requestBody(JSON.stringify({
+        jsonrpc: "2.0",
+        id: 309,
+        method: "tools/call",
+        params: { name: "slack_get_full_conversation", arguments: { channel_id: "C_RL_THREADS" } },
+      })),
+      { SLACK_TOKEN: "xoxp-111-222-app" }
+    )).json()).result.content[0].text);
+    assert.equal(rlThreads.truncated, true);
+    assert.equal(rlThreads.stopped_because, "ratelimited");
+    assert.equal(rlThreads.incomplete, true);
+    assert.equal(rlThreads.skipped_threads, 3, "partial thread + 2 aborted root threads = 3 skipped_threads (excluding non-root broadcast)");
+    assert.deepEqual(rlThreads.messages[0].thread_replies.map((r) => r.text), ["r1"]);
+    assert.equal(rlThreads.messages[0].thread_replies_truncated, true);
+    assert.equal(rlThreads.messages[1].thread_replies_truncated, undefined, "non-root broadcast entry must not be marked");
+    assert.equal(rlThreads.messages[2].thread_replies_truncated, true);
+    assert.equal(rlThreads.messages[3].thread_replies_truncated, true);
   } finally {
     globalThis.fetch = origFetch;
   }

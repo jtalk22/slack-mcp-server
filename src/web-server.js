@@ -292,7 +292,7 @@ app.get("/conversations/:id/full", authenticate, async (req, res) => {
       max_messages: safeParseInt(req.query.max_messages, 2000, 10000),
       ...queryCursor(req),
       include_threads: req.query.include_threads !== "false",
-      output_file: req.query.output_file
+      output_file: typeof req.query.output_file === "string" ? req.query.output_file : undefined
     });
     sendHandlerResult(res, result);
   } catch (e) {
