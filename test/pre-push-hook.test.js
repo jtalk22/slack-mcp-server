@@ -26,7 +26,7 @@ function git(dir, args, env = {}) {
   assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.stderr}`);
 }
 
-function repoWithContributorCommit() {
+function repoWithCommits(commits) {
   const dir = mkdtempSync(join(tmpdir(), "pre-push-"));
   repos.push(dir);
   git(dir, ["init", "-q", "-b", "main"]);
@@ -38,19 +38,19 @@ function repoWithContributorCommit() {
   copyFileSync(join(ROOT, ".githooks", "pre-push"), join(dir, ".githooks", "pre-push"));
   git(dir, ["add", "."]);
   git(dir, ["commit", "-q", "-m", "chore: base"]);
-  for (const [who, file] of [[PERSON, "theirs.txt"]]) {
-    writeFileSync(join(dir, file), "a change\n");
-    git(dir, ["add", file]);
-    git(dir, ["commit", "-q", "-m", "fix: a change"], {
-      GIT_AUTHOR_NAME: who.name, GIT_AUTHOR_EMAIL: who.email,
-      GIT_COMMITTER_NAME: who.name, GIT_COMMITTER_EMAIL: who.email,
+  commits.forEach(({ author, committer = author, file }, idx) => {
+    writeFileSync(join(dir, file || `change-${idx}.txt`), `a change ${idx}\n`);
+    git(dir, ["add", file || `change-${idx}.txt`]);
+    git(dir, ["commit", "-q", "-m", `fix: change ${idx}`], {
+      GIT_AUTHOR_NAME: author.name, GIT_AUTHOR_EMAIL: author.email,
+      GIT_COMMITTER_NAME: committer.name, GIT_COMMITTER_EMAIL: committer.email,
     });
-  }
+  });
   return dir;
 }
 
-function prePush(url, env = {}) {
-  const dir = repoWithContributorCommit();
+function prePush(url, env = {}, commits = [{ author: PERSON, file: "theirs.txt" }]) {
+  const dir = repoWithCommits(commits);
   const { IS_FORK_PR, ...inherited } = process.env;
   const result = spawnSync("bash", [join(dir, ".githooks", "pre-push"), "target", url], {
     cwd: dir, encoding: "utf8", env: { ...inherited, ...CLEAN_GIT, ...env },
@@ -62,6 +62,21 @@ test("a push to a contributor's fork is checked as a fork pull request, so their
   const result = prePush("git@github.com:maria/slack-mcp-server.git");
   assert.equal(result.ok, true, result.output);
   assert.match(result.output, /checking as a fork pull request/);
+});
+
+test("a maintainer polish commit on top of a contributor's branch passes pre-push to their fork, while a wrong owner email is refused", { skip }, () => {
+  const validPolish = prePush("git@github.com:maria/slack-mcp-server.git", {}, [
+    { author: PERSON, file: "theirs.txt" },
+    { author: OWNER, file: "polish.txt" },
+  ]);
+  assert.equal(validPolish.ok, true, validPolish.output);
+
+  const wrongOwnerEmail = prePush("git@github.com:maria/slack-mcp-server.git", {}, [
+    { author: PERSON, file: "theirs.txt" },
+    { author: { name: OWNER.name, email: "wrong@example.com" }, file: "polish.txt" },
+  ]);
+  assert.equal(wrongOwnerEmail.ok, false);
+  assert.match(wrongOwnerEmail.output, /has author 'jtalk22 <wrong@example\.com>'/);
 });
 
 for (const url of [
