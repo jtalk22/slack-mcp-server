@@ -23,7 +23,7 @@ jobs:
           # back (4712400 -> 6bf61b4 -> 41d25c8 -> 3e58433). 24.x already runs
           # in the CI matrix, so this adds no new surface.
           node-version: '24.x'
-          registry-url: 'https://registry.npmjs.org'
+          cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
@@ -81,18 +81,12 @@ jobs:
             exit 1
           fi
 
-      # Authentication is GitHub OIDC (npm trusted publishing) first. The
-      # id-token: write permission above lets npm exchange an Actions OIDC token
-      # for a short-lived publish credential; the registry-side trust for
-      # repository jtalk22/slack-mcp-server, workflow publish.yml, was created on
-      # 2026-10-07 and confirmed with `npm trust list @jtalk22/slack-mcp`.
-      #
-      # NPM_TOKEN is a fallback, not the route. npm's OIDC step sets the token it
-      # receives over whatever the .npmrc holds, and on any failure leaves the
-      # stored token in place (npm/lib/utils/oidc.js), so a broken exchange still
-      # publishes instead of repeating 5.0.1. The token is a granular one that
-      # expires 2027-01-05; once a release has gone out through OIDC alone, the
-      # fallback can be removed.
+      # Authentication is GitHub OIDC (npm trusted publishing). The id-token: write
+      # permission above lets npm exchange an Actions OIDC token for a short-lived
+      # publish credential; the registry-side trust for repository
+      # jtalk22/slack-mcp-server, workflow publish.yml, was created on 2026-10-07
+      # and confirmed across 5.5.x–5.7.0 releases. setup-node omits registry-url so
+      # .npmrc never references an unset NODE_AUTH_TOKEN or expiring granular token.
       #
       # --provenance is kept deliberately. npm's docs say provenance is
       # generated automatically under trusted publishing, but keeping the flag
@@ -113,8 +107,6 @@ jobs:
 
       - name: Publish to npm
         if: steps.npm_check.outputs.already_published != 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --provenance --access public
 
       - name: Check MCP registry for existing version

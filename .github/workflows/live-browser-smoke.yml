@@ -19,16 +19,16 @@ on:
       - 'docs/images/social-preview-v4.png'
       - 'docs/images/demo-poster.png'
       - 'docs/images/diagram-oauth-comparison.svg'
-      - 'docs/assets/icon-512.png'
+      - 'docs/assets/**'
       - 'docs/videos/**'
       - '.github/workflows/live-browser-smoke.yml'
   release:
     types: [published]
   workflow_dispatch:
 
-concurrency:
-  group: live-browser-smoke-main
-  cancel-in-progress: ${{ github.event_name == 'release' }}
+permissions:
+  contents: read
+  deployments: read
 
 jobs:
   smoke:
@@ -60,6 +60,45 @@ jobs:
       - name: Install Playwright browser
         if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --only-shell chromium || npx playwright install --with-deps --only-shell chromium
+
+      - name: Wait for GitHub Pages deployment
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            DEPLOYS="$(gh api "repos/${GITHUB_REPOSITORY}/deployments?sha=${GITHUB_SHA}&environment=github-pages")"
+            DEPLOY_ID="$(jq -r '.[0].id // empty' <<< "$DEPLOYS")"
+            if [[ -z "$DEPLOY_ID" ]]; then
+              echo "Waiting for github-pages deployment for ${GITHUB_SHA} to register (attempt ${attempt}/60)..."
+              sleep 5
+              continue
+            fi
+            STATUSES="$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOY_ID}/statuses")"
+            STATE="$(jq -r '.[0].state // "pending"' <<< "$STATUSES")"
+            case "$STATE" in
+              success)
+                echo "GitHub Pages deployment ${DEPLOY_ID} succeeded for ${GITHUB_SHA}."
+                exit 0
+                ;;
+              inactive)
+                echo "GitHub Pages deployment ${DEPLOY_ID} is inactive (superseded by a newer main deployment); proceeding to live smoke."
+                exit 0
+                ;;
+              failure|error)
+                echo "GitHub Pages deployment ${DEPLOY_ID} failed with state=${STATE}." >&2
+                exit 1
+                ;;
+              *)
+                echo "GitHub Pages deployment ${DEPLOY_ID} state=${STATE} (attempt ${attempt}/60); waiting 5s..."
+                sleep 5
+                ;;
+            esac
+          done
+          echo "Timed out waiting for GitHub Pages deployment for ${GITHUB_SHA}." >&2
+          exit 1
 
       - name: Run deployed GitHub Pages smoke
         run: >-
