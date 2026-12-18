@@ -39,15 +39,16 @@ fi
 
 # Fork PRs from GitHub Actions do NOT receive repo variables (vars.OWNER_GIT_EMAIL is
 # withheld on forks), so EXPECTED_GIT_EMAIL arrives empty on the external-contributor path.
-# That is expected, not a misconfiguration. We still enforce owner NAME on every commit and
-# full committer identity on merge; only the author-email comparison is relaxed, and ONLY when
-# this is genuinely a fork PR. A missing email on any other event (e.g. a same-repo push) still
-# fails closed.
+# That is expected, not a misconfiguration. On a fork PR we still enforce owner NAME (plus a
+# non-empty, non-agent address) on owner-authored and owner-committed commits, and full owner
+# email equality runs on every non-fork event and on merge to main. A missing email on any
+# other event (e.g. a same-repo push) still fails closed.
 EXPECTED_EMAIL_UNSET=0
-if [[ -z "$EXPECTED_EMAIL" ]]; then
+if [[ -z "${EXPECTED_EMAIL//[[:space:]]/}" ]]; then
+  EXPECTED_EMAIL=""
   if [[ "${IS_FORK_PR:-}" == "true" || "${IS_FORK_PR:-}" == "1" ]]; then
     echo "NOTE: owner git email not provided -- expected for external fork PRs (repo variables are withheld on forks)." >&2
-    echo "      Authorship lands under maintainer identity when the PR is merged; no contributor action needed. See CONTRIBUTING.md." >&2
+    echo "      Full owner email verification runs on merge; your commits stay yours and no contributor action is needed. See CONTRIBUTING.md." >&2
     EXPECTED_EMAIL_UNSET=1
   else
     die "Missing EXPECTED_GIT_EMAIL or repo-local git user.email"
@@ -81,12 +82,26 @@ is_agent_identity() {
   fi
 }
 
+# True when a name matches EXPECTED_NAME (ignoring case and outer whitespace),
+# so an owner-named commit with an unexpected address or casing cannot slip
+# through the external-contributor path.
+is_owner_name() {
+  local trimmed lowered expected_lowered
+  trimmed="$(printf '%s' "$1" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+  lowered="$(printf '%s' "$trimmed" | tr '[:upper:]' '[:lower:]')"
+  expected_lowered="$(printf '%s' "$EXPECTED_NAME" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | tr '[:upper:]' '[:lower:]')"
+  [[ -n "$expected_lowered" && "$lowered" == "$expected_lowered" ]]
+}
+
 # A person other than the owner. Their name and email must both be present and
 # must not read as a tool.
 is_allowed_contributor_author() {
   local name="$1"
   local email="$2"
-  [[ -n "$name" && -n "$email" ]] || return 1
+  [[ -n "${name//[[:space:]]/}" && -n "${email//[[:space:]]/}" ]] || return 1
+  if is_owner_name "$name"; then
+    return 1
+  fi
   if is_agent_identity "$name <$email>"; then
     return 1
   fi
@@ -133,8 +148,12 @@ is_allowed_owner_author() {
   fi
 
   if [[ "${EXPECTED_EMAIL_UNSET:-0}" == "1" ]]; then
-    # Fork PR with no owner email available: name matched; accept the GitHub-recorded
-    # identity. Committer-side checks still apply on merge.
+    # Fork PR with no owner email available: name matched; accept a non-empty,
+    # non-agent address. Full email equality still runs on non-fork events and merge.
+    [[ -n "${email//[[:space:]]/}" ]] || return 1
+    if is_agent_identity "$name <$email>"; then
+      return 1
+    fi
     return 0
   fi
 
@@ -177,14 +196,24 @@ is_allowed_owner_committer() {
   local author_name="$3"
   local author_email="$4"
 
-  if [[ "$committer_name" == "$EXPECTED_NAME" && "$committer_email" == "$EXPECTED_EMAIL" ]]; then
-    return 0
+  if [[ "${EXPECTED_EMAIL_UNSET:-0}" != "1" && "$committer_name" == "$EXPECTED_NAME" && "$committer_email" == "$EXPECTED_EMAIL" ]]; then
+    if is_allowed_owner_author "$author_name" "$author_email" || is_allowed_bot_author "$author_name" "$author_email"; then
+      return 0
+    fi
+  fi
+
+  if [[ "${EXPECTED_EMAIL_UNSET:-0}" == "1" ]]; then
+    if [[ "$committer_name" == "$EXPECTED_NAME" && -n "${committer_email//[[:space:]]/}" ]] \
+      && ! is_agent_identity "$committer_name <$committer_email>" \
+      && { is_allowed_owner_author "$author_name" "$author_email" || is_allowed_bot_author "$author_name" "$author_email"; }; then
+      return 0
+    fi
   fi
 
   if [[ "$ALLOW_GITHUB_WEB_COMMITTER" == "1" ]]; then
     if [[ "$committer_name" == "$EXPECTED_NAME" ]]; then
       if [[ "$committer_email" == "${EXPECTED_NAME}@users.noreply.github.com" || "$committer_email" =~ ^[0-9]+\+${EXPECTED_NAME}@users\.noreply\.github\.com$ ]]; then
-        if is_allowed_owner_author "$author_name" "$author_email"; then
+        if is_allowed_owner_author "$author_name" "$author_email" || is_allowed_bot_author "$author_name" "$author_email"; then
           return 0
         fi
       fi
@@ -214,7 +243,11 @@ is_owner_committing_for_contributor() {
   local committer_email="$2"
   [[ "$committer_name" == "$EXPECTED_NAME" ]] || return 1
   if [[ "${EXPECTED_EMAIL_UNSET:-0}" == "1" ]]; then
-    return 1
+    [[ -n "${committer_email//[[:space:]]/}" ]] || return 1
+    if is_agent_identity "$committer_name <$committer_email>"; then
+      return 1
+    fi
+    return 0
   fi
   [[ "$committer_email" == "$EXPECTED_EMAIL" ]] && return 0
   if [[ "$ALLOW_GITHUB_WEB_COMMITTER" == "1" ]]; then
@@ -278,13 +311,26 @@ while IFS= read -r sha; do
   fi
 
   # Anyone who is neither the owner nor an allowed bot is a contributor, and a
-  # contributor must be a person.
+  # contributor must be a person other than the owner.
   is_contributor_commit=0
   if [[ "$is_bot_commit" -ne 1 && "$is_owner_commit" -ne 1 ]]; then
     if is_allowed_contributor_author "$author_name" "$author_email"; then
       is_contributor_commit=1
-    else
+    elif is_agent_identity "$author_name <$author_email>"; then
       echo "Commit $sha has author '$author_name <$author_email>', which reads as an assistant, an agent or a bot. Those are not credited here; a person must author the commit." >&2
+      errors=1
+    elif [[ -z "${author_name//[[:space:]]/}" || -z "${author_email//[[:space:]]/}" ]]; then
+      echo "Commit $sha has incomplete author identity '$author_name <$author_email>' (both name and email are required)." >&2
+      errors=1
+    elif is_owner_name "$author_name"; then
+      if [[ "${EXPECTED_EMAIL_UNSET:-0}" == "1" ]]; then
+        echo "Commit $sha has author '$author_name <$author_email>' (expected exact owner name '$EXPECTED_NAME')." >&2
+      else
+        echo "Commit $sha has author '$author_name <$author_email>' (expected '$EXPECTED_NAME <$EXPECTED_EMAIL>')." >&2
+      fi
+      errors=1
+    else
+      echo "Commit $sha has disallowed author '$author_name <$author_email>'." >&2
       errors=1
     fi
   fi
@@ -306,8 +352,12 @@ while IFS= read -r sha; do
       echo "Commit $sha by contributor '$author_name' has committer '$committer_name <$committer_email>' (expected the contributor on a fork pull request, GitHub on a squash merge, or the owner)." >&2
       errors=1
     fi
-  elif ! is_allowed_owner_committer "$committer_name" "$committer_email" "$author_name" "$author_email"; then
-    echo "Commit $sha has committer '$committer_name <$committer_email>' (expected '$EXPECTED_NAME <$EXPECTED_EMAIL>')." >&2
+  elif [[ "$is_owner_commit" -eq 1 || "$is_bot_commit" -eq 1 ]] && ! is_allowed_owner_committer "$committer_name" "$committer_email" "$author_name" "$author_email"; then
+    if [[ "${EXPECTED_EMAIL_UNSET:-0}" == "1" ]]; then
+      echo "Commit $sha has committer '$committer_name <$committer_email>' (expected '$EXPECTED_NAME')." >&2
+    else
+      echo "Commit $sha has committer '$committer_name <$committer_email>' (expected '$EXPECTED_NAME <$EXPECTED_EMAIL>')." >&2
+    fi
     errors=1
   fi
 
