@@ -235,4 +235,27 @@ test("diagram-schema-budget.svg and README alt text match live tool-profile sche
       budgets,
     }).some((m) => m.includes("percentage label drift for essentials"))
   );
+  assert.ok(
+    verifySchemaBudgetSurface({
+      readmeText: readmeText.replace("--tools essentials", "--profile essentials"),
+      svgText,
+      budgets,
+    }).some((m) => m.includes("instead of --tools"))
+  );
+  for (const badGeminiCmd of [
+    "gemini mcp add slack -- npx -y @jtalk22/slack-mcp",
+    "gemini mcp add -s user slack -- npx -y @jtalk22/slack-mcp",
+  ]) {
+    assert.ok(
+      verifySchemaBudgetSurface({
+        readmeText: readmeText.replace(
+          "gemini mcp add -s user slack npx -- -y @jtalk22/slack-mcp",
+          badGeminiCmd
+        ),
+        svgText,
+        budgets,
+      }).some((m) => m.includes("gemini mcp add command places '--' before <commandOrUrl>")),
+      `must reject broken command: ${badGeminiCmd}`
+    );
+  }
 });

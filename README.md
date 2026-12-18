@@ -69,7 +69,7 @@ Prefer OAuth user scopes enforced by Slack? Run `npx -y @jtalk22/slack-mcp --set
   <a href="https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code_Insiders-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code Insiders"></a>
 </p>
 
-**Standard `mcpServers` JSON** — Cursor, Claude Desktop, Windsurf, Cline, Zed, or VS Code *(append `"--read-only"` to `args` to disable writes)*:
+**Standard `mcpServers` JSON** — Cursor, Claude Desktop, Windsurf, Cline, or Gemini CLI *(VS Code `.vscode/mcp.json` uses `"servers"`; append `"--read-only"` or `"--tools=essentials"` to `args` as needed)*:
 
 ```json
 {
@@ -87,7 +87,7 @@ Prefer OAuth user scopes enforced by Slack? Run `npx -y @jtalk22/slack-mcp --set
 
 <br>
 
-*(Append `--read-only` to disable write tools, or `--profile essentials` for a 6-tool context budget.)*
+*(Append `--read-only` to disable write tools, or `--tools essentials` for a 6-tool context budget.)*
 
 **Claude Code**
 
@@ -104,7 +104,7 @@ codex mcp add slack -- npx -y @jtalk22/slack-mcp
 **Gemini CLI**
 
 ```sh
-gemini mcp add slack -- npx -y @jtalk22/slack-mcp
+gemini mcp add -s user slack npx -- -y @jtalk22/slack-mcp
 ```
 
 **Docker & registries**
@@ -166,7 +166,7 @@ For recurring checks, save your priority channels, teammates, and time window as
 
 ### Context budget & tool profiles
 
-Every enabled tool sends its JSON schema to the model on each turn. Pass `--profile essentials` (6 core tools, **72% fewer schema tokens**) or `--profile read` (15 read-only tools, **45% fewer**) to keep context lean.
+Every enabled tool sends its JSON schema to the model on each turn. Pass `--tools essentials` (6 core tools, **72% fewer schema tokens**) or `--tools read` (15 read-only tools, **45% fewer**) to keep context lean.
 
 <p align="center">
   <img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 28 percent, read 15 tools at about 3,742 or 55 percent, all 25 tools at about 6,862 or 100 percent">
