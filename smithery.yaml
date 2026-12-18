@@ -12,17 +12,17 @@ startCommand:
       slackToken:
         type: string
         title: "Slack Token"
-        description: "Slack xoxc- token from a browser session, or an xoxp- / xoxe.xoxp- user token from your own Slack app. Optional on macOS (auto-extracted from Chrome)."
+        description: "Slack xoxc- token from a browser session, or an xoxp- / xoxe.xoxp- user token from your own Slack app. Optional on macOS and Windows (auto-extracted from Chrome or Slack Desktop)."
         pattern: "^(xoxc-|xoxp-|xoxe\\.xoxp-).*$"
       slackCookie:
         type: string
         title: "Slack Cookie"
-        description: "Slack xoxd- cookie from a browser session (leave unset with an xoxp- app token). Optional on macOS (auto-extracted from Chrome)."
+        description: "Slack xoxd- cookie from a browser session (leave unset with an xoxp- app token). Optional on macOS and Windows (auto-extracted from Chrome or Slack Desktop)."
         pattern: "^(xoxd-.*)?$"
       autoRefresh:
         type: boolean
         title: "Auto Refresh"
-        description: "Enable automatic token refresh from Chrome (macOS only)"
+        description: "Enable automatic session refresh from Chrome or Slack Desktop (macOS and Windows)"
         default: true
     additionalProperties: false
   commandFunction: |-

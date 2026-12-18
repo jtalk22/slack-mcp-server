@@ -1,122 +1,131 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="550" height="704" viewBox="0 0 550 704" role="img" aria-labelledby="title desc" text-rendering="geometricPrecision" shape-rendering="geometricPrecision">
-<title id="title">25 Slack MCP tools</title>
-<desc id="desc">One key per tool. The first fifteen blue keys read, the next seven pink keys write, and the last three yellow keys run workflows.</desc>
-<rect x="0" y="0" width="550" height="704" rx="14" fill="#f8f6f9"/>
-<rect x="0.5" y="0.5" width="549" height="703" rx="13.5" fill="none" stroke="#eae5ed"/>
-<g font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" fill="#291731">
-<path d="M-12 185.75H33.75q26 0 26 -26v-28q0 -28 28 -28H114" fill="none" stroke="#231329" stroke-width="12"/><path d="M-12 185.75H33.75q26 0 26 -26v-28q0 -28 28 -28H114" fill="none" stroke="#4c204b" stroke-width="8"/><path d="M-12 185.75H33.75q26 0 26 -26v-28q0 -28 28 -28H114" fill="none" stroke="#8f5a85" stroke-width="1.25" transform="translate(0 -1.7)"/><g transform="translate(114 103.75) scale(1.25)">
-<rect x="-21" y="-7" width="23" height="14" rx="3" fill="#351533"/><rect x="-8" y="-10" width="11" height="20" rx="2" fill="#29132c"/><path d="M-17 -6v12 M-13 -6v12 M-9 -6v12" fill="none" stroke="#623261" stroke-width="2"/>
-</g>
-<g id="keyboard" transform="translate(114 25) scale(1.25)">
-<rect x="-2" y="9" width="262" height="277" rx="20" fill="#36132f" opacity="0.08"/>
-<rect x="0" y="5" width="258" height="276" rx="18" fill="#231229"/>
-<rect x="0" y="2" width="258" height="275" rx="18" fill="#3e1941"/>
-<rect x="0" y="0" width="258" height="274" rx="18" fill="#532054" stroke="#29122e" stroke-width="2"/>
-<rect x="2" y="2" width="254" height="269" rx="16" fill="none" stroke="#81407a" stroke-width="1"/>
-<rect x="9" y="31" width="240" height="239" rx="10" fill="#260e2c" stroke="#71396d" stroke-width="1"/>
-<rect x="10" y="32" width="238" height="236" rx="9" fill="#24102a"/>
-<path d="M17 15h14M16 20h14M22 11l-3 13M28 11l-3 13" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-<text x="39" y="21.5" fill="#fff" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="1.35">SLACK MCP</text>
-<rect x="173" y="13" width="3" height="9" rx="1.5" fill="#331335"/>
-<rect x="179" y="13" width="3" height="9" rx="1.5" fill="#331335"/>
-<rect x="185" y="13" width="3" height="9" rx="1.5" fill="#331335"/>
-<rect x="191" y="13" width="3" height="9" rx="1.5" fill="#331335"/>
-<rect x="197" y="13" width="3" height="9" rx="1.5" fill="#331335"/>
-<rect x="203" y="13" width="3" height="9" rx="1.5" fill="#331335"/>
-<rect x="219" y="11" width="20" height="13" rx="6.5" fill="#321232"/>
-<rect x="224" y="14.5" width="10" height="6" rx="3" fill="#51e6ac"/>
-<g class="key" id="key-1" transform="translate(14 36)">
-<title>Workspace health</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M2 12h5l3-8 4 16 3-8h5" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-2" transform="translate(61 36)">
-<title>Connection status</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6.5V12l4 2.5" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-3" transform="translate(108 36)">
-<title>Refresh</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M4 10a8 8 0 0 1 13-4l3 3m0-5v5h-5M20 14a8 8 0 0 1-13 4l-3-3m0 5v-5h5" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-4" transform="translate(155 36)">
-<title>Conversations</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M10 3 6 21M18 3 14 21M4 9h17M3 15h17" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-5" transform="translate(202 36)">
-<title>History</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-6" transform="translate(14 83)">
-<title>Export</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M12 3v12M7 10l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-7" transform="translate(61 83)">
-<title>Search</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-8" transform="translate(108 83)">
-<title>Thread</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M3 5a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8l-5 4ZM10 18h6l5 3V9" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-9" transform="translate(155 83)">
-<title>Person</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M16 7.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-10" transform="translate(202 83)">
-<title>Directory</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M12.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M2.5 20v-1a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5v1M16 4.4a3.5 3.5 0 0 1 0 6.2M18.5 14.8a4.5 4.5 0 0 1 3 4.2v1" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-11" transform="translate(14 130)">
-<title>People search</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M12 7.5A3.5 3.5 0 1 1 5 7.5a3.5 3.5 0 1 1 7 0M2.5 19a5 5 0 0 1 5-5H9M19.5 14.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18.5 17.5 22 21" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-12" transform="translate(61 130)">
-<title>Unreads</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M12 5H6L2 14v5a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-5l-1-3M2 14h6l2 3h4l2-3h6M21 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-13" transform="translate(108 130)">
-<title>Session report</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M4 19V12M12 19V4M20 19V8" fill="none" stroke="#20122d" stroke-width="3" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-14" transform="translate(155 130)">
-<title>Files</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6M9 17h4" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-15" transform="translate(202 130)">
-<title>Canvas</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#257b9f"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#2797bb" stroke-width="2.2"/><path d="M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 9h18M10 9v11" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-16" transform="translate(14 177)">
-<title>Send</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#a32855"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ff739f"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#ffb1cb" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#db4378" stroke-width="2.2"/><path d="M21 3 3 10l8 3 3 8ZM11 13 21 3" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-17" transform="translate(61 177)">
-<title>Edit your message</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#a32855"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ff739f"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#ffb1cb" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#db4378" stroke-width="2.2"/><path d="M4 16 16 4a1.5 1.5 0 0 1 2-0.1l2.1 2.1a1.5 1.5 0 0 1-.1 2L8 20l-5 1ZM14 6l4 4" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-18" transform="translate(108 177)">
-<title>Delete your message</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#a32855"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ff739f"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#ffb1cb" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#db4378" stroke-width="2.2"/><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7M14 10v7" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-19" transform="translate(155 177)">
-<title>Upload</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#a32855"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ff739f"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#ffb1cb" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#db4378" stroke-width="2.2"/><path d="M12 15V3M7 8l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-20" transform="translate(202 177)">
-<title>Add a reaction</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#a32855"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ff739f"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#ffb1cb" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#db4378" stroke-width="2.2"/><path d="M21 12a9 9 0 1 1-9-9M8.5 10v.5M15 10v.5M8 15q4 4 8 0M16 5h6M19 2v6" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-21" transform="translate(14 224)">
-<title>Remove a reaction</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#a32855"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ff739f"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#ffb1cb" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#db4378" stroke-width="2.2"/><path d="M21 12a9 9 0 1 1-9-9M8.5 10v.5M15 10v.5M8 15q4 4 8 0M16 5h6" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-22" transform="translate(61 224)">
-<title>Mark read</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#a32855"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ff739f"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#ffb1cb" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#db4378" stroke-width="2.2"/><path d="M1.5 12.5 6 17 16 6.5M10.5 15.5 12 17 22.5 6.5" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-23" transform="translate(108 224)">
-<title>Save a workflow</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#aa650d"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ffd164"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#fff2b9" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#e8a01c" stroke-width="2.2"/><path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5Z" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-24" transform="translate(155 224)">
-<title>List workflows</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#aa650d"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ffd164"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#fff2b9" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#e8a01c" stroke-width="2.2"/><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-<g class="key" id="key-25" transform="translate(202 224)">
-<title>Catch me up</title><rect x="-1" y="1" width="44" height="43" rx="7" fill="#160e22"/><rect x="0" y="0" width="42" height="42" rx="6" fill="#aa650d"/><rect x="1" y="0" width="40" height="36" rx="5" fill="#ffd164"/><path d="M2 8Q2 1.5 8 1.5H34Q40 1.5 40 8" fill="none" stroke="#fff2b9" stroke-width="1.4"/><path d="M3 35Q5 37 8 37H34Q37 37 39 35" fill="none" stroke="#e8a01c" stroke-width="2.2"/><path d="M3 9h14v6a5.5 5.5 0 0 1-5.5 5.5h-3A5.5 5.5 0 0 1 3 15ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3M10 5V3M14 5V3" fill="none" stroke="#20122d" stroke-width="2.05" transform="translate(9 6)" stroke-linejoin="round" stroke-linecap="round"/>
-</g>
-</g>
-<g transform="translate(27 399)">
-<rect x="-1" y="1" width="64" height="63" rx="9" fill="#160e22"/><rect x="0" y="0" width="62" height="62" rx="8" fill="#257b9f"/><rect x="1" y="0" width="60" height="56" rx="7" fill="#62d7f0"/><path d="M2 8Q2 1.5 8 1.5H54Q60 1.5 60 8" fill="none" stroke="#b2f1fc" stroke-width="1.4"/><path d="M3 55Q5 57 8 57H54Q57 57 59 55" fill="none" stroke="#2797bb" stroke-width="2.2"/><text text-anchor="middle" x="31" y="38" font-size="30" font-weight="700" letter-spacing="-.65">15</text>
-</g>
-<text x="110" y="424" font-size="30" font-weight="660" letter-spacing="-.55">Read</text>
-<text x="110" y="454" font-size="23" fill="#514658" letter-spacing="-.15">Search messages, files, and canvases.</text>
-<path d="M27 481H523" fill="none" stroke="#ded7e1" stroke-width="1"/>
-<g transform="translate(27 500)">
-<rect x="-1" y="1" width="64" height="63" rx="9" fill="#160e22"/><rect x="0" y="0" width="62" height="62" rx="8" fill="#a32855"/><rect x="1" y="0" width="60" height="56" rx="7" fill="#ff739f"/><path d="M2 8Q2 1.5 8 1.5H54Q60 1.5 60 8" fill="none" stroke="#ffb1cb" stroke-width="1.4"/><path d="M3 55Q5 57 8 57H54Q57 57 59 55" fill="none" stroke="#db4378" stroke-width="2.2"/><text text-anchor="middle" x="31" y="38" font-size="30" font-weight="700" letter-spacing="-.65">7</text>
-</g>
-<text x="110" y="525" font-size="30" font-weight="660" letter-spacing="-.55">Write</text>
-<text x="110" y="555" font-size="23" fill="#514658" letter-spacing="-.15">Reply, react, edit, or share a file.</text>
-<path d="M27 582H523" fill="none" stroke="#ded7e1" stroke-width="1"/>
-<g transform="translate(27 601)">
-<rect x="-1" y="1" width="64" height="63" rx="9" fill="#160e22"/><rect x="0" y="0" width="62" height="62" rx="8" fill="#aa650d"/><rect x="1" y="0" width="60" height="56" rx="7" fill="#ffd164"/><path d="M2 8Q2 1.5 8 1.5H54Q60 1.5 60 8" fill="none" stroke="#fff2b9" stroke-width="1.4"/><path d="M3 55Q5 57 8 57H54Q57 57 59 55" fill="none" stroke="#e8a01c" stroke-width="2.2"/><text text-anchor="middle" x="31" y="38" font-size="30" font-weight="700" letter-spacing="-.65">3</text>
-</g>
-<text x="110" y="626" font-size="30" font-weight="660" letter-spacing="-.55">Workflows</text>
-<text x="110" y="656" font-size="23" fill="#514658" letter-spacing="-.15">Save a briefing and run it again.</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 724" width="560" height="724"
+     role="img" aria-labelledby="tkm-title tkm-desc" text-rendering="geometricPrecision" shape-rendering="geometricPrecision">
+  <title id="tkm-title">Slack MCP Server — 25 Tools System Flow (Mobile)</title>
+  <desc id="tkm-desc">Vertical system flow for mobile screens: Slack Workspace (Slack Desktop or Chrome session, or scoped OAuth app) connects to @jtalk22/slack-mcp with 25 tools (15 Read Tools, 7 Write Tools gated by --read-only and strict provenance, and 3 Workflow Tools), serving Your MCP Client (Cursor, Claude, VS Code, Codex, Gemini).</desc>
+
+  <defs>
+    <clipPath id="tkm-clip-top">
+      <rect x="23.25" y="23.25" width="513.5" height="149.5" rx="14.75"/>
+    </clipPath>
+    <clipPath id="tkm-clip-mid">
+      <rect x="23.25" y="211.25" width="513.5" height="317.5" rx="14.75"/>
+    </clipPath>
+    <clipPath id="tkm-clip-table">
+      <rect x="44" y="274" width="472" height="234" rx="11"/>
+    </clipPath>
+    <clipPath id="tkm-clip-bot">
+      <rect x="23.25" y="567.25" width="513.5" height="133.5" rx="14.75"/>
+    </clipPath>
+
+    <style>
+      .ground      { fill: #FBFBF9; stroke: #E3E1DA; stroke-width: 1.5; }
+      .ink         { fill: #16181D; }
+      .body        { fill: #22262F; }
+      .muted       { fill: #3E434F; }
+      .subbox      { fill: #FFFFFF; stroke: #CFDCE8; stroke-width: 1.25; }
+      .client-pill { fill: #FFFFFF; stroke: #C6DBD7; stroke-width: 1.25; }
+
+      .t-h2   { font: 700 19px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.2px; }
+      .t-hub  { font: 500 19px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: -0.2px; }
+      .t-box  { font: 500 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .t-or   { font: 500 13.5px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .t-pill { font: 600 13px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .t-desc { font: 400 14px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .t-code { font: 500 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .t-cli  { font: 500 14px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    </style>
+  </defs>
+
+  <rect class="ground" x="1" y="1" width="558" height="722" rx="16"/>
+
+  <!-- ==================== STAGE 1: SLACK WORKSPACE ==================== -->
+  <rect x="24" y="24" width="512" height="148" rx="14" fill="#F4F8FB" stroke="#C9D9E8" stroke-width="1.5"/>
+  <g clip-path="url(#tkm-clip-top)">
+    <rect x="23" y="23" width="514" height="6.5" fill="#1264A3"/>
+  </g>
+
+  <text class="t-h2 ink" x="44" y="64">Slack Workspace</text>
+
+  <rect class="subbox" x="44" y="82" width="212" height="70" rx="10"/>
+  <text class="t-box ink" x="150" y="112" text-anchor="middle">Slack Desktop /</text>
+  <text class="t-box ink" x="150" y="133" text-anchor="middle">Chrome Session</text>
+
+  <text class="t-or muted" x="280" y="122" text-anchor="middle">or</text>
+
+  <rect class="subbox" x="304" y="82" width="212" height="70" rx="10"/>
+  <text class="t-box ink" x="410" y="122" text-anchor="middle">Scoped OAuth App</text>
+
+  <!-- ==================== ARROW 1 ==================== -->
+  <line x1="280" y1="178" x2="280" y2="204" stroke="#3E434F" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 273 197 L 280 205 L 287 197" fill="none" stroke="#3E434F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- ==================== STAGE 2: @jtalk22/slack-mcp · 25 Tools ==================== -->
+  <rect x="24" y="212" width="512" height="316" rx="14" fill="#F9F6FA" stroke="#D8C9DD" stroke-width="1.5"/>
+  <g clip-path="url(#tkm-clip-mid)">
+    <rect x="23" y="211" width="514" height="7.5" fill="#4A154B"/>
+  </g>
+
+  <text class="t-hub ink" x="44" y="253">@jtalk22/slack-mcp <tspan fill="#4A154B" font-weight="700">·</tspan> 25 Tools</text>
+
+  <g clip-path="url(#tkm-clip-table)">
+    <rect x="44" y="274" width="472" height="76" fill="#F7FCF8"/>
+    <rect x="44" y="350" width="472" height="88" fill="#FFFDF9"/>
+    <rect x="44" y="438" width="472" height="70" fill="#FCF9FD"/>
+
+    <line x1="44" y1="350" x2="516" y2="350" stroke="#E2DAE5" stroke-width="1.25"/>
+    <line x1="44" y1="438" x2="516" y2="438" stroke="#E2DAE5" stroke-width="1.25"/>
+  </g>
+  <rect x="44" y="274" width="472" height="234" rx="11" fill="none" stroke="#DAD0DE" stroke-width="1.25"/>
+
+  <!-- Row 1 -->
+  <rect x="60" y="298" width="118" height="28" rx="14" fill="#166534"/>
+  <text class="t-pill" x="119" y="316.5" fill="#FFFFFF" text-anchor="middle">15 Read Tools</text>
+  <text class="t-desc body" x="210" y="307">cursor-resumable history, search,</text>
+  <text class="t-desc body" x="210" y="327">unreads, threads, files, canvases</text>
+
+  <!-- Row 2 -->
+  <rect x="60" y="380" width="112" height="28" rx="14" fill="#9A3412"/>
+  <text class="t-pill" x="116" y="398.5" fill="#FFFFFF" text-anchor="middle">7 Write Tools</text>
+  <text class="t-desc body" x="210" y="378">send, edit own, upload, react, mark</text>
+  <text class="t-desc body" x="210" y="398">read — gated by <tspan class="t-code ink">--read-only</tspan> &amp; strict</text>
+  <text class="t-desc body" x="210" y="418">provenance</text>
+
+  <!-- Row 3 -->
+  <rect x="60" y="459" width="138" height="28" rx="14" fill="#4A154B"/>
+  <text class="t-pill" x="129" y="477.5" fill="#FFFFFF" text-anchor="middle">3 Workflow Tools</text>
+  <text class="t-desc body" x="210" y="468">saved channel &amp;</text>
+  <text class="t-desc body" x="210" y="488">priority-people briefs</text>
+
+  <!-- ==================== ARROW 2 ==================== -->
+  <line x1="280" y1="534" x2="280" y2="560" stroke="#3E434F" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 273 553 L 280 561 L 287 553" fill="none" stroke="#3E434F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- ==================== STAGE 3: YOUR MCP CLIENT ==================== -->
+  <rect x="24" y="568" width="512" height="132" rx="14" fill="#F3F9F8" stroke="#C4DDD8" stroke-width="1.5"/>
+  <g clip-path="url(#tkm-clip-bot)">
+    <rect x="23" y="567" width="514" height="6.5" fill="#0F766E"/>
+  </g>
+
+  <text class="t-h2 ink" x="44" y="608">Your MCP Client</text>
+
+  <!-- Client Pills Row (symmetrical x=44..516 inside x=24..536) -->
+  <rect class="client-pill" x="44" y="628" width="85" height="36" rx="18"/>
+  <circle cx="59" cy="646" r="3.8" fill="#2563EB"/>
+  <text class="t-cli ink" x="69" y="651">Cursor</text>
+
+  <rect class="client-pill" x="137" y="628" width="86" height="36" rx="18"/>
+  <circle cx="152" cy="646" r="3.8" fill="#C25E36"/>
+  <text class="t-cli ink" x="162" y="651">Claude</text>
+
+  <rect class="client-pill" x="231" y="628" width="98" height="36" rx="18"/>
+  <circle cx="246" cy="646" r="3.8" fill="#0078D4"/>
+  <text class="t-cli ink" x="256" y="651">VS Code</text>
+
+  <rect class="client-pill" x="337" y="628" width="83" height="36" rx="18"/>
+  <circle cx="352" cy="646" r="3.8" fill="#15803D"/>
+  <text class="t-cli ink" x="362" y="651">Codex</text>
+
+  <rect class="client-pill" x="428" y="628" width="88" height="36" rx="18"/>
+  <circle cx="443" cy="646" r="3.8" fill="#4F46E5"/>
+  <text class="t-cli ink" x="453" y="651">Gemini</text>
 </svg>

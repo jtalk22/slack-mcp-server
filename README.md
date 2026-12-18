@@ -1,130 +1,208 @@
 <div align="center">
 
-[![npm version](https://img.shields.io/npm/v/@jtalk22/slack-mcp?style=flat-square&logo=npm&logoColor=white&label=npm&labelColor=1D1C1D&color=4A154B)](https://www.npmjs.com/package/@jtalk22/slack-mcp)&nbsp;[![total downloads](https://img.shields.io/npm/dt/%40jtalk22%2Fslack-mcp?style=flat-square&logo=npm&logoColor=white&label=total%20downloads&labelColor=1D1C1D&color=4A154B)](https://npm-stat.com/charts.html?package=%40jtalk22%2Fslack-mcp)&nbsp;[![weekly downloads](https://img.shields.io/npm/dw/%40jtalk22%2Fslack-mcp?style=flat-square&label=weekly&labelColor=1D1C1D&color=4A154B)](https://www.npmjs.com/package/@jtalk22/slack-mcp)&nbsp;[![Node](https://img.shields.io/node/v/%40jtalk22%2Fslack-mcp?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=1D1C1D&color=4A154B)](https://nodejs.org)&nbsp;[![License: MIT](https://img.shields.io/badge/license-MIT-4A154B?style=flat-square&labelColor=1D1C1D)](LICENSE)
+<br>
 
-<img src="docs/assets/icon.svg" width="88" alt="Slack MCP channel mark">
+<img src="docs/assets/icon.svg" width="84" alt="Slack MCP channel mark">
 
 <h1>Slack MCP Server</h1>
 
 <h3>Catch up on Slack without reading it.</h3>
 
-<p>Ask your agent what changed, who needs a reply, and where to find the thread.<br>Runs locally. Works on Slack’s free plan.</p>
+<p>
+  <strong>25 local MCP tools</strong> for unreads, threads, workspace search, canvases, files, and replies.<br>
+  Connects through your signed-in Slack Desktop or Chrome session, or a scoped Slack app.
+</p>
 
-<p><a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html"><img src="docs/images/hero-v2.gif" width="720" alt="On purple: It’s Tuesday, 9:07 AM. A jammed printer, nobody knows the PIN, and the guy who did left five months ago. The workspace slides in beside it: two people asked the same question and got zero replies. You type: after the weekend I had, and now the bloody printer is acting up, find the admin PIN. One search, slack_search_messages, scrolls five months back and lights up Dave’s post in #facilities from 12 October, zero reactions. The agent answers: found it, 4729. Five months, three people, one printer. Tape it to the printer."></a></p>
+<p>
+  <a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img src="https://img.shields.io/npm/v/@jtalk22/slack-mcp?style=flat-square&logo=npm&logoColor=white&label=npm&labelColor=1D1C1D&color=4A154B" alt="npm version"></a>&nbsp;<a href="https://npm-stat.com/charts.html?package=%40jtalk22%2Fslack-mcp"><img src="https://img.shields.io/npm/dt/%40jtalk22%2Fslack-mcp?style=flat-square&logo=npm&logoColor=white&label=downloads&labelColor=1D1C1D&color=4A154B" alt="total downloads"></a>&nbsp;<a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img src="https://img.shields.io/npm/dw/%40jtalk22%2Fslack-mcp?style=flat-square&label=weekly&labelColor=1D1C1D&color=4A154B" alt="weekly downloads"></a>&nbsp;<a href="https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jtalk22/slack-mcp-server/ci.yml?style=flat-square&logo=githubactions&logoColor=white&label=810%2B%20tests&labelColor=1D1C1D&color=15803D" alt="CI tests"></a>&nbsp;<a href="#provenance-dont-take-my-word-for-it"><img src="https://img.shields.io/badge/provenance-signed-4A154B?style=flat-square&labelColor=1D1C1D" alt="npm provenance signed"></a>&nbsp;<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4A154B?style=flat-square&labelColor=1D1C1D" alt="License: MIT"></a>
+</p>
+
+<p>
+  <a href="#quick-start"><strong>Quick&nbsp;Start&nbsp;↓</strong></a> &nbsp;·&nbsp;
+  <a href="#25-tools">25&nbsp;Tools</a> &nbsp;·&nbsp;
+  <a href="#what-to-ask">Prompts</a> &nbsp;·&nbsp;
+  <a href="#security-and-limits">Security</a> &nbsp;·&nbsp;
+  <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html">▶&nbsp;3-min&nbsp;Demo</a> &nbsp;·&nbsp;
+  <a href="docs/API.md">API&nbsp;Docs</a>
+</p>
+
+<br>
+
+<p>
+  <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html">
+    <img src="docs/images/hero-v2.gif" width="760" alt="Animated demo of Slack MCP Server running slack_search_messages across months of channel history to pull an unanswered answer in one query.">
+  </a>
+</p>
 
 </div>
 
-<p align="center"><a href="#quick-start"><strong>Quick start ↓</strong></a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-video.html">▶ 3-min demo</a> · <a href="https://jtalk22.github.io/slack-mcp-server/public/demo-slack-mcp.html">Walkthrough</a></p>
+<br>
 
-> “I’ve been out since Friday. **What’s still waiting on me?**”
->
-> **Example reply** · Maya needs your sign-off in `#launch` by noon. The printer’s fixed.
+| Why teams use it | How it works |
+| :--- | :--- |
+| **No app approval queue** | Reuses your local **Slack Desktop** or **Chrome** browser session on macOS and Windows — works on Slack Free without taking an app slot. |
+| **Or bring a scoped Slack app** | Prefer OAuth user scopes enforced by Slack (`xoxp-` or rotating `xoxe.xoxp-`)? One command generates the manifest and stores the token. |
+| **Every MCP client & runtime** | Works over `stdio`, Docker (`ghcr.io`), or stateless Streamable HTTP in **Cursor**, **Claude Code**, **VS Code**, **Windsurf**, **Codex CLI**, and **Gemini CLI**. |
+| **Built for untrusted channels** | `--read-only` strips all 7 write tools, every message carries an origin stamp (`self`, `internal`, `external`, `bot`), and narrow profiles cut token overhead by up to **72%**. |
 
-<p align="center"><a href="https://github.com/jtalk22/slack-mcp-server/releases"><img alt="More than 55 releases in 11 months" src="https://img.shields.io/badge/55%2B-releases_in_11_months-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="201"/></a> <a href="https://www.npmjs.com/package/@jtalk22/slack-mcp"><img alt="More than 46,000 total downloads" src="https://img.shields.io/badge/46%2C000%2B-total_downloads-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="194"/></a> <a href="https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml"><img alt="More than 810 tests on every change" src="https://img.shields.io/badge/810%2B-tests_on_every_change-4A154B?style=for-the-badge&amp;labelColor=1D1C1D" width="210"/></a></p>
+---
 
 ## Quick start
 
-Use **Node.js 20+** and follow your workspace’s policy. On Enterprise Grid, use [Slack’s official MCP server](https://docs.slack.dev/ai/slack-mcp-server/).
+Requires **Node.js 20+** (Node 22/24 recommended). Follow your workspace’s acceptable-use policy; on Enterprise Grid, consider [Slack’s official MCP server](https://docs.slack.dev/ai/slack-mcp-server/).
 
-The default connection uses your browser session and can act as you. For a first run, try **Claude Code with a read-only Slack app**. Your workspace may require app approval.
+### 1. Connect to Slack once
+
+Extract your signed-in Slack Desktop or Chrome session locally (macOS & Windows):
 
 ```sh
-npx -y @jtalk22/slack-mcp --setup app
-claude mcp add slack -- npx -y @jtalk22/slack-mcp --read-only
+npx -y @jtalk22/slack-mcp --setup
 ```
 
-Restart Claude Code and ask it to run `slack_health_check`. If it names your workspace, you’re ready to ask what you missed.
+Prefer OAuth user scopes enforced by Slack? Run `npx -y @jtalk22/slack-mcp --setup app` *(may require workspace app approval)*.
 
-**Cursor and VS Code** · These buttons use the default settings. [Read-only setup](docs/SETUP.md)
+### 2. Add to your MCP client
 
-<p align="center"><a href="https://cursor.com/en/install-mcp?name=slack&config=eyJjb21tYW5kIjoibnB4IC15IEBqdGFsazIyL3NsYWNrLW1jcCJ9"><img src="https://img.shields.io/badge/Install_in-Cursor-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in Cursor"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code"></a> <a href="https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code_Insiders-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code Insiders"></a></p>
+<p>
+  <a href="https://cursor.com/en/install-mcp?name=slack&config=eyJjb21tYW5kIjoibnB4IC15IEBqdGFsazIyL3NsYWNrLW1jcCJ9"><img src="https://img.shields.io/badge/Install_in-Cursor-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in Cursor"></a>&nbsp;
+  <a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code"></a>&nbsp;
+  <a href="https://insiders.vscode.dev/redirect?url=vscode-insiders%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522slack%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540jtalk22%252Fslack-mcp%2522%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code_Insiders-4A154B?style=for-the-badge&labelColor=1D1C1D" alt="Install in VS Code Insiders"></a>
+</p>
+
+**Standard `mcpServers` JSON** — Cursor, Claude Desktop, Windsurf, Cline, Zed, or VS Code *(append `"--read-only"` to `args` to disable writes)*:
+
+```json
+{
+  "mcpServers": {
+    "slack": {
+      "command": "npx",
+      "args": ["-y", "@jtalk22/slack-mcp"]
+    }
+  }
+}
+```
 
 <details>
-<summary><strong>Other clients and packages</strong></summary>
+<summary><strong>CLI one-liners &amp; containers — Claude Code · Codex CLI · Gemini CLI · Docker</strong></summary>
 
-<p align="center"><kbd>Claude Code</kbd> <kbd>Claude Desktop</kbd> <kbd>Cursor</kbd> <kbd>Copilot</kbd> <kbd>Windsurf</kbd> <kbd>Gemini CLI</kbd> <kbd>Codex CLI</kbd> <kbd>any stdio MCP client</kbd></p>
+<br>
 
-<div align="center">
+*(Append `--read-only` to disable write tools, or `--profile essentials` for a 6-tool context budget.)*
+
+**Claude Code**
+
+```sh
+claude mcp add slack -- npx -y @jtalk22/slack-mcp
+```
+
+**Codex CLI**
+
+```sh
+codex mcp add slack -- npx -y @jtalk22/slack-mcp
+```
+
+**Gemini CLI**
+
+```sh
+gemini mcp add slack -- npx -y @jtalk22/slack-mcp
+```
+
+**Docker & registries**
 
 [![Docker image](https://img.shields.io/badge/ghcr.io-published-4A154B?style=flat-square&logo=docker&logoColor=white&labelColor=1D1C1D)](https://github.com/jtalk22/slack-mcp-server/pkgs/container/slack-mcp-server)&nbsp;[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-4A154B?style=flat-square&labelColor=1D1C1D)](https://registry.modelcontextprotocol.io/v0/servers/io.github.jtalk22%2Fslack-mcp-server/versions/latest)&nbsp;[![Glama](https://glama.ai/mcp/servers/jtalk22/slack-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/jtalk22/slack-mcp-server)
 
-</div>
-
-[Client setup](docs/SETUP.md) · [Docker and HTTP](docs/DEPLOYMENT-MODES.md) · [Compatibility](docs/COMPATIBILITY.md) · [Migration](docs/MIGRATING.md)
-
-**How it works** · [Two ways into Slack](docs/ARCHITECTURE.md#two-ways-into-slack) · [Local and hosted](docs/DEPLOYMENT-MODES.md#mode-matrix)
-
-The server supports [MCP 2026-07-28 and all 2025 revisions](test/mcp-era.test.js).
+[All client configs](docs/SETUP.md) · [Docker & Streamable HTTP](docs/DEPLOYMENT-MODES.md) · [OS & token matrix](docs/COMPATIBILITY.md) · [Migration](docs/MIGRATING.md)
 
 </details>
+
+### 3. Verify
+
+Run `npx -y @jtalk22/slack-mcp --doctor` in your terminal, or ask your agent to call `slack_health_check`.
+
+---
 
 ## 25 tools
 
-<picture>
-  <source media="(max-width: 640px)" srcset="docs/images/diagram-tool-keys-mobile.svg">
-  <img src="docs/images/diagram-tool-keys.svg" width="900" alt="One key per tool. 15 read tools search conversations, files, and canvases. 7 write tools let you reply, react, edit, or share files. 3 workflow tools save, list, and run briefs.">
-</picture>
-
-**Example prompts**
-
-- **Before stand-up** — “We agreed to ship on Friday. Which Friday? Link me to the decision.”
-- **Support queue** — “Which questions in #support have gone a day without a reply? Oldest first.”
-- **At handoff** — “What’s still broken in #oncall? Who’s on it, and what needs an owner?”
-
-Ask the same thing every morning? Save your channels, people, and time window as a [workflow](docs/USE_CASE_RECIPES.md). Your agent can cite the original threads in each brief. [Scheduled delivery](https://mcp.revasserlabs.com/pricing?utm_source=readme&utm_medium=github) works with your laptop closed.
+<p align="center">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/images/diagram-tool-keys-mobile.svg">
+    <img src="docs/images/diagram-tool-keys.svg" width="900" alt="System flow from Slack Workspace (Slack Desktop / Chrome Session or Scoped OAuth App) through @jtalk22/slack-mcp (25 Tools: 15 Read Tools, 7 Write Tools gated by --read-only and strict provenance, and 3 Workflow Tools) to Your MCP Client (Cursor, Claude, VS Code, Codex, Gemini).">
+  </picture>
+</p>
 
 <details>
-<summary><strong>See all 25 tools by job</strong></summary>
+<summary><strong>Browse all 25 tools by category</strong> &nbsp;·&nbsp; 15 read-only · 7 write-path · 3 local workflows</summary>
 
-15 read-only tools · 7 write-path tools · 3 local workflows
+<br>
 
-| Job | What the tools do |
-|---|---|
-| Conversations · 6 | List conversations, find unreads, read history, search messages, open a thread, export a conversation with replies |
-| People · 3 | Look up a person, search by name, browse the directory |
-| Files · 2 | Read a file or open a canvas |
-| Checks · 4 | Check workspace identity, inspect connection status, refresh access, review session activity |
-| Writes · 7 | Send, edit or delete your own message, upload a file, add or remove a reaction, mark a conversation read |
-| Workflows · 3 | Save a profile, list profiles, run a catch-up |
+| Category | Count | Capabilities |
+| :--- | :---: | :--- |
+| **Conversations & Search** | 6 | List channels/DMs, scan unreads & `@mentions`, read history, search workspace messages, expand threads, export full conversations |
+| **People** | 3 | Inspect user profiles, search by name or handle, page the workspace directory |
+| **Files & Canvases** | 2 | Read shared files/snippets and open Slack Canvases |
+| **Health & Audit** | 4 | Verify workspace identity, check token health, refresh sessions, audit session read/write counts |
+| **Guarded Writes** | 7 | Send or reply in threads, edit or delete your own messages, upload local files (up to 20 MB), add/remove reactions, mark read |
+| **Workflows** | 3 | Save named channel/person profiles, list saved profiles, run cited catch-up briefs |
 
-Paged reads — conversation lists, directory reads, history, message search, and threads — return `next_cursor` to resume via `cursor`, while full exports add `truncated` (with `next_cursor` when older history remains) and mark `incomplete` when any thread could not be expanded.
+Paged reads — conversation lists, directory lookups, channel history, message search, and thread replies — return `next_cursor` to resume via `cursor`. Full exports (`slack_get_full_conversation`) add `truncated` + `next_cursor` when older history remains and flag `incomplete` if any thread could not be expanded.
 
-[Tool names, inputs, and responses](docs/API.md)
+Full schemas and return payloads → [**API Reference (`docs/API.md`)**](docs/API.md)
 
 </details>
 
-### Tool profiles
+---
 
-Your agent receives a description of each tool on every turn. A smaller profile saves context without changing permissions.
+## What to ask
 
-<img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 28 percent, read 15 tools at about 3,742 or 55 percent, all 25 tools at about 6,862 or 100 percent">
+- **Morning triage** — *“Check my unreads and `@mentions` since yesterday. Group them into needs-my-reply vs. FYI, and link each thread.”*
+- **Decision archaeology** — *“Search Slack for why we moved off Redis pub/sub last quarter and pull the thread where the tradeoff was settled.”*
+- **Code ↔ incident correlation** — *“Read the latest `#incidents` thread on checkout timeouts and check whether it matches the retry budget in `src/payments.ts`.”*
+- **Support queue** — *“Find questions in `#support` from the past 48 hours with zero replies, oldest first, with direct links.”*
+- **Shift handoff** — *“Summarize unresolved issues in `#oncall` from the last 12 hours: what’s still broken, who owns it, and what’s unowned.”*
 
-## Access and limits
+For recurring checks, save your priority channels, teammates, and time window as a reusable local [workflow profile](docs/USE_CASE_RECIPES.md) for cited briefs on demand — or use [scheduled delivery](https://mcp.revasserlabs.com/pricing?utm_source=readme&utm_medium=github) when your laptop is closed.
 
-**What can it see?** Your Slack access sets the limit. A private app can narrow it further and counts unreads for at most 40 conversations by default. On Slack Free, the browser option uses no app slot. It can’t recover messages outside your history window.
+---
 
-**Can it post as me?** Yes, by default, where Slack permits it. The `--read-only` flag blocks all seven write tools, including reactions and marking messages read. Ask for `slack_session_report` to see counts of reads and attempted writes.
+### Context budget & tool profiles
 
-**Where do messages go?** The server runs locally. Messages it returns enter your AI client’s context, including text from guests and bots. Author labels help your agent tell who wrote what. They can’t guarantee it will ignore instructions in a message.
+Every enabled tool sends its JSON schema to the model on each turn. Pass `--profile essentials` (6 core tools, **72% fewer schema tokens**) or `--profile read` (15 read-only tools, **45% fewer**) to keep context lean.
+
+<p align="center">
+  <img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 28 percent, read 15 tools at about 3,742 or 55 percent, all 25 tools at about 6,862 or 100 percent">
+</p>
+
+---
+
+## Security and limits
+
+- **What can it access?** Only what your Slack account can already see. A private `xoxp-` app narrows access further to explicit OAuth scopes and checks unreads for at most 40 conversations by default (configurable up to 100). On Slack Free, the browser session uses zero app slots and respects your workspace history window.
+- **Can it post as me?** By default, yes, where Slack permits. Passing `--read-only` disables and unregisters all 7 write-path tools (including reactions and marking channels read). Call `slack_session_report` at any time to inspect read and write counts.
+- **How does it handle prompt injection in channels?** Everything runs locally, and returned Slack text enters your AI client’s context window — including messages from external Slack Connect guests and bots. Every message is stamped with an author trust tier (`self`, `internal`, `external`, `bot`), and strict provenance mode holds outbound writes after untrusted text is read.
 
 <p align="center">
   <img src="docs/images/diagram-trust-boundary.svg" width="900" alt="Four authors — you, a colleague, a Slack Connect participant and a relay app — each cross the server’s trust boundary on their own track and are stamped self, internal, external or bot. All four land in one model context beside your own instructions. On the way back out, strict mode holds a send and read-only never registers the write tool.">
 </p>
 
-<a name="provenance-dont-take-my-word-for-it"></a>
+<a id="token-expired--oauth-lifeboat"></a><a name="token-expired--oauth-lifeboat"></a>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/jtalk22/slack-mcp-server/ci.yml?style=flat-square&logo=githubactions&logoColor=white&label=CI&labelColor=1D1C1D)](https://github.com/jtalk22/slack-mcp-server/actions/workflows/ci.yml)&nbsp;[![npm provenance signed](https://img.shields.io/badge/provenance-signed-4A154B?style=flat-square&labelColor=1D1C1D)](#provenance-dont-take-my-word-for-it) &nbsp; [Changelog](CHANGELOG.md)
+- **Session expired or rotated?** Slack rotates browser and desktop session tokens (`xoxc-` / `xoxd-`) periodically. Re-extract fresh credentials with `npx -y @jtalk22/slack-mcp --setup`, call `slack_refresh_tokens` on macOS or Windows, or switch to a scoped `xoxp-` app token via `npx -y @jtalk22/slack-mcp --setup app`.
 
-## Documentation
+<a id="provenance-dont-take-my-word-for-it"></a><a name="provenance-dont-take-my-word-for-it"></a>
 
-<a name="token-expired--oauth-lifeboat"></a>
+- **Signed supply-chain provenance** — Every npm release and multi-arch `ghcr.io` container is built on GitHub Actions via OIDC with Sigstore provenance attestations. Verify locally with `npm audit signatures`.
 
-**Guides** · [Setup](docs/SETUP.md) · [Recipes](docs/USE_CASE_RECIPES.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+---
 
-**Reference** · [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](.github/SECURITY.md)
+## Architecture & documentation
 
-**Project** · [Roadmap](docs/ROADMAP.md) · [Contribute](.github/CONTRIBUTING.md) · [MIT license](LICENSE)
+- **How it works** · [Two ways into Slack](docs/ARCHITECTURE.md#two-ways-into-slack) · [Local and hosted](docs/DEPLOYMENT-MODES.md#mode-matrix) · Supports [MCP 2026-07-28 and all 2025 revisions](test/mcp-era.test.js)
+- **Guides** · [Setup](docs/SETUP.md) · [Workflow recipes](docs/USE_CASE_RECIPES.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Compatibility](docs/COMPATIBILITY.md)
+- **Reference** · [API schemas](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Security policy](.github/SECURITY.md) · [Changelog](CHANGELOG.md)
+- **Project** · [Roadmap](docs/ROADMAP.md) · [Contributing](.github/CONTRIBUTING.md) · [MIT License](LICENSE) · [Open an issue](https://github.com/jtalk22/slack-mcp-server/issues/new/choose)
 
-**Feedback** · Missing a platform, client, or edge case? [Open an issue](https://github.com/jtalk22/slack-mcp-server/issues/new/choose)
+<br>
 
-<sub>Not affiliated with Slack · <a href="https://github.com/jtalk22/slack-mcp-server">Star on GitHub</a></sub>
+<p align="center">
+  <sub>Not affiliated with Slack Technologies, LLC &nbsp;·&nbsp; <a href="https://github.com/jtalk22/slack-mcp-server">Star on GitHub ★</a></sub>
+</p>

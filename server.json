@@ -17,7 +17,7 @@
     "url": "https://github.com/jtalk22/slack-mcp-server",
     "source": "github"
   },
-  "version": "5.7.0",
+  "version": "5.7.1",
   "remotes": [
     {
       "type": "streamable-http",
@@ -28,20 +28,20 @@
     {
       "registryType": "npm",
       "identifier": "@jtalk22/slack-mcp",
-      "version": "5.7.0",
+      "version": "5.7.1",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
-          "description": "Slack xoxc- token from a browser session, or an xoxp- token from your own Slack app (which needs no cookie)",
+          "description": "Slack xoxc- session token, or an xoxp- / xoxe.xoxp- user token from your own Slack app (needs no cookie). Optional on macOS and Windows when extracted locally via --setup from Slack Desktop or Chrome.",
           "isRequired": false,
           "format": "string",
           "isSecret": true,
           "name": "SLACK_TOKEN"
         },
         {
-          "description": "Slack xoxd- cookie from a browser session; leave unset with an xoxp- token",
+          "description": "Slack xoxd- session cookie; leave unset when using an xoxp- / xoxe.xoxp- app token or local --setup extraction",
           "isRequired": false,
           "format": "string",
           "isSecret": true,
@@ -51,21 +51,21 @@
     },
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/jtalk22/slack-mcp-server:5.7.0",
+      "identifier": "ghcr.io/jtalk22/slack-mcp-server:5.7.1",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
-          "description": "Slack xoxc- token from a browser session, or an xoxp- token from your own Slack app (which needs no cookie)",
+          "description": "Slack xoxc- session token, or an xoxp- / xoxe.xoxp- user token from your own Slack app (which needs no cookie)",
           "isRequired": false,
           "format": "string",
           "isSecret": true,
           "name": "SLACK_TOKEN"
         },
         {
-          "description": "Slack xoxd- cookie from a browser session; leave unset with an xoxp- token",
+          "description": "Slack xoxd- session cookie; leave unset with an xoxp- / xoxe.xoxp- app token",
           "isRequired": false,
           "format": "string",
           "isSecret": true,
