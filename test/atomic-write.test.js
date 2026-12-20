@@ -126,3 +126,42 @@ test("no module in lib/ calls renameSync except the retrying helper", () => {
   assert.deepEqual(direct, [],
     "use atomicWriteSync or renameSyncWithRetry from lib/atomic-write.js, so a Windows file lock is retried");
 });
+
+
+// The temp file is what a local user can read: it exists with the store's bytes
+// before the rename makes it the store. It must be 0600 from the moment it is
+// created, not after the chmod that follows the write.
+function observeTempMode() {
+  const realWrite = fs.writeFileSync;
+  const observed = [];
+  fs.writeFileSync = (file, data, opts) => {
+    const result = realWrite(file, data, opts);
+    observed.push({ path: String(file), mode: fs.statSync(String(file)).mode & 0o777 });
+    return result;
+  };
+  syncBuiltinESMExports();
+  return {
+    observed,
+    restore() {
+      fs.writeFileSync = realWrite;
+      syncBuiltinESMExports();
+    },
+  };
+}
+
+test("the temp file is created 0600, before the rename commits it", () => {
+  const previousUmask = process.umask(0o022); // the common default: 0644 for a plain write
+  const dir = freshDir();
+  const target = join(dir, "tokens.json");
+  const watcher = observeTempMode();
+  try {
+    atomicWriteSync(target, JSON.stringify({ token: "xoxc-secret", cookie: "xoxd-secret" }));
+  } finally {
+    watcher.restore();
+    process.umask(previousUmask);
+  }
+  assert.equal(watcher.observed.length, 1, "one temp file was written");
+  const mode = watcher.observed[0].mode;
+  assert.equal(mode & 0o077, 0, `temp file mode 0${mode.toString(8)} lets another user read it`);
+  assert.equal(fs.statSync(target).mode & 0o077, 0, "the committed file is 0600");
+});
