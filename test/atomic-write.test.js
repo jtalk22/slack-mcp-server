@@ -154,13 +154,20 @@ test("the temp file is created 0600, before the rename commits it", () => {
   const dir = freshDir();
   const target = join(dir, "tokens.json");
   const watcher = observeTempMode();
+  const payload = JSON.stringify({ token: "xoxc-secret", cookie: "xoxd-secret" });
   try {
-    atomicWriteSync(target, JSON.stringify({ token: "xoxc-secret", cookie: "xoxd-secret" }));
+    atomicWriteSync(target, payload);
   } finally {
     watcher.restore();
     process.umask(previousUmask);
   }
   assert.equal(watcher.observed.length, 1, "one temp file was written");
+  if (process.platform === "win32") {
+    // Windows has no POSIX mode bits: the OS ignores `mode` and the chmod is skipped, so the
+    // guarantee there is the ACL the directory gives the file, not 0600. Assert the write itself.
+    assert.equal(readFileSync(target, "utf8"), payload, "the write still lands on Windows");
+    return;
+  }
   const mode = watcher.observed[0].mode;
   assert.equal(mode & 0o077, 0, `temp file mode 0${mode.toString(8)} lets another user read it`);
   assert.equal(fs.statSync(target).mode & 0o077, 0, "the committed file is 0600");
