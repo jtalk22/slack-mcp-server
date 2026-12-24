@@ -41,6 +41,7 @@ function takeOperand(flag, rawArgs, index) {
 const args = [];
 let cliProfile = null;
 let cliTools = null;
+let cliDraftWrites = false;
 for (let i = 0; i < rawArgs.length; i++) {
   const arg = rawArgs[i];
   if (arg === "--profile") {
@@ -53,6 +54,9 @@ for (let i = 0; i < rawArgs.length; i++) {
     i++;
   } else if (arg.startsWith("--tools=")) {
     cliTools = arg.slice("--tools=".length);
+  } else if (arg === "--draft-writes" || arg === "--draft-only") {
+    cliDraftWrites = true;
+    args.push(arg);
   } else {
     args.push(arg);
   }
@@ -61,6 +65,7 @@ const childEnv = {
   ...process.env,
   ...(cliProfile !== null ? { SLACK_MCP_PROFILE: cliProfile } : {}),
   ...(cliTools !== null ? { SLACK_MCP_TOOLS: cliTools } : {}),
+  ...(cliDraftWrites ? { SLACK_MCP_DRAFT_WRITES: "1" } : {}),
 };
 
 const WIZARD_ARGS = new Set([

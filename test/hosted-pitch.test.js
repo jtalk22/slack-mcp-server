@@ -57,9 +57,22 @@ test("no surface states a price, a plan name or a quota", () => {
   }
 });
 
-test("every link is tagged with the surface it sits on", () => {
-  assert.equal(hostedUrl("cli_help"), "https://mcp.revasserlabs.com/?utm_source=cli_help&utm_medium=npm");
+test("every link points directly to 1-click /setup and is tagged with the surface it sits on", () => {
+  assert.equal(hostedUrl("cli_help"), "https://mcp.revasserlabs.com/setup?utm_source=cli_help&utm_medium=npm");
   assert.equal(new Set(HOSTED_SURFACES.map(hostedUrl)).size, HOSTED_SURFACES.length);
+  for (const surface of HOSTED_SURFACES) {
+    assert.match(hostedUrl(surface), /^https:\/\/mcp\.revasserlabs\.com\/setup\?utm_source=/);
+  }
+});
+
+test("when hosted Slack OAuth is live, every surface highlights 1-click cookie-free Slack OAuth and scheduled 8am briefs", () => {
+  for (const surface of HOSTED_SURFACES) {
+    const text = hostedPitch(surface, { oauthLive: true }).join(" ");
+    assert.match(text, /1[- ]click/i, `${surface}: mentions 1-click`);
+    assert.match(text, /cookie-free Slack OAuth/i, `${surface}: mentions cookie-free Slack OAuth`);
+    assert.match(text, /8am/i, `${surface}: mentions 8am briefs`);
+    assert.ok(text.includes("https://mcp.revasserlabs.com/setup?utm_source="), `${surface}: links to /setup`);
+  }
 });
 
 test("a surface nobody defined is an error, not a silent blank", () => {
@@ -75,6 +88,7 @@ test("the claim pattern catches each wording that was found in the package", () 
     "Hosted tier bypasses Chrome entirely:",
     "permanent OAuth (no 2-week token rotation)",
     "NEED PERMANENCE LATER?",
+    "connects in 1 click through cookie-free Slack OAuth",
   ]) {
     assert.match(claim, HOSTED_PERMANENCE_CLAIM, claim);
   }
@@ -91,9 +105,9 @@ test("the real --help prints the schedule and live Slack OAuth pitch, with no pr
   const result = spawnSync(process.execPath, [CLI, "--help"], { encoding: "utf8" });
   const text = `${result.stdout}${result.stderr}`.replace(/\x1b\[[0-9;]*m/g, "");
   assert.match(text, /Hosted tier:/);
-  assert.match(text, /utm_source=cli_help/);
+  assert.match(text, /mcp\.revasserlabs\.com\/setup\?utm_source=cli_help/);
   assert.match(text, /on a schedule/);
-  assert.match(text, /through Slack OAuth with no session to expire/);
+  assert.match(text, /through cookie-free Slack OAuth with no session to expire/);
   assert.doesNotMatch(text, /\$\d/);
 });
 

@@ -8,6 +8,7 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 ## Available now
 
 - 25 local tools across Slack reads (files and canvases included), writes, workflow profiles, and catch-up.
+- Drafts before sends (`draft_only: true` on `slack_send_message`, or operator-enforced `--draft-writes` / `SLACK_MCP_DRAFT_WRITES=1`): resolves the target conversation and thread, summarizes session author/untrusted-context provenance, and returns a verified outbound receipt (`status: "draft_staged"`, `draft_staged: true`, `writes_performed: 0`, `formatted_text`) without posting live to Slack or opening new DMs. Obeys `--read-only` and `SLACK_MCP_WRITE_CHANNELS`, serving as the local preview counterpart to Hosted Safeguard's out-of-band Slack Block Kit human `[Approve & Post]` approval gates.
 - Guarded local file upload (`slack_upload_file`, up to 20 MB) using Slack's external-upload flow (`files.getUploadURLExternal` + `files.completeUploadExternal`), host-checked before local bytes leave the machine, with partial-upload recovery via `complete_file_id` and full `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, and strict-provenance guards.
 - Edit and delete your own messages (`slack_update_message`, `slack_delete_message`): the
   message is read first and changed only when the signed-in user wrote it. Both
@@ -38,13 +39,16 @@ and [changelog](../CHANGELOG.md) describe what is available now.
 
 | Improvement | User benefit | Delivery requirement |
 |---|---|---|
-| Drafts before sends | Have the agent write a reply that you send yourself from Slack | A Slack-native draft, under the same guards as the write tools |
+| Local draft queue export | Review multiple staged `--draft-writes` receipts across a triage run in one pass | Optional local JSON receipt log with `0600` atomic writes, off by default |
 
 These are candidates, not release promises. Specific requests and reproducible
 examples belong in [GitHub issues](https://github.com/jtalk22/slack-mcp-server/issues).
 
-## Recurring workflows
+## Recurring workflows and write governance
 
-The optional [hosted service](https://mcp.revasserlabs.com/workflows?utm_source=roadmap&utm_medium=github) provides
-read-only Shadow Reports, scheduled briefs, shared profiles and signed
-delivery. The local package works independently of that service.
+The optional [hosted service](https://mcp.revasserlabs.com/?utm_source=roadmap&utm_medium=github) connects via
+1-click read-only Slack OAuth (no local cookie rotation) and provides scheduled
+8am push briefs while your laptop is closed, multi-workspace continuity, shared
+team workflow profiles, P-256 signed delivery, and Safeguard out-of-band Slack
+Block Kit human `[Approve & Post]` write-approval gates. The local package works
+independently of that service.

@@ -19,6 +19,8 @@
 
 ## Security
 
+- [Security Policy](../.github/SECURITY.md)
+- [Write Governance & Draft Staging](SECURITY.md)
 - [Prompt-Injection Test Corpus](INJECTION-CORPUS.md)
 
 ## Issue Templates

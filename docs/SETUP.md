@@ -408,15 +408,13 @@ The package also includes local HTTP and self-hosted deployment modes. See [DEPL
 
 ## Hosted alternative
 
-The self-hosted server is complete. Hosted is the continuation path when the workflow must run without you:
+The self-hosted server is complete. Hosted Cloud ([`mcp.revasserlabs.com`](https://mcp.revasserlabs.com/?utm_source=setup_guide&utm_medium=github)) is the continuation path when you want zero local credential upkeep or workflows that run without your laptop open:
 
-- saved profiles run on a schedule, daily or weekly;
-- a hosted model writes the brief and delivers it to Slack or a signed webhook;
-- profiles shared across a small team.
+- connects via **1-click read-only Slack OAuth** (encrypted at rest, with no local browser-cookie extraction or session rotation);
+- runs saved profiles on an edge schedule and delivers **8am push briefs** (email, private DM, team channel, or P-256 signed webhook) while your laptop is closed;
+- supports shared team workflow profiles, multi-workspace continuity, and optional Safeguard Slack Block Kit human write-approval gates.
 
-It connects with the same kind of Slack session this package uses, so Slack can still rotate it there too.
-
-[Hosted free tier and live pricing →](https://mcp.revasserlabs.com/pricing?utm_source=setup_guide&utm_medium=github)
+[Connect via 1-click Slack OAuth →](https://mcp.revasserlabs.com/setup?utm_source=setup_guide&utm_medium=github) · [Hosted free tier and live pricing →](https://mcp.revasserlabs.com/pricing?utm_source=setup_guide&utm_medium=github)
 
 ## Troubleshooting
 

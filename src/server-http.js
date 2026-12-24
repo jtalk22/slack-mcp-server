@@ -15,7 +15,7 @@ import http from 'node:http';
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 
-import { getActiveToolProfile } from "../lib/tools.js";
+import { getActiveToolProfile, isDraftWritesRun } from "../lib/tools.js";
 import { RELEASE_VERSION } from "../lib/public-metadata.js";
 import { createSlackMcpServer, SERVER_NAME } from "../lib/mcp-server.js";
 import { describeAllowedOrigins, isOriginAllowed, parseAllowedOrigins } from "../lib/http-origins.js";
@@ -190,6 +190,9 @@ httpServer.listen(PORT, () => {
   console.log(`${SERVER_NAME} v${SERVER_VERSION} HTTP server running on port ${PORT}`);
   console.log(`MCP endpoint: http://localhost:${PORT}/mcp (stateless; MCP 2026-07-28 and 2025 revisions)`);
   console.log(`Tool profile: ${ACTIVE_TOOLS.profile} (${ACTIVE_TOOLS.tools.length} tools, source: ${ACTIVE_TOOLS.source})`);
+  if (isDraftWritesRun()) {
+    console.log("Draft-writes mode active (--draft-writes / SLACK_MCP_DRAFT_WRITES): outbound sends stage verified draft receipts without posting live to Slack.");
+  }
   if (HTTP_INSECURE) {
     console.warn("WARNING: SLACK_MCP_HTTP_INSECURE=1 enabled. /mcp is unauthenticated and CORS is wildcard.");
   } else {

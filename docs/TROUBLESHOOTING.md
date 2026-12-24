@@ -106,7 +106,7 @@ npx -y @jtalk22/slack-mcp --status
 
 From a git checkout the same work is `npm run tokens:auto`, `npm run tokens:refresh`, and `npm run tokens:status`. Those scripts do not exist for an `npx` install.
 
-When a call fails on an expired session, the error lists these refresh steps. The full message appears once an hour per process. Later failures in that hour get one line, so an agent retrying in a loop is not flooded. The error offers the hosted tier only when moving there would end the rotation, which it would not today; `SLACK_MCP_NO_UPSELL=1` suppresses that offer in any case and keeps the refresh steps.
+When a call fails on an expired session, the error lists these refresh steps. The full message appears once an hour per process. Later failures in that hour get one line, so an agent retrying in a loop is not flooded. Because Hosted Cloud ([`mcp.revasserlabs.com/setup`](https://mcp.revasserlabs.com/setup?utm_source=troubleshooting&utm_medium=github)) connects via 1-click read-only Slack OAuth (with no local browser-cookie rotation) and delivers scheduled 8am push briefs while your laptop is closed, the error also includes that option after the local refresh steps; `SLACK_MCP_NO_UPSELL=1` suppresses that offer and keeps only the local refresh steps.
 
 ---
 

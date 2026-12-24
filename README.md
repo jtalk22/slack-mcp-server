@@ -44,7 +44,7 @@
 | **No app approval queue** | Reuses your local **Slack Desktop** or **Chrome** browser session on macOS and Windows — works on Slack Free without taking an app slot. |
 | **Or bring a scoped Slack app** | Prefer OAuth user scopes enforced by Slack (`xoxp-` or rotating `xoxe.xoxp-`)? One command generates the manifest and stores the token. |
 | **Every MCP client & runtime** | Works over `stdio`, Docker (`ghcr.io`), or stateless Streamable HTTP in **Cursor**, **Claude Code**, **VS Code**, **Windsurf**, **Codex CLI**, and **Gemini CLI**. |
-| **Built for untrusted channels** | `--read-only` strips all 7 write tools, every message carries an origin stamp (`self`, `internal`, `external`, `bot`), and narrow profiles cut token overhead by up to **72%**. |
+| **Built for untrusted channels** | `--read-only` strips all 7 write tools, `--draft-writes` stages verified outbound drafts (`0` live posts), every message carries an origin stamp (`self`, `internal`, `external`, `bot`), and narrow profiles cut token overhead by up to **71%**. |
 
 ---
 
@@ -185,10 +185,10 @@ For recurring checks, save your priority channels, teammates, and time window as
 
 ### Context budget & tool profiles
 
-Every enabled tool sends its JSON schema to the model on each turn. Pass `--tools essentials` (6 core tools, **72% fewer schema tokens**) or `--tools read` (15 read-only tools, **45% fewer**) to keep context lean.
+Every enabled tool sends its JSON schema to the model on each turn. Pass `--tools essentials` (6 core tools, **71% fewer schema tokens**) or `--tools read` (15 read-only tools, **46% fewer**) to keep context lean.
 
 <p align="center">
-  <img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 1,925 tokens or 28 percent, read 15 tools at about 3,742 or 55 percent, all 25 tools at about 6,862 or 100 percent">
+  <img src="docs/images/diagram-schema-budget.svg" width="900" alt="Estimated schema tokens per turn by profile: essentials 6 tools at about 2,049 tokens or 29 percent, read 15 tools at about 3,742 or 54 percent, all 25 tools at about 6,986 or 100 percent">
 </p>
 
 ---
@@ -196,7 +196,7 @@ Every enabled tool sends its JSON schema to the model on each turn. Pass `--tool
 ## Security and limits
 
 - **What can it access?** Only what your Slack account can already see. A private `xoxp-` app narrows access further to explicit OAuth scopes and checks unreads for at most 40 conversations by default (configurable up to 100). On Slack Free, the browser session uses zero app slots and respects your workspace history window.
-- **Can it post as me?** By default, yes, where Slack permits. Passing `--read-only` disables and unregisters all 7 write-path tools (including reactions and marking channels read). Call `slack_session_report` at any time to inspect read and write counts.
+- **Can it post as me?** By default, yes, where Slack permits. Passing `--read-only` disables and unregisters all 7 write-path tools (including reactions and marking channels read); passing `--draft-writes` (or `draft_only: true` on `slack_send_message`) previews and stages a verified outbound receipt (`writes_performed: 0, draft_staged: true`) without posting live to Slack. Call `slack_session_report` at any time to inspect read, write, and staged-draft counts.
 - **How does it handle prompt injection in channels?** Everything runs locally, and returned Slack text enters your AI client’s context window — including messages from external Slack Connect guests and bots. Every message is stamped with an author trust tier (`self`, `internal`, `external`, `bot`), and strict provenance mode holds outbound writes after untrusted text is read.
 
 <p align="center">

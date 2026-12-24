@@ -871,6 +871,8 @@ async function showHelp() {
   print();
   print(`${colors.bold}Usage:${colors.reset}`);
   print("  npx -y @jtalk22/slack-mcp             Start MCP server (stdio)");
+  print("  npx -y @jtalk22/slack-mcp --read-only Start MCP server with all write tools disabled");
+  print("  npx -y @jtalk22/slack-mcp --draft-writes   Stage outbound sends as verified drafts (0 live posts)");
   print("  npx -y @jtalk22/slack-mcp --setup     Interactive token setup wizard");
   print("  npx -y @jtalk22/slack-mcp --setup app Connect with a Slack app you create in your own workspace");
   print("                                        (add --write to include the write scopes)");

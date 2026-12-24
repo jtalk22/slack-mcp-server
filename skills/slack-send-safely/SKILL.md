@@ -24,8 +24,14 @@ MCP destructive annotation, so a client can ask before it runs.
 2. Before sending, show the user the exact text and the destination, unless
    the user dictated both.
 3. `slack_send_message` takes `channel_id` and `text`. `channel_id` accepts a
-   channel ID, a DM ID, or a user ID, which the server resolves to a DM. Pass
-   `thread_ts` to reply inside a thread instead of posting to the channel.
+   channel ID, a DM ID, `#channel`, `@handle`, a Slack message link, or a user ID
+   (which live sends resolve to a DM). Pass `thread_ts` (or a message link) to
+   reply inside a thread instead of posting top-level. Pass `draft_only: true`
+   to preview and stage a verified outbound receipt (`status: "draft_staged"`,
+   `draft_staged: true`, `writes_performed: 0`, resolved `channel`, `thread_ts`,
+   `formatted_text`, and `provenance` summary) without posting live to Slack. If
+   the operator started the server with `--draft-writes` or
+   `SLACK_MCP_DRAFT_WRITES=1`, every send stages a draft receipt automatically.
 4. When offered, `slack_conversations_mark` changes what the user sees as
    unread in Slack. It marks everything at or before `timestamp` as read.
 5. When offered, `slack_update_message` and `slack_delete_message` change or
