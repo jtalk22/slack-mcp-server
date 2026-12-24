@@ -92,17 +92,24 @@ test("first message in the window is long-form; subsequent ones are throttled on
 });
 
 test("while the hosted tier connects with a Slack session, a dead session is answered with the self-fix and nothing else", () => {
-  // The default: PUBLIC_METADATA.hostedSlackOAuthLive is false. Moving to the
-  // hosted tier would not end the rotation that caused this error, so it is
-  // not offered here, in the long form or the short one.
+  // When hostedOAuthLive is false, moving to the hosted tier would not end the
+  // rotation that caused this error, so it is not offered in either form.
   resetLifeboatThrottle();
-  const long = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_000_000 });
+  const long = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_000_000, hostedOAuthLive: false });
   assert.ok(long.self_fix, "self_fix present");
   assert.equal(long.hosted_option, undefined, "no hosted option");
   assert.ok(!JSON.stringify(long).includes("revasserlabs"), "no hosted link anywhere in the payload");
-  const short = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_000_001 });
+  const short = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_000_001, hostedOAuthLive: false });
   assert.equal(short.throttled, true);
   assert.ok(!short.message.includes("revasserlabs"), "the one-line form has no hosted link either");
+});
+
+test("default PUBLIC_METADATA.hostedSlackOAuthLive (true) includes hosted_option after self_fix", () => {
+  resetLifeboatThrottle();
+  const def = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_500_000 });
+  assert.ok(def.self_fix, "self_fix present by default");
+  assert.ok(def.hosted_option, "hosted_option enabled by default now that hosted Slack OAuth is live");
+  assert.ok(def.hosted_option.includes("utm_campaign=token_death"));
 });
 
 test("once the hosted tier connects through Slack OAuth, the hosted option follows the self-fix", () => {

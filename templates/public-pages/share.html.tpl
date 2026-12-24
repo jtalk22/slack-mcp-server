@@ -100,7 +100,7 @@
 <body>
   <main class="wrap">
     <h1>Slack MCP Server</h1>
-    <p class="sub">Slack for your AI agent — no OAuth, no admin, no app to register. Self-host {{SELF_HOSTED_TOOL_COUNT}} tools for free: {{READ_ONLY_TOOL_COUNT}} read, {{WRITE_PATH_TOOL_COUNT}} write, {{LOCAL_WORKFLOW_TOOL_COUNT}} local workflow tools. Hosted free tier — workflow continuity + AI catch-up. Sign up no card at <a href="{{CANONICAL_SITE_URL}}">mcp.revasserlabs.com</a>.</p>
+    <p class="sub">Slack for your MCP client — no admin queue on local setup, or 1-click Slack OAuth on Hosted Cloud. Self-host {{SELF_HOSTED_TOOL_COUNT}} tools for free: {{READ_ONLY_TOOL_COUNT}} read, {{WRITE_PATH_TOOL_COUNT}} write, {{LOCAL_WORKFLOW_TOOL_COUNT}} local workflow tools. Hosted free tier — 1-click Slack OAuth, Cloudflare edge 8am briefs, and workflow continuity. Sign up (no card) at <a href="{{CANONICAL_SITE_URL}}/?utm_source=share_hero&amp;utm_medium=web">mcp.revasserlabs.com</a>.</p>
 
     <a class="preview" href="{{GITHUB_REPO_URL}}" rel="noopener">
       <img src="{{SOCIAL_IMAGE_URL}}" alt="Slack MCP Server social preview card">
