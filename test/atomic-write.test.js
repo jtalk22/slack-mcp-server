@@ -175,32 +175,46 @@ test("the temp file is created 0600, before the rename commits it", () => {
 
 test("a pre-existing wider-mode temp file or symlink at the temp path is replaced with a fresh 0600 inode", () => {
   const dir = freshDir();
-  const target = join(dir, "tokens.json");
-  const tempPath = `${target}.${process.pid}.tmp`;
-  const bystander = join(dir, "bystander.txt");
-  writeFileSync(bystander, "untouched");
+  const targetStale = join(dir, "tokens-stale.json");
+  const tempStale = `${targetStale}.${process.pid}.tmp`;
 
   // Case 1: stale 0644 regular file left behind at <target>.<pid>.tmp
-  writeFileSync(tempPath, "stale", { mode: 0o644 });
+  writeFileSync(tempStale, "stale", { mode: 0o644 });
   if (process.platform !== "win32") {
-    fs.chmodSync(tempPath, 0o644);
+    fs.chmodSync(tempStale, 0o644);
   }
   const watcher = observeTempMode();
   try {
-    atomicWriteSync(target, '{"secret":"fresh"}');
+    atomicWriteSync(targetStale, '{"secret":"fresh"}');
   } finally {
     watcher.restore();
   }
-  assert.equal(readFileSync(target, "utf8"), '{"secret":"fresh"}');
-  if (process.platform !== "win32") {
-    assert.equal(watcher.observed[0].mode & 0o077, 0, "stale 0644 temp inode was replaced at 0600 before write");
-    assert.equal(fs.statSync(target).mode & 0o077, 0);
+  const fdStale = fs.openSync(targetStale, "r");
+  try {
+    assert.equal(readFileSync(fdStale, "utf8"), '{"secret":"fresh"}');
+    if (process.platform !== "win32") {
+      assert.equal(watcher.observed[0].mode & 0o077, 0, "stale 0644 temp inode was replaced at 0600 before write");
+      assert.equal(fs.fstatSync(fdStale).mode & 0o077, 0);
+    }
+  } finally {
+    fs.closeSync(fdStale);
+  }
 
+  if (process.platform !== "win32") {
     // Case 2: pre-planted symlink at <target>.<pid>.tmp is unlinked, never followed
-    fs.symlinkSync(bystander, tempPath);
-    atomicWriteSync(target, '{"secret":"no-symlink-follow"}');
+    const targetLink = join(dir, "tokens-link.json");
+    const tempLink = `${targetLink}.${process.pid}.tmp`;
+    const bystander = join(dir, "bystander.txt");
+    writeFileSync(bystander, "untouched");
+    fs.symlinkSync(bystander, tempLink);
+    atomicWriteSync(targetLink, '{"secret":"no-symlink-follow"}');
     assert.equal(readFileSync(bystander, "utf8"), "untouched", "symlink target must never be overwritten");
-    assert.equal(readFileSync(target, "utf8"), '{"secret":"no-symlink-follow"}');
-    assert.equal(fs.statSync(target).mode & 0o077, 0);
+    const fdLink = fs.openSync(targetLink, "r");
+    try {
+      assert.equal(readFileSync(fdLink, "utf8"), '{"secret":"no-symlink-follow"}');
+      assert.equal(fs.fstatSync(fdLink).mode & 0o077, 0);
+    } finally {
+      fs.closeSync(fdLink);
+    }
   }
 });
