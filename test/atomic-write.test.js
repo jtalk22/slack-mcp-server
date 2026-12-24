@@ -126,3 +126,95 @@ test("no module in lib/ calls renameSync except the retrying helper", () => {
   assert.deepEqual(direct, [],
     "use atomicWriteSync or renameSyncWithRetry from lib/atomic-write.js, so a Windows file lock is retried");
 });
+
+
+// The temp file is what a local user can read: it exists with the store's bytes
+// before the rename makes it the store. It must be 0600 from the moment it is
+// created, not after the chmod that follows the write.
+function observeTempMode() {
+  const realWrite = fs.writeFileSync;
+  const observed = [];
+  fs.writeFileSync = (file, data, opts) => {
+    const result = realWrite(file, data, opts);
+    observed.push({ path: String(file), mode: fs.statSync(String(file)).mode & 0o777 });
+    return result;
+  };
+  syncBuiltinESMExports();
+  return {
+    observed,
+    restore() {
+      fs.writeFileSync = realWrite;
+      syncBuiltinESMExports();
+    },
+  };
+}
+
+test("the temp file is created 0600, before the rename commits it", () => {
+  const previousUmask = process.umask(0o022); // the common default: 0644 for a plain write
+  const dir = freshDir();
+  const target = join(dir, "tokens.json");
+  const watcher = observeTempMode();
+  const payload = JSON.stringify({ token: "xoxc-secret", cookie: "xoxd-secret" });
+  try {
+    atomicWriteSync(target, payload);
+  } finally {
+    watcher.restore();
+    process.umask(previousUmask);
+  }
+  assert.equal(watcher.observed.length, 1, "one temp file was written");
+  if (process.platform === "win32") {
+    // Windows has no POSIX mode bits: the OS ignores `mode` and the chmod is skipped, so the
+    // guarantee there is the ACL the directory gives the file, not 0600. Assert the write itself.
+    assert.equal(readFileSync(target, "utf8"), payload, "the write still lands on Windows");
+    return;
+  }
+  const mode = watcher.observed[0].mode;
+  assert.equal(mode & 0o077, 0, `temp file mode 0${mode.toString(8)} lets another user read it`);
+  assert.equal(fs.statSync(target).mode & 0o077, 0, "the committed file is 0600");
+});
+
+test("a pre-existing wider-mode temp file or symlink at the temp path is replaced with a fresh 0600 inode", () => {
+  const dir = freshDir();
+  const targetStale = join(dir, "tokens-stale.json");
+  const tempStale = `${targetStale}.${process.pid}.tmp`;
+
+  // Case 1: stale 0644 regular file left behind at <target>.<pid>.tmp
+  writeFileSync(tempStale, "stale", { mode: 0o644 });
+  if (process.platform !== "win32") {
+    fs.chmodSync(tempStale, 0o644);
+  }
+  const watcher = observeTempMode();
+  try {
+    atomicWriteSync(targetStale, '{"secret":"fresh"}');
+  } finally {
+    watcher.restore();
+  }
+  const fdStale = fs.openSync(targetStale, "r");
+  try {
+    assert.equal(readFileSync(fdStale, "utf8"), '{"secret":"fresh"}');
+    if (process.platform !== "win32") {
+      assert.equal(watcher.observed[0].mode & 0o077, 0, "stale 0644 temp inode was replaced at 0600 before write");
+      assert.equal(fs.fstatSync(fdStale).mode & 0o077, 0);
+    }
+  } finally {
+    fs.closeSync(fdStale);
+  }
+
+  if (process.platform !== "win32") {
+    // Case 2: pre-planted symlink at <target>.<pid>.tmp is unlinked, never followed
+    const targetLink = join(dir, "tokens-link.json");
+    const tempLink = `${targetLink}.${process.pid}.tmp`;
+    const bystander = join(dir, "bystander.txt");
+    writeFileSync(bystander, "untouched");
+    fs.symlinkSync(bystander, tempLink);
+    atomicWriteSync(targetLink, '{"secret":"no-symlink-follow"}');
+    assert.equal(readFileSync(bystander, "utf8"), "untouched", "symlink target must never be overwritten");
+    const fdLink = fs.openSync(targetLink, "r");
+    try {
+      assert.equal(readFileSync(fdLink, "utf8"), '{"secret":"no-symlink-follow"}');
+      assert.equal(fs.fstatSync(fdLink).mode & 0o077, 0);
+    } finally {
+      fs.closeSync(fdLink);
+    }
+  }
+});

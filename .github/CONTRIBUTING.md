@@ -74,9 +74,11 @@ author, and this list keeps growing beside the contributors graph.
 
 - **[@devsoniclk](https://github.com/devsoniclk)** — injectable transport and unit coverage for
   `incomplete` and `skipped_threads` in `slack_get_full_conversation`
-  ([#356](https://github.com/jtalk22/slack-mcp-server/pull/356)), plus `truncated`/`next_cursor`
+  ([#356](https://github.com/jtalk22/slack-mcp-server/pull/356)), `truncated`/`next_cursor`
   signalling and cursor resumption for capped exports
-  ([#366](https://github.com/jtalk22/slack-mcp-server/pull/366)).
+  ([#366](https://github.com/jtalk22/slack-mcp-server/pull/366)), and creating `atomicWriteSync`
+  temp files at `0600` before secret bytes hit disk
+  ([#379](https://github.com/jtalk22/slack-mcp-server/pull/379)).
 
 - **[@fredng-missionplus](https://github.com/fredng-missionplus)** — the design of the file and
   canvas reads, from a July 2026 commit in their fork
