@@ -52,15 +52,15 @@
 
 ## Free Local CLI → Keep the Thread Cloud (2-Rung Step-Up Ladder)
 
-Two complete rungs — **never a crippled local CLI, never redundant cloud plumbing**. Start free on your machine for interactive work; step up in one command when continuity, memory, and write governance must keep running while your laptop is closed:
+Two complete rungs — **never a crippled local CLI, never redundant cloud plumbing**. Start free on your machine for interactive work; step up in one command when morning catch-ups, memory, and write approvals must keep running while your laptop is closed:
 
 | | **Rung 1 · Start Free Locally (`npx -y @jtalk22/slack-mcp`)** | **Rung 2 · Step Up to Keep the Thread Cloud ([mcp.revasserlabs.com](https://mcp.revasserlabs.com/?utm_source=readme_bridge&utm_medium=github))** |
 | :--- | :--- | :--- |
-| **When it runs** | Interactive on-demand reads, search, threads & local `slack_catch_me_up` **while your laptop & MCP client are open** | **24/7 on Cloudflare's edge** — autonomous **8:00 AM "what slipped since yesterday" push digests** & unanswered-thread SLA alerts while offline |
-| **Slack auth & workspaces** | Local **Slack Desktop / Chrome** session (`0` app queue, 1 workspace/process) or your own `xoxp-` app | **1-click cookie-free Slack OAuth** across **3–10 workspaces** + **isolated multi-operator team queues** (`0` shared-token DM leaks) |
-| **Memory & cross-tool drift** | Stateless pull within Slack's history window (25 local tools: 15 read-only · 7 write-path · 3 local workflows) | **24/7 Slack Events API → 365-day D1 FTS5 commitment & decision ledger** (surviving Slack Free's 90-day wipe) + **24/7 read-only `Slack × Asana / Linear / GitHub` drift** |
-| **Write governance** | `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, strict provenance & local **`--draft-writes`** preview receipts (`0` live posts) | **Live Slack Block Kit `[Approve & Post]` human write gates** (`X-Slack-Signature`-verified out-of-band DM cards) + **P-256 signed audit ledger** |
-| **Pricing & free taste** | **$0 forever (MIT)** | **5 free 8am push briefs + 7-day rolling ledger** (no card) → **$19/mo** Individual (3 workspaces) · **$49/mo** Small Team (5 seats, 5 workspaces) · **$149/mo** Safeguard · **[Start in 1 click →](https://mcp.revasserlabs.com/setup?from=cli&utm_source=readme_bridge&utm_medium=github)** |
+| **When it runs** | Interactive on-demand reads, search, threads & local `slack_catch_me_up` **while your laptop & MCP client are open** | **8am morning note on what slipped** + unanswered-thread alerts while your laptop and client are closed |
+| **Slack sign-in & workspaces** | Local **Slack Desktop / Chrome** session (`0` app queue, 1 workspace/process) or your own `xoxp-` app | **1-click read-only Slack sign-in** *(no bot to install by default; workspaces that require app approval may still ask an admin)* across **3–10 workspaces** + isolated team queues |
+| **Memory & ticket drift** | Stateless pull within Slack's history window (25 local tools: 15 read-only · 7 write-path · 3 local workflows) | **Remembers promises and decisions for 365 days** *(Slack's free plan hides messages after 90 days)* + **checks promises against Asana, Linear, or GitHub** |
+| **Write approvals** | `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, strict provenance & local **`--draft-writes`** preview receipts (`0` live posts) | **A person approves AI posts in Slack** (`[Approve & Post]` / `[Reject]` cards in Slack before anything posts) + signed audit log |
+| **Pricing & free week** | **$0 forever (MIT)** | **Free for a week of mornings** (5 free 8am notes + 7-day memory, no card) → **$19/mo** Individual (3 workspaces) · **$49/mo** Small Team (5 seats, 5 workspaces) · **$149/mo** Safeguard · **[Start free in 1 click →](https://mcp.revasserlabs.com/setup?from=cli&utm_source=readme_bridge&utm_medium=github)** |
 
 > **Already saved local profiles? Carry them to Keep the Thread Cloud in 1 command** *(transmits only profile name, channel IDs, and cadence — never tokens or cookies)*:
 > ```sh
