@@ -120,6 +120,21 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.8.0] - 2026-12-24
+
+### Drafts before sends (`--draft-writes`), 1-click `--cloud` profile handoff, and the 2-rung local-to-cloud step-up ladder
+
+Adds verified outbound draft staging (`draft_only: true` on `slack_send_message` and process-wide `--draft-writes` / `SLACK_MCP_DRAFT_WRITES=1`) so an operator or calling model can preview resolved conversation targets, thread replies, formatted message text, and session provenance counts (`writes_performed: 0, draft_staged: true`) without posting live to Slack or opening new DMs; adds `npx @jtalk22/slack-mcp --cloud` and non-sensitive receipt links to carry local workflow profiles (`profile`, `channels`, `cadence` — zero tokens or secrets) into 1-click Slack OAuth on Keep the Thread Cloud (`https://mcp.revasserlabs.com/setup`); retires stale browser-cookie rotation claims in `docs/SETUP.md` and `docs/TROUBLESHOOTING.md`; and reframes `README.md` and `index.html` around the 2-rung Free Local CLI to Keep the Thread Cloud step-up ladder. The local tool surface remains 25 tools (15 read-only, 7 write-path, 3 local workflow).
+
+### Added
+
+- **Drafts before sends (`draft_only` and `--draft-writes` / `SLACK_MCP_DRAFT_WRITES=1`)** (`lib/tools.js`, `lib/handlers.js`, `src/cli.js`, `src/server.js`, `src/server-http.js`, `src/web-server.js`, `workers/mcp-worker.js`, `docs/API.md`, `docs/ROADMAP.md`, `docs/SECURITY.md`, `.github/SECURITY.md`, `test/draft-writes.test.js`). `slack_send_message` now accepts an optional `draft_only: true` boolean parameter, and the server accepts `--draft-writes` (or `SLACK_MCP_DRAFT_WRITES=1`) as an asymmetric operator floor that `draft_only: false` cannot bypass. Staged calls resolve `#channel`, `@handle`, and Slack thread permalinks, summarize session provenance and strict-hold readiness, increment `drafts_staged` on `slack_session_report`, and return `status: "draft_staged"`, `draft_staged: true`, and `writes_performed: 0` without calling `chat.postMessage` or `conversations.open` (#382).
+- **1-command `--cloud` local profile handoff and step-up receipt links** (`src/cli.js`, `scripts/setup-wizard.js`, `lib/hosted-pitch.js`, `lib/workflow-store.js`, `lib/handlers.js`, `workers/mcp-worker.js`, `test/cloud-step-up.test.js`). `npx @jtalk22/slack-mcp --cloud` inspects saved local workflow profiles in `~/.slack-mcp-workflows.json` (never reading or transmitting tokens, cookies, or secrets) and prints prefilled 1-click setup URLs (`https://mcp.revasserlabs.com/setup?from=cli&profile=...&channels=...&cadence=...&utm_source=cli_cloud_flag`). `slack_workflow_save` and staged draft receipts include single-line `cloud_step_up_url` and `next_step` fields pointing to Keep the Thread Cloud and Hosted Safeguard, suppressed automatically when `SLACK_MCP_NO_UPSELL=1` is set.
+
+### Changed
+
+- **2-rung Free Local CLI to Keep the Thread Cloud step-up ladder and Slack OAuth setup docs** (`README.md`, `templates/public-pages/index.html.tpl`, `index.html`, `docs/SETUP.md`, `docs/TROUBLESHOOTING.md`, `lib/hosted-pitch.js`, `lib/lifeboat.js`, `test/hosted-pitch.test.js`, `test/lifeboat.test.js`). Retires outdated documentation stating that Hosted Cloud relied on rotating browser cookies, points all CLI recovery and `token_death` lifeboat links directly to 1-click cookie-free Slack OAuth on `https://mcp.revasserlabs.com/setup`, and clarifies the boundary between Rung 1 (free local on-demand MCP while your laptop is open) and Rung 2 (Keep the Thread Cloud: 24/7 Slack Events ingestion into 365-day commitment and decision memory, autonomous 8am push digests and SLA alerts while offline, multi-workspace and isolated multi-operator team queues, 24/7 cross-tool ticket drift, and out-of-band Slack Block Kit `[Approve & Post]` human write gates) (#382).
+
 ## [5.7.2] - 2026-12-24
 
 ### Exclusive `0600` atomic token writes, live Hosted Cloud Slack OAuth parity, and CLI flag fixes
@@ -1810,7 +1825,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.2...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.8.0...HEAD
+[5.8.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.2...v5.8.0
 [5.7.2]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.1...v5.7.2
 [5.7.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.0...v5.7.1
 [5.7.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.6.0...v5.7.0

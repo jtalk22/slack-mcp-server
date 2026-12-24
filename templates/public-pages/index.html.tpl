@@ -122,6 +122,7 @@
     .path:nth-child(2) small { color: var(--signal); }
     .path h3 { margin: 14px 0 0; font-family: var(--body); font-size: clamp(24px, 2.4vw, 36px); font-weight: 600; letter-spacing: -.01em; }
     .path p { color: var(--muted); line-height: 1.65; }
+    .path code { font-family: var(--mono); font-size: 0.92em; color: var(--paper); overflow-wrap: anywhere; }
     .path a { display: inline-block; margin-top: 12px; text-underline-offset: 5px; }
 
     .final { min-height: 70vh; display: flex; align-items: center; text-align: center; }
@@ -284,14 +285,14 @@
 
       <section id="paths">
         <div class="frame section-grid">
-          <div><span class="section-index">03 / ACCESS</span><p class="section-label">Where it runs.</p></div>
+          <div><span class="section-index">03 / ACCESS</span><p class="section-label">Two-rung step-up ladder.</p></div>
           <div class="section-copy">
             <h2>Local or hosted.</h2>
-            <p><a href="https://docs.slack.dev/ai/slack-mcp-server/">Slack's official MCP server</a> is an app your workspace admin approves; use it when your organisation wants a sanctioned integration, and on Enterprise Grid. This project runs locally from the browser session you already have, or hosted, on a schedule.</p>
+            <p><a href="https://docs.slack.dev/ai/slack-mcp-server/">Slack's official MCP server</a> is an app your workspace admin approves; use it when your organisation wants a sanctioned integration, and on Enterprise Grid. This project gives you a clear two-rung step-up ladder: start free locally while your laptop is open, and step up to Keep the Thread Cloud in one command when continuity and write governance must keep running while your laptop is closed.</p>
             <img class="diagram" src="docs/images/diagram-oauth-comparison.svg" alt="Two paths into Slack: a managed integration path and the local browser-session path">
             <div class="decision">
-              <article class="path"><small>LOCAL / MIT / FREE</small><h3>Move now.</h3><p>One-command setup, existing browser permissions, the full current tool surface, and the runtime on your machine. Best for interactive, operator-driven work.</p><a href="{{SETUP_URL}}">Run local setup →</a></article>
-              <article class="path"><small>HOSTED CLOUD</small><h3>Have the brief waiting at 8am.</h3><p>1-click read-only Slack OAuth, Shadow Reports, Cloudflare edge-scheduled 8am briefs, shared workflow profiles, and P-256 signed delivery — running while your laptop is closed with zero local processes.</p><a href="{{CANONICAL_SITE_URL}}/?utm_source=gh_pages&utm_medium=web">Start free on Cloud →</a></article>
+              <article class="path"><small>RUNG 1 · START FREE LOCALLY ($0 MIT)</small><h3>Move now.</h3><p><code>npx -y @jtalk22/slack-mcp</code> — instant on-demand Slack unreads, full threads, workspace search, local <code>slack_catch_me_up</code> profiles, and <code>--draft-writes</code> outbound staging while your laptop and MCP client stay open.</p><a href="{{SETUP_URL}}">Run local setup →</a></article>
+              <article class="path"><small>RUNG 2 · KEEP THE THREAD CLOUD (5 FREE 8AM BRIEFS → $19 / $49 / $149)</small><h3>Have the brief waiting at 8am.</h3><p>What a closed laptop cannot do: 1-click cookie-free Slack OAuth, 24/7 Slack Events API into 365-day commitment &amp; decision memory (surviving Slack Free's 90-day wipe), autonomous 8am &ldquo;what slipped since yesterday&rdquo; push digests &amp; SLA alerts, 3–10 workspaces &amp; isolated multi-operator team queues, 24/7 Slack &times; Asana/Linear/GitHub drift, and live Slack Block Kit <code>[Approve &amp; Post]</code> human write gates.</p><p><strong>Carry local profiles over in 1 click:</strong> <code>npx -y @jtalk22/slack-mcp --cloud</code></p><a href="{{CANONICAL_SITE_URL}}/setup?from=cli&amp;utm_source=gh_pages&amp;utm_medium=web">Step up to Keep the Thread Cloud →</a></article>
             </div>
           </div>
         </div>

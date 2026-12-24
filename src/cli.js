@@ -72,6 +72,7 @@ const WIZARD_ARGS = new Set([
   "--setup", "setup",
   "--status", "status",
   "--doctor", "doctor",
+  "--cloud", "cloud",
   "--version", "-v",
   "--help", "-h", "help",
 ]);
