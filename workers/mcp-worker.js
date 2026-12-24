@@ -7,7 +7,7 @@
 
 // Release version. The worker is a self-contained bundle (no lib/ import), so
 // this literal is gated by scripts/check-version-parity.js against package.json.
-const WORKER_VERSION = "5.7.2";
+const WORKER_VERSION = "5.8.0";
 
 // 2025-era revisions this hand-rolled JSON-RPC endpoint speaks. A client's
 // requested revision is echoed when supported; otherwise the oldest common one.
@@ -1127,6 +1127,7 @@ async function handleToolCall(name, args, env, queryParams) {
         const reqDraftOnly = args.draft_only === true || ["1", "true", "yes", "on"].includes(String(args.draft_only ?? "").trim().toLowerCase());
         if (envDraftMode || reqDraftOnly) {
           const formattedText = String(args.text ?? "").replace(/\r\n?/g, "\n");
+          const allowStepUp = String(env?.SLACK_MCP_NO_UPSELL ?? "").trim() !== "1";
           return {
             content: [{
               type: "text",
@@ -1141,6 +1142,12 @@ async function handleToolCall(name, args, env, queryParams) {
                 text: String(args.text ?? ""),
                 formatted_text: formattedText,
                 message: formattedText,
+                ...(allowStepUp
+                  ? {
+                      cloud_step_up_url: "https://mcp.revasserlabs.com/pricing?from=cli_draft&utm_source=draft_writes",
+                      next_step: "Need out-of-band Slack Block Kit [Approve & Post] human write gates + P-256 signed audit logs? Step up to Hosted Safeguard.",
+                    }
+                  : {}),
               }, null, 2)
             }]
           };

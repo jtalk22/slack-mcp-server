@@ -40,7 +40,8 @@ import { isAppToken, describeCredentialKind, SETUP_APP_COMMAND, WRITE_SCOPES } f
 import { authTest, readSecret, runAppSetup, scopeSummaryLines } from "../lib/app-setup.js";
 import { saveOAuthRefreshGrant } from "../lib/oauth-refresh.js";
 import { readWriteAllowlist, WRITE_CHANNELS_ENV } from "../lib/write-allowlist.js";
-import { hostedPitch } from "../lib/hosted-pitch.js";
+import { hostedPitch, formatCloudStepUpLines } from "../lib/hosted-pitch.js";
+import { listProfiles as listSavedWorkflowProfiles } from "../lib/workflow-store.js";
 import { resolveGateMode } from "../lib/message-provenance.js";
 import { statSync } from "fs";
 
@@ -880,6 +881,7 @@ async function showHelp() {
   print("  npx -y @jtalk22/slack-mcp --doctor    Run runtime and auth diagnostics");
   print("  npx -y @jtalk22/slack-mcp --doctor --security   ...and report the security posture");
   print("  npx -y @jtalk22/slack-mcp --refresh-tokens   Re-extract from Chrome or Slack Desktop");
+  print("  npx -y @jtalk22/slack-mcp --cloud     Print 1-click Keep the Thread Cloud step-up link for local profiles");
   print("  npx -y @jtalk22/slack-mcp --version   Print version");
   print("  npx -y @jtalk22/slack-mcp --help      Show this help");
   print();
@@ -922,11 +924,21 @@ async function showHelp() {
   for (const line of hostedPitch("cli_help")) print(line);
 }
 
+async function showCloudStepUp() {
+  // Security invariant: --cloud inspects ONLY non-sensitive local workflow profile
+  // metadata (name, channel IDs, summary cadence) and never loads tokens or cookies.
+  const listed = listSavedWorkflowProfiles();
+  const profiles = listed.ok ? listed.profiles : [];
+  for (const line of formatCloudStepUpLines(profiles)) {
+    print(line);
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   // The command may sit anywhere among the flags (`--security --doctor`);
   // modifiers such as --security and --profile are read where they apply.
-  const COMMANDS = new Set(["--setup", "setup", "--status", "status", "--doctor", "doctor", "--version", "-v", "--help", "-h", "help"]);
+  const COMMANDS = new Set(["--setup", "setup", "--status", "status", "--doctor", "doctor", "--cloud", "cloud", "--version", "-v", "--help", "-h", "help"]);
   const command = args.find((a) => COMMANDS.has(a)) ?? args[0];
 
   switch (command) {
@@ -944,6 +956,10 @@ async function main() {
     case '--doctor':
     case 'doctor':
       await runDoctor();
+      return;
+    case '--cloud':
+    case 'cloud':
+      await showCloudStepUp();
       return;
     case '--version':
     case '-v':

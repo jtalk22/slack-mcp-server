@@ -50,19 +50,23 @@
 
 <a id="hosted-cloud-vs-local-cli"></a>
 
-## Hosted Cloud vs. Local CLI
+## Free Local CLI → Keep the Thread Cloud (2-Rung Step-Up Ladder)
 
-Same workflow discipline — choose whether **your machine** or **Cloudflare's edge** runs the work:
+Two complete rungs — **never a crippled local CLI, never redundant cloud plumbing**. Start free on your machine for interactive work; step up in one command when continuity, memory, and write governance must keep running while your laptop is closed:
 
-| | **Local CLI (`npx -y @jtalk22/slack-mcp`)** | **Hosted Cloud ([mcp.revasserlabs.com](https://mcp.revasserlabs.com/?utm_source=readme_bridge&utm_medium=github))** |
+| | **Rung 1 · Start Free Locally (`npx -y @jtalk22/slack-mcp`)** | **Rung 2 · Step Up to Keep the Thread Cloud ([mcp.revasserlabs.com](https://mcp.revasserlabs.com/?utm_source=readme_bridge&utm_medium=github))** |
 | :--- | :--- | :--- |
-| **Runtime** | Local Node.js process (`stdio`, Docker, or HTTP) on your computer | Managed HTTPS & OAuth 2.1 on Cloudflare's global edge (`0` local processes or crons) |
-| **Slack auth** | Reuses local **Slack Desktop / Chrome** session (`0` app queue) or your own `xoxp-` app | **1-click read-only Slack OAuth** (encrypted at rest, no cookie rotation) + optional Asana read connector |
-| **Runs with laptop closed** | No — runs only while your laptop and MCP client stay open | **Yes** — scheduled 08:00 daily or Monday briefs + P-256 signed webhooks on Cloudflare's edge |
-| **Tool surface** | **25 local tools** (15 read-only · 7 write-path · 3 local workflows) | **26 hosted tools** (20 Slack read/write + 6 cloud workflow & continuity reports) |
-| **Best for & cost** | Personal interactive triage & full local ownership · **$0 (MIT)** | Remote connectors (Claude, Cursor, VS Code, Codex, Gemini), 8am scheduled briefs & shared team profiles · **[Start free (no card) →](https://mcp.revasserlabs.com/signup?utm_source=readme_bridge&utm_medium=github)** |
+| **When it runs** | Interactive on-demand reads, search, threads & local `slack_catch_me_up` **while your laptop & MCP client are open** | **24/7 on Cloudflare's edge** — autonomous **8:00 AM "what slipped since yesterday" push digests** & unanswered-thread SLA alerts while offline |
+| **Slack auth & workspaces** | Local **Slack Desktop / Chrome** session (`0` app queue, 1 workspace/process) or your own `xoxp-` app | **1-click cookie-free Slack OAuth** across **3–10 workspaces** + **isolated multi-operator team queues** (`0` shared-token DM leaks) |
+| **Memory & cross-tool drift** | Stateless pull within Slack's history window (25 local tools: 15 read-only · 7 write-path · 3 local workflows) | **24/7 Slack Events API → 365-day D1 FTS5 commitment & decision ledger** (surviving Slack Free's 90-day wipe) + **24/7 read-only `Slack × Asana / Linear / GitHub` drift** |
+| **Write governance** | `--read-only`, `SLACK_MCP_WRITE_CHANNELS`, strict provenance & local **`--draft-writes`** preview receipts (`0` live posts) | **Live Slack Block Kit `[Approve & Post]` human write gates** (`X-Slack-Signature`-verified out-of-band DM cards) + **P-256 signed audit ledger** |
+| **Pricing & free taste** | **$0 forever (MIT)** | **5 free 8am push briefs + 7-day rolling ledger** (no card) → **$19/mo** Individual (3 workspaces) · **$49/mo** Small Team (5 seats, 5 workspaces) · **$149/mo** Safeguard · **[Start in 1 click →](https://mcp.revasserlabs.com/setup?from=cli&utm_source=readme_bridge&utm_medium=github)** |
 
-> **Connect Hosted Cloud directly via Remote MCP OAuth 2.1:** `https://mcp.revasserlabs.com/oauth/mcp` &nbsp;·&nbsp; **[Get a free API key](https://mcp.revasserlabs.com/signup?utm_source=readme_cta&utm_medium=github)** &nbsp;·&nbsp; **[Compare plans](https://mcp.revasserlabs.com/pricing?utm_source=readme_cta&utm_medium=github)**
+> **Already saved local profiles? Carry them to Keep the Thread Cloud in 1 command** *(transmits only profile name, channel IDs, and cadence — never tokens or cookies)*:
+> ```sh
+> npx -y @jtalk22/slack-mcp --cloud
+> ```
+> Or connect Remote MCP OAuth 2.1 directly (`https://mcp.revasserlabs.com/oauth/mcp`) &nbsp;·&nbsp; **[1-click Slack setup](https://mcp.revasserlabs.com/setup?from=cli&utm_source=readme_cta&utm_medium=github)** &nbsp;·&nbsp; **[Compare plans](https://mcp.revasserlabs.com/pricing?from=cli&utm_source=readme_cta&utm_medium=github)**
 
 ---
 
