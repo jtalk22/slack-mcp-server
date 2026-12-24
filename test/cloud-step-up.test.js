@@ -235,13 +235,18 @@ test("automatic hostedPitch surfaces return empty when SLACK_MCP_NO_UPSELL=1 whi
   assert.ok(explicitLines.some((line) => line.includes("https://mcp.revasserlabs.com/setup?from=cli")));
 });
 
-test("README.md and index.html present the 2-Rung Free Local -> Keep the Thread Cloud Step-Up Ladder and --cloud flag", () => {
+test("README.md and index.html present the 2-Rung Free Local -> Keep the Thread Cloud Step-Up Ladder in honest plain English", () => {
   const readme = readFileSync(join(ROOT, "README.md"), "utf8");
   const indexHtml = readFileSync(join(ROOT, "index.html"), "utf8");
 
   for (const doc of [readme, indexHtml]) {
     assert.match(doc, /npx -y @jtalk22\/slack-mcp --cloud/);
-    assert.match(doc, /365-day/i);
+    assert.match(doc, /365 days/i);
+    assert.match(doc, /hides messages after 90 days/i);
+    assert.doesNotMatch(doc, /90-day (?:history )?wipe/i);
+    assert.doesNotMatch(doc, /\bFTS5\b/);
+    assert.doesNotMatch(doc, /\bP-256\b/);
+    assert.match(doc, /no bot to install by default; workspaces that require app approval may still ask an admin/i);
     assert.match(doc, /\[Approve &(?:amp;)? Post\]/);
     assert.match(doc, /\$19/);
     assert.match(doc, /\$49/);
