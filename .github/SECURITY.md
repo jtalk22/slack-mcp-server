@@ -30,9 +30,9 @@ This project uses either Slack browser session tokens (`xoxc-` and `xoxd-`) or a
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :white_check_mark: |
-| < 5.0   | :x:                |
+| 5.7.x   | :white_check_mark: |
+| 5.6.x   | :white_check_mark: |
+| < 5.6   | :x:                |
 
 Fixes land on the current minor. Older lines are not backported; upgrading is the supported path.
 
@@ -86,8 +86,9 @@ The limits, stated because a control that oversells itself is worse than none:
 - **The `strict` hold does not prove human approval.** It refuses `slack_send_message` once the session has read outside-authored text, but the release flag `confirm_untrusted_context` is set by the caller. It interrupts the send and puts it on the record; it cannot verify that anyone was asked.
 - **Two surfaces reach the model unlabelled.** User display names, real names, titles and status text from `slack_users_info`, `slack_list_users` and `slack_users_search`, and channel topics and purposes from `slack_list_conversations`, are attacker-settable free text carrying no origin stamp. A Slack Connect guest chooses their own display name.
 - **An exported file leaves this server's control.** `slack_get_full_conversation` with `output_file` writes raw message text to `~/.slack-mcp-exports/`, which anything else on the machine can read.
-- **`--read-only` is the only guarantee that does not depend on the model.** With `--read-only` or `SLACK_MCP_READ_ONLY=1` the write tools are never registered and are refused at dispatch. An absent tool needs no trust.
-- **`slack_session_report`** returns counts of what this process did — messages read, how many were outside-authored and by which origin, writes attempted, writes held — so the claim can be checked after the fact rather than taken on faith.
+- **`--read-only` is the absolute floor when no writes are needed.** With `--read-only` or `SLACK_MCP_READ_ONLY=1` the write tools are never registered and are refused at dispatch. An absent tool needs no trust.
+- **`--draft-writes` (`SLACK_MCP_DRAFT_WRITES=1`) stages outbound sends without posting live to Slack.** Passing `draft_only: true` on `slack_send_message` previews one outbound send or thread reply (`status: "draft_staged"`, `draft_staged: true`, `writes_performed: 0`, resolved `channel`, `thread_ts`, `formatted_text`, and session provenance summary) without calling `chat.postMessage` or `conversations.open`. Launching the server with `--draft-writes` or `SLACK_MCP_DRAFT_WRITES=1` enforces draft staging at the process boundary so even a prompt-injected `draft_only: false` cannot post live to Slack. Unlike Hosted Safeguard on [`mcp.revasserlabs.com`](https://mcp.revasserlabs.com/security?utm_source=security_md&utm_medium=github) — which pauses live agent sends in `pending_approvals`, DMs a human approver an out-of-band Slack Block Kit `[Approve & Post]` / `[Reject]` card verified via `X-Slack-Signature`, and records a P-256 signed audit receipt — local `--draft-writes` has no inbound Slack Interactivity webhook, so the human copies or sends the staged draft themselves.
+- **`slack_session_report`** returns counts of what this process did — messages read, how many were outside-authored and by which origin, writes attempted, writes held, writes refused, and drafts staged — so the claim can be checked after the fact rather than taken on faith.
 
 ## Known Limitations
 

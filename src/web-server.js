@@ -375,7 +375,8 @@ app.post("/messages", authenticate, async (req, res) => {
     const result = await handleSendMessage({
       channel_id: req.body.channel_id,
       text: req.body.text,
-      thread_ts: req.body.thread_ts
+      thread_ts: req.body.thread_ts,
+      draft_only: req.body.draft_only,
     });
     res.json(extractContent(result));
   } catch (e) {

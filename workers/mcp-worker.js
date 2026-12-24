@@ -131,13 +131,14 @@ const TOOLS = [
   },
   {
     name: "slack_send_message",
-    description: "Send a message to a channel or DM",
+    description: "Send a message to a channel or DM, or pass draft_only: true to stage a verified draft receipt without posting live to Slack",
     inputSchema: {
       type: "object",
       properties: {
         channel_id: { type: "string", description: "Channel or DM ID to send to" },
         text: { type: "string", description: "Message text (supports Slack markdown)" },
-        thread_ts: { type: "string", description: "Thread timestamp to reply to (optional)" }
+        thread_ts: { type: "string", description: "Thread timestamp to reply to (optional)" },
+        draft_only: { type: "boolean", description: "Preview and stage a verified outbound receipt (writes_performed: 0, draft_staged: true) without posting live to Slack" }
       },
       required: ["channel_id", "text"]
     },
@@ -1122,6 +1123,28 @@ async function handleToolCall(name, args, env, queryParams) {
       }
       case "slack_send_message": {
         const channelId = args.channel_id || args.channel;
+        const envDraftMode = ["1", "true", "yes", "on"].includes(String(env?.SLACK_MCP_DRAFT_WRITES ?? "").trim().toLowerCase());
+        const reqDraftOnly = args.draft_only === true || ["1", "true", "yes", "on"].includes(String(args.draft_only ?? "").trim().toLowerCase());
+        if (envDraftMode || reqDraftOnly) {
+          const formattedText = String(args.text ?? "").replace(/\r\n?/g, "\n");
+          return {
+            content: [{
+              type: "text",
+              text: JSON.stringify({
+                status: "draft_staged",
+                draft_staged: true,
+                writes_performed: 0,
+                draft_mode_source: envDraftMode ? "server_policy" : "request_param",
+                channel: channelId,
+                thread_ts: args.thread_ts ?? null,
+                is_thread_reply: Boolean(args.thread_ts),
+                text: String(args.text ?? ""),
+                formatted_text: formattedText,
+                message: formattedText,
+              }, null, 2)
+            }]
+          };
+        }
         const result = await slackApi('chat.postMessage', {
           channel: channelId,
           text: args.text,

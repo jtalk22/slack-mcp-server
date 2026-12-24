@@ -21,7 +21,7 @@ import { pathToFileURL } from "node:url";
 
 import { loadTokensReadOnly, autoRefreshDisabled, getStorageMode } from "../lib/token-store.js";
 import { checkTokenHealth } from "../lib/slack-client.js";
-import { getActiveToolProfile } from "../lib/tools.js";
+import { getActiveToolProfile, isDraftWritesRun } from "../lib/tools.js";
 import { RELEASE_VERSION } from "../lib/public-metadata.js";
 import { createSlackMcpServer, SERVER_NAME } from "../lib/mcp-server.js";
 
@@ -170,6 +170,9 @@ async function main() {
   console.error(
     `Tool profile: ${ACTIVE_TOOLS.profile} (${ACTIVE_TOOLS.tools.length} tools, source: ${ACTIVE_TOOLS.source})`
   );
+  if (isDraftWritesRun()) {
+    console.error("Draft-writes mode active (--draft-writes / SLACK_MCP_DRAFT_WRITES): outbound sends stage verified draft receipts without posting live to Slack.");
+  }
 
   // Bind stdio BEFORE any startup credential/health I/O so MCP `initialize`
   // responds immediately and never times out behind auth.test or Keychain.

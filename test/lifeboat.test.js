@@ -109,7 +109,15 @@ test("default PUBLIC_METADATA.hostedSlackOAuthLive (true) includes hosted_option
   const def = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_500_000 });
   assert.ok(def.self_fix, "self_fix present by default");
   assert.ok(def.hosted_option, "hosted_option enabled by default now that hosted Slack OAuth is live");
-  assert.ok(def.hosted_option.includes("utm_campaign=token_death"));
+  assert.ok(def.hosted_option.includes("https://mcp.revasserlabs.com/setup?utm_source=lifeboat&utm_medium=npm&utm_campaign=token_death"));
+  assert.match(def.hosted_option, /1 click/i);
+  assert.match(def.hosted_option, /cookie-free Slack OAuth/i);
+  assert.match(def.hosted_option, /8am briefs/i);
+
+  const throttled = buildLifeboatPayload({ slack_error: "token_expired" }, { now: 5_500_100 });
+  assert.equal(throttled.throttled, true);
+  assert.match(throttled.message, /cookie-free Slack OAuth/i);
+  assert.match(throttled.message, /8am briefs/i);
 });
 
 test("once the hosted tier connects through Slack OAuth, the hosted option follows the self-fix", () => {
