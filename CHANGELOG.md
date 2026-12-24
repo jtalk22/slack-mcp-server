@@ -120,6 +120,12 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.8.1] - 2026-12-24
+
+### Plain-English `--cloud` step-up summary and accurate Slack Free 90-day visibility on npm
+
+Publishes the `#384` plain-English `--cloud` CLI step-up output and `README.md` / landing-page wording updates to npm, GHCR, and the Official MCP Registry: replaces `90-day wipe` phrasing with accurate Slack Free behavior (hides messages after 90 days while paid Keep the Thread plans keep captured promises and decisions searchable for 365 days), clarifies 1-click read-only Slack sign-in (no bot to install by default; workspaces requiring app approval may still ask an admin), and replaces `FTS5` and `P-256` marketing jargon in the Hosted Cloud overview table with plain-English outcome descriptions (#384).
+
 ## [5.8.0] - 2026-12-24
 
 ### Drafts before sends (`--draft-writes`), 1-click `--cloud` profile handoff, and the 2-rung local-to-cloud step-up ladder
@@ -1825,7 +1831,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.8.0...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.8.1...HEAD
+[5.8.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.8.0...v5.8.1
 [5.8.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.2...v5.8.0
 [5.7.2]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.1...v5.7.2
 [5.7.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.0...v5.7.1
