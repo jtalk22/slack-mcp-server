@@ -172,3 +172,35 @@ test("the temp file is created 0600, before the rename commits it", () => {
   assert.equal(mode & 0o077, 0, `temp file mode 0${mode.toString(8)} lets another user read it`);
   assert.equal(fs.statSync(target).mode & 0o077, 0, "the committed file is 0600");
 });
+
+test("a pre-existing wider-mode temp file or symlink at the temp path is replaced with a fresh 0600 inode", () => {
+  const dir = freshDir();
+  const target = join(dir, "tokens.json");
+  const tempPath = `${target}.${process.pid}.tmp`;
+  const bystander = join(dir, "bystander.txt");
+  writeFileSync(bystander, "untouched");
+
+  // Case 1: stale 0644 regular file left behind at <target>.<pid>.tmp
+  writeFileSync(tempPath, "stale", { mode: 0o644 });
+  if (process.platform !== "win32") {
+    fs.chmodSync(tempPath, 0o644);
+  }
+  const watcher = observeTempMode();
+  try {
+    atomicWriteSync(target, '{"secret":"fresh"}');
+  } finally {
+    watcher.restore();
+  }
+  assert.equal(readFileSync(target, "utf8"), '{"secret":"fresh"}');
+  if (process.platform !== "win32") {
+    assert.equal(watcher.observed[0].mode & 0o077, 0, "stale 0644 temp inode was replaced at 0600 before write");
+    assert.equal(fs.statSync(target).mode & 0o077, 0);
+
+    // Case 2: pre-planted symlink at <target>.<pid>.tmp is unlinked, never followed
+    fs.symlinkSync(bystander, tempPath);
+    atomicWriteSync(target, '{"secret":"no-symlink-follow"}');
+    assert.equal(readFileSync(bystander, "utf8"), "untouched", "symlink target must never be overwritten");
+    assert.equal(readFileSync(target, "utf8"), '{"secret":"no-symlink-follow"}');
+    assert.equal(fs.statSync(target).mode & 0o077, 0);
+  }
+});

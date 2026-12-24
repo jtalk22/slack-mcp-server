@@ -120,6 +120,10 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Create atomic-write temp files exclusively at `0600` before writing secret bytes** (`lib/atomic-write.js`, `test/atomic-write.test.js`). `atomicWriteSync` now unlinks any stale `<store>.<pid>.tmp` path and opens a fresh inode with `{ mode: 0o600, flag: "wx" }` before writing, closing the window between `writeFileSync` and `chmodSync` where token-bearing temp files sat at the `umask` default (`0644`) or could reuse a pre-existing wider-mode file or symlink. Thanks to @devsoniclk (#379).
+
 ## [5.7.1] - 2026-12-18
 
 ### Resumable full-conversation exports, 100+ reply thread paging, and streamlined setup docs
