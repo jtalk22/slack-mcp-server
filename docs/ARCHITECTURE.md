@@ -48,7 +48,10 @@ in this repo uses. It identifies itself as `slack-mcp-hosted` with its own
 version line, so it is a distinct deployment rather than this package behind a
 URL. It exists for work that has to keep running without a person present:
 scheduled delivery, signed webhooks and profiles a team shares. It connects
-with a Slack session, as this package does, so Slack can still rotate it there. This package stays MIT-licensed and complete on
+through official Slack OAuth v2 (read-only by default, optional `chat:write` for
+scheduled delivery, encrypted at rest with AES-256-GCM — with optional browser-session
+fallback) and executes scheduled workflows on Cloudflare's edge with zero local
+background processes. This package stays MIT-licensed and complete on
 its own; the hosted tier is not a gate on any tool here.
 
 ## One server factory, two transports

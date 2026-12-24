@@ -19,6 +19,7 @@
 
 <p>
   <a href="#quick-start"><strong>Quick&nbsp;Start&nbsp;↓</strong></a> &nbsp;·&nbsp;
+  <a href="#hosted-cloud-vs-local-cli"><strong>Hosted&nbsp;Cloud&nbsp;↗</strong></a> &nbsp;·&nbsp;
   <a href="#25-tools">25&nbsp;Tools</a> &nbsp;·&nbsp;
   <a href="#what-to-ask">Prompts</a> &nbsp;·&nbsp;
   <a href="#security-and-limits">Security</a> &nbsp;·&nbsp;
@@ -44,6 +45,24 @@
 | **Or bring a scoped Slack app** | Prefer OAuth user scopes enforced by Slack (`xoxp-` or rotating `xoxe.xoxp-`)? One command generates the manifest and stores the token. |
 | **Every MCP client & runtime** | Works over `stdio`, Docker (`ghcr.io`), or stateless Streamable HTTP in **Cursor**, **Claude Code**, **VS Code**, **Windsurf**, **Codex CLI**, and **Gemini CLI**. |
 | **Built for untrusted channels** | `--read-only` strips all 7 write tools, every message carries an origin stamp (`self`, `internal`, `external`, `bot`), and narrow profiles cut token overhead by up to **72%**. |
+
+---
+
+<a id="hosted-cloud-vs-local-cli"></a>
+
+## Hosted Cloud vs. Local CLI
+
+Same workflow discipline — choose whether **your machine** or **Cloudflare's edge** runs the work:
+
+| | **Local CLI (`npx -y @jtalk22/slack-mcp`)** | **Hosted Cloud ([mcp.revasserlabs.com](https://mcp.revasserlabs.com/?utm_source=readme_bridge&utm_medium=github))** |
+| :--- | :--- | :--- |
+| **Runtime** | Local Node.js process (`stdio`, Docker, or HTTP) on your computer | Managed HTTPS & OAuth 2.1 on Cloudflare's global edge (`0` local processes or crons) |
+| **Slack auth** | Reuses local **Slack Desktop / Chrome** session (`0` app queue) or your own `xoxp-` app | **1-click read-only Slack OAuth** (encrypted at rest, no cookie rotation) + optional Asana read connector |
+| **Runs with laptop closed** | No — runs only while your laptop and MCP client stay open | **Yes** — scheduled 08:00 daily or Monday briefs + P-256 signed webhooks on Cloudflare's edge |
+| **Tool surface** | **25 local tools** (15 read-only · 7 write-path · 3 local workflows) | **26 hosted tools** (20 Slack read/write + 6 cloud workflow & continuity reports) |
+| **Best for & cost** | Personal interactive triage & full local ownership · **$0 (MIT)** | Remote connectors (Claude, Cursor, VS Code, Codex, Gemini), 8am scheduled briefs & shared team profiles · **[Start free (no card) →](https://mcp.revasserlabs.com/signup?utm_source=readme_bridge&utm_medium=github)** |
+
+> **Connect Hosted Cloud directly via Remote MCP OAuth 2.1:** `https://mcp.revasserlabs.com/oauth/mcp` &nbsp;·&nbsp; **[Get a free API key](https://mcp.revasserlabs.com/signup?utm_source=readme_cta&utm_medium=github)** &nbsp;·&nbsp; **[Compare plans](https://mcp.revasserlabs.com/pricing?utm_source=readme_cta&utm_medium=github)**
 
 ---
 
@@ -186,7 +205,7 @@ Every enabled tool sends its JSON schema to the model on each turn. Pass `--tool
 
 <a id="token-expired--oauth-lifeboat"></a><a name="token-expired--oauth-lifeboat"></a>
 
-- **Session expired or rotated?** Slack rotates browser and desktop session tokens (`xoxc-` / `xoxd-`) periodically. Re-extract fresh credentials with `npx -y @jtalk22/slack-mcp --setup`, call `slack_refresh_tokens` on macOS or Windows, or switch to a scoped `xoxp-` app token via `npx -y @jtalk22/slack-mcp --setup app`.
+- **Session expired or rotated?** Slack rotates browser and desktop session tokens (`xoxc-` / `xoxd-`) periodically. Re-extract fresh credentials with `npx -y @jtalk22/slack-mcp --setup`, call `slack_refresh_tokens` on macOS or Windows, switch to a local `xoxp-` app token via `npx -y @jtalk22/slack-mcp --setup app`, or connect once through 1-click Slack OAuth on [Hosted Cloud](https://mcp.revasserlabs.com/setup?utm_source=readme_lifeboat&utm_medium=github) (free tier available, no credit card).
 
 <a id="provenance-dont-take-my-word-for-it"></a><a name="provenance-dont-take-my-word-for-it"></a>
 

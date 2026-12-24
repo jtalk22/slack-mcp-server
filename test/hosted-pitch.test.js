@@ -16,10 +16,10 @@ import { PUBLIC_METADATA } from "../lib/public-metadata.js";
 const CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "cli.js");
 const FAILURE_SURFACES = ["setup_no_chrome", "setup_paste_failed", "doctor_no_tokens", "doctor_token_age"];
 
-test("the package's one fact about the hosted tier is what its status endpoint said on 2026-11-29", () => {
+test("the package's one fact about the hosted tier matches its live status endpoint (2026-12-24)", () => {
   // Changing this is a product decision with a release check behind it
   // (scripts/check-version-parity.js), not something a refactor may flip.
-  assert.equal(PUBLIC_METADATA.hostedSlackOAuthLive, false);
+  assert.equal(PUBLIC_METADATA.hostedSlackOAuthLive, true);
   assert.match(PUBLIC_METADATA.hostedSlackOAuthStatusUrl, /^https:\/\/mcp\.revasserlabs\.com\/api\/v1\/slack\/oauth\/status$/);
 });
 
@@ -87,13 +87,13 @@ test("the claim pattern catches each wording that was found in the package", () 
   }
 });
 
-test("the real --help prints the schedule, and no promise about rotation or price", () => {
+test("the real --help prints the schedule and live Slack OAuth pitch, with no price literal", () => {
   const result = spawnSync(process.execPath, [CLI, "--help"], { encoding: "utf8" });
   const text = `${result.stdout}${result.stderr}`.replace(/\x1b\[[0-9;]*m/g, "");
   assert.match(text, /Hosted tier:/);
   assert.match(text, /utm_source=cli_help/);
   assert.match(text, /on a schedule/);
-  assert.doesNotMatch(text, HOSTED_PERMANENCE_CLAIM);
+  assert.match(text, /through Slack OAuth with no session to expire/);
   assert.doesNotMatch(text, /\$\d/);
 });
 

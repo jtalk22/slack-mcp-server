@@ -120,9 +120,21 @@ credentials carry the same effective access as the signed-in browser user.
 
 ## [Unreleased]
 
+## [5.7.2] - 2026-12-24
+
+### Exclusive `0600` atomic token writes, live Hosted Cloud Slack OAuth parity, and CLI flag fixes
+
+Hardens credential file creation so temporary files open exclusively at `0600` before any secret bytes reach disk, activates live Hosted Cloud Slack OAuth parity (`hostedSlackOAuthLive: true`) now that `https://mcp.revasserlabs.com/api/v1/slack/oauth/status` serves `configured: true` with Public Distribution active and Cloudflare edge schedules enabled, adds a side-by-side Hosted Cloud versus Local CLI runtime comparison near the top of `README.md`, corrects README tool-profile and client CLI flags, and ships current runtime dependency updates. The local tool surface remains 25 tools (15 read-only, 7 write-path, 3 local workflow).
+
 ### Fixed
 
 - **Create atomic-write temp files exclusively at `0600` before writing secret bytes** (`lib/atomic-write.js`, `test/atomic-write.test.js`). `atomicWriteSync` now unlinks any stale `<store>.<pid>.tmp` path and opens a fresh inode with `{ mode: 0o600, flag: "wx" }` before writing, closing the window between `writeFileSync` and `chmodSync` where token-bearing temp files sat at the `umask` default (`0644`) or could reuse a pre-existing wider-mode file or symlink. Thanks to @devsoniclk (#379).
+- **README tool-profile `--tools` flags, client CLI argument ordering, and OIDC npm propagation poll window** (`README.md`, `.github/workflows/publish.yml`, `scripts/check-public-surface-integrity.js`, `test/tool-profiles.test.js`). Replaces `--profile=essentials` (`--profile` namespaces multi-workspace credentials rather than narrowing advertised tools) with `--tools=essentials` and `--tools read`, places positional `<name> <command>` arguments before `--` in `mcp add` examples, adds static integrity checks preventing regressions, and widens the post-publish npm OIDC Sigstore propagation poll from 5 minutes to 8 minutes (`32 x 15s`) (#378).
+
+### Changed
+
+- **Live Hosted Cloud Slack OAuth parity and Hosted Cloud vs. Local CLI bridge** (`lib/public-metadata.js`, `README.md`, `docs/TROUBLESHOOTING.md`, `docs/DEPLOYMENT-MODES.md`, `docs/ARCHITECTURE.md`, `lib/public-pages.js`, `templates/public-pages/index.html.tpl`, `templates/public-pages/share.html.tpl`, `index.html`, `public/*.html`, `test/hosted-pitch.test.js`, `test/lifeboat.test.js`). Flips `PUBLIC_METADATA.hostedSlackOAuthLive` to `true` to match live `https://mcp.revasserlabs.com/api/v1/slack/oauth/status` (`configured: true`), activating OAuth Lifeboat and CLI recovery guidance (`SLACK_MCP_NO_UPSELL=1` continues to opt out), and adds a side-by-side Local CLI (`npx`) versus Hosted Cloud (`mcp.revasserlabs.com`) comparison table near the top of `README.md` and public documentation.
+- **Dependency updates** (`package.json`, `package-lock.json`, `workers/browser-ops/package-lock.json`). Updates `hono` to `4.13.28` and `@modelcontextprotocol` / `playwright` / `express` group dependencies (#375, #380).
 
 ## [5.7.1] - 2026-12-18
 
@@ -1798,7 +1810,8 @@ npx @jtalk22/slack-mcp
 - Multi-layer token persistence (env, file, keychain)
 - Auto-refresh from Chrome
 
-[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.1...HEAD
+[Unreleased]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.2...HEAD
+[5.7.2]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.1...v5.7.2
 [5.7.1]: https://github.com/jtalk22/slack-mcp-server/compare/v5.7.0...v5.7.1
 [5.7.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/jtalk22/slack-mcp-server/compare/v5.5.2...v5.6.0

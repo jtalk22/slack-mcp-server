@@ -31,7 +31,7 @@ If `--version` fails here, the issue is install/runtime path, not Slack credenti
 
 ## Hosted Version
 
-The hosted version is live at [mcp.revasserlabs.com](https://mcp.revasserlabs.com/?utm_source=troubleshooting&utm_medium=github). It runs saved profiles on a schedule and delivers the brief while your laptop is closed. Its plans, prices and limits are on its [pricing page](https://mcp.revasserlabs.com/pricing?utm_source=troubleshooting&utm_medium=github), the one place they are kept current. It connects with a Slack session, as this package does, so it does not end session rotation.
+The hosted version is live at [mcp.revasserlabs.com](https://mcp.revasserlabs.com/?utm_source=troubleshooting&utm_medium=github). It connects through official 1-click read-only Slack OAuth (with optional scheduled posting and legacy session fallback), runs saved profiles on Cloudflare's edge schedule, and delivers the brief while your laptop is closed — with zero background Node processes or cron jobs on your computer. Its plans, prices and limits are on its [pricing page](https://mcp.revasserlabs.com/pricing?utm_source=troubleshooting&utm_medium=github), the one place they are kept current.
 
 The OSS package keeps the local-machine path and ships no placeholder tools: every tool it advertises runs on your machine.
 
