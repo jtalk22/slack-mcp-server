@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@cloudflare/puppeteer": "^2.0.1"
+    "@cloudflare/puppeteer": "^3.0.0"
   },
   "overrides": {
     "basic-ftp": "^6.2.1"
